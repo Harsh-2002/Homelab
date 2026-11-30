@@ -1,5 +1,18 @@
 # Shared coding-agent tools on dev
 
+## Origon custom provider — 30 November 2026
+
+Owner approved the supplied HTTP endpoint for `origon/qwen3.8-27b`.
+The HomeLab vault item is `Origon API Key`; OpenCode uses a protected
+file reference and Hermes uses its protected dotenv. The provider is
+selectable in both without changing defaults or the saved OpenAI account
+also named Origon. Both clients passed a live text completion. The API
+returned a function call and JSON output in simple probes. Default
+responses can include reasoning; `enable_thinking: false` suppressed
+reasoning output in a probe. No effort variants are configured because
+even an invalid `reasoning_effort` was accepted. Context and image
+capabilities are unverified.
+
 ## Custom OpenCode agents removed, 20 November 2026
 
 The Atlas agent family (Atlas, Forge, Scout, Vouch, Shield, Juror, Oracle and a `build` override) was removed at the owner's request after its automatic delegation mishandled a project. OpenCode runs with its built-in agents; a subagent starts only when the user asks for one in chat, on the model the user names. The model-allowlist plugin, the `model-catalog` skill and the other skills stay. A default model (`opencode-go/deepseek-v4.1-flash#max`) is now set in `opencode.json`, because without an agent supplying one new sessions defaulted to `openai/gpt-6.2-astra`. Details, rollback (tag `pre-agent-removal-20261120`) and the config backup path: [opencode-orchestrator/README.md](opencode-orchestrator/README.md).

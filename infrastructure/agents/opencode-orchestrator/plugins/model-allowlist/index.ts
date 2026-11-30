@@ -9,6 +9,8 @@ type ModelSpec = {
 // variant is used when a caller names the model without one. OpenCode free models
 // and the other Go models are deliberately not listed (owner decision, 2026-11-18).
 const CATALOG: Record<string, ModelSpec> = {
+  // Explicitly approved private provider; numeric effort levels are not verified.
+  "origon/qwen3.8-27b": { variants: [], defaultVariant: "" },
   // OpenCode Go models: DeepSeek V4.1 Flash 1017 and the two GLM-5.3 models. Max by default.
   "opencode-go/deepseek-v4.1-flash": { variants: ["low", "high", "max"], defaultVariant: "max" },
   "opencode-go/glm-5.3-flash": { variants: ["low", "high", "max"], defaultVariant: "max" },
