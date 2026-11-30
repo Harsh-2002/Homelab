@@ -25,6 +25,18 @@ the cold data to the existing `/data/apps/orva` mount, and redeploy the
 saved image and stack through Portainer. A cold rollback discards writes
 made after the backup; do not point the old image at upgraded data.
 
+### Managed IAM migration audit — 2026-12-01
+
+| Function | Required access | Migration status |
+| --- | --- | --- |
+| `form-backend` | Private SDK KV for counters, duplicate checks and submissions | Enrollment dry run accepted it with `network_mode: none`. Applied that setting live, kept SDK enabled, and verified the counter read. Managed enrollment and write-path validation are still pending. |
+| `image-resizer` | Outbound HTTP for `/api/fetch`; `/api/compress` handles uploaded bytes locally | Keep egress for URL-based resizing. Managed enrollment currently rejects it. |
+| `quick-share` | Cairn S3 for uploads, downloads and expiry cleanup; private SDK KV for metadata | Keep egress. Managed enrollment currently rejects it, and its enabled cleanup cron would need explicit review. |
+
+Managed enrollment switches the whole instance. Keep the lab in legacy mode
+until the two outbound workloads and the cleanup schedule have a verified
+migration path.
+
 ## Historical VM configuration
 
 Orva is the dedicated VM for running serverless functions. VM 106 runs on `px20` and uses `10.1.1.11/24`, gateway `10.1.1.1`, AdGuard `10.1.1.2`, fallback resolver `1.1.1.1`, and search domain `l3b.cc.cd`. The Debian login is `orva`; SSH key authentication is enabled and no login password is required. The administrative SSH alias is `ssh orva`.
