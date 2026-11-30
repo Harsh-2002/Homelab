@@ -1,5 +1,32 @@
 # Orva serverless VM
 
+The current lab service is [Portainer stack 175](../l3b/orva.compose.yaml).
+The VM configuration below is historical.
+
+## 2026-11-30 upgrade to v2026.11.30
+
+Portainer redeployed the existing stack from `v2026.11.07` to the
+digest-pinned `v2026.11.30` image (commit `c22b6f27`). Both runtime
+packages report content revision 2. Managed IAM remains opt-in and
+was not enabled; all three existing egress functions retained SDK access.
+
+Verified after restart: private HTTPS and dashboard, authenticated metrics,
+SQLite integrity, cgroup v2, the existing cron schedule, a successful
+`form-backend` counter read through the private SDK channel, and
+`image-resizer` health. Quick Share remained active; upload was not part
+of the smoke test.
+
+The verified cold rollback backup is
+`/var/backups/orva-pre-v2026.11.30-20261130T174443Z` (root-only).
+It contains the prior stack definition, stack environment, complete
+data directory archive and `SHA256SUMS`. For rollback, stop Orva, verify
+the checksums, preserve the upgraded data directory separately, restore
+the cold data to the existing `/data/apps/orva` mount, and redeploy the
+saved image and stack through Portainer. A cold rollback discards writes
+made after the backup; do not point the old image at upgraded data.
+
+## Historical VM configuration
+
 Orva is the dedicated VM for running serverless functions. VM 106 runs on `px20` and uses `10.1.1.11/24`, gateway `10.1.1.1`, AdGuard `10.1.1.2`, fallback resolver `1.1.1.1`, and search domain `l3b.cc.cd`. The Debian login is `orva`; SSH key authentication is enabled and no login password is required. The administrative SSH alias is `ssh orva`.
 
 Temporary artifact sharing is implemented by [Quick Share](quick-share/README.md), using the existing Orva URL, private Cairn storage, a one-hour default expiry, and scheduled deletion. Its current safe file limit is 4 MiB under the 6 MiB platform request cap.
