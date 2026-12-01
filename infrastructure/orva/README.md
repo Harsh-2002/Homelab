@@ -3,6 +3,45 @@
 The current lab service is [Portainer stack 175](../l3b/orva.compose.yaml).
 The VM configuration below is historical.
 
+## 2026-12-01 managed IAM cutover
+
+Stack 175 runs managed-only `v2026.12.01` (`0b4db338`). Offline enrollment
+rebuilt and installed all three functions. The original operator key
+authenticated on the new server, the managed SQLite database passed
+`PRAGMA integrity_check`, and all three functions returned their initial
+read responses.
+
+Live validation passed authenticated metrics and MCP discovery (83 tools),
+Image Resizer's outbound PNG fetch, and a synthetic form submission and
+duplicate rejection. The synthetic record and both duplicate indexes were
+removed, and the counter was decremented atomically to preserve other
+submissions.
+
+Quick Share retains egress and has scoped execution KV permissions for
+`share:` and `cleanup:`. Its old cleanup schedule is quarantined for
+history; the same five-minute payload was reissued under operator authority.
+The form retains `network_mode: none` and its private KV permissions.
+
+The cold archive and saved stack definitions are in
+`/var/backups/orva-pre-managed-20261201T022507Z`; all three files passed
+checksum verification, and the archive compared cleanly to the stopped
+legacy tree. The original directory is preserved separately at
+`/data/apps/orva-legacy-20261201T022507Z`.
+
+The lab's `/data/apps` parent inherits setgid. For offline enrollment, use
+a private `0700` witness directory without setgid and normalize the copied
+SQLite files, keys and top-level `functions` directory to the new
+root-owned container. Leave the original and the cold archive untouched.
+Persist `/data/apps/orva-witness` separately from the managed data
+directory; routine container replacement needs both.
+
+Rollback after a settled cutover requires reconciling writes since the
+cold backup. Keep the managed data and its witness together and separate;
+never point the legacy image at managed data. After stopping Orva, restore
+the verified legacy directory to `/data/apps/orva` and redeploy the saved
+digest and stack definition through Portainer. Verify authentication,
+each function, and the original cleanup schedule on the restored instance.
+
 ## 2026-11-30 upgrade to v2026.11.30
 
 Portainer redeployed the existing stack from `v2026.11.07` to the
@@ -25,7 +64,10 @@ the cold data to the existing `/data/apps/orva` mount, and redeploy the
 saved image and stack through Portainer. A cold rollback discards writes
 made after the backup; do not point the old image at upgraded data.
 
-### Managed IAM migration audit — 2026-12-01
+### Pre-cutover Managed IAM migration audit — 2026-12-01
+
+This audit describes `v2026.11.30`; the managed cutover above supersedes
+the migration status in this table.
 
 | Function | Required access | Migration status |
 | --- | --- | --- |

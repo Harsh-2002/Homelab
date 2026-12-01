@@ -98,7 +98,7 @@
         "id": "orva",
         "label": "Orva / functions",
         "stack": "orva",
-        "state": "latest digest; restored users/functions; private HTTPS; MCP connected"
+        "state": "v2026.12.01 managed IAM; migrated users/functions; separate persistent host witness; private HTTPS"
       },
       {
         "id": "karakeep",
