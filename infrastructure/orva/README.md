@@ -20,6 +20,9 @@ submissions.
 Quick Share retains egress and has scoped execution KV permissions for
 `share:` and `cleanup:`. Its old cleanup schedule is quarantined for
 history; the same five-minute payload was reissued under operator authority.
+The live check uploaded a synthetic file to Cairn, downloaded identical
+bytes through Quick Share, and verified that the scheduled cleanup
+succeeded and removed the expired test manifest.
 The form retains `network_mode: none` and its private KV permissions.
 
 The cold archive and saved stack definitions are in
