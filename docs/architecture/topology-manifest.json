@@ -1,5 +1,5 @@
 {
-  "sourceHash": "7f8c94a9174485229781d761e2ce9431ed444c154fa0a1c3d956dc5365d54a54",
+  "sourceHash": "03d0c40daf36c8d9c59dcd7f9aec2668b237975c92113ca4893ad4c221bc4ca0",
   "frames": [
     "tree",
     "core-flow"
@@ -14,7 +14,6 @@
     "nvme",
     "data",
     "backup",
-    "rex",
     "portainer",
     "core-dns",
     "core-proxy",
