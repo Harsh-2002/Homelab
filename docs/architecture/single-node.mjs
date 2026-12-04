@@ -31,6 +31,10 @@ function layout(inv, addresses = {}) {
   add(0,'data',1390,1150,'Seagate SATA / XFS',['/data/apps/<service>','Application bind data']);
   add(0,'backup',1390,1310,'Crucial USB / ext4',['Existing backup mounted temporarily','Not current-node backup coverage']);
   for (const [a,b] of [['clients','lan'],['lan','l3b'],['l3b','docker'],['l3b','wireguard'],['l3b','opencode'],['l3b','nvme'],['l3b','data'],['l3b','backup']]) edge(0,a,b);
+  if (inv.services?.some(service => service.id === 'rex')) {
+    add(0,'rex',945,830,'Rex / personal terminal',['Native socket; existing SSH','Pilot alongside Herdr']);
+    edge(0,'l3b','rex');
+  }
   const groups = [
     ['portainer','Portainer / management',['Saved users / 30 legacy stack files','Browser login and local engine verified']],
     ['core-dns','dns / AdGuard and Unbound',['AdGuard Home → public Unbound image','Only UDP DNS published; UI via Caddy']],

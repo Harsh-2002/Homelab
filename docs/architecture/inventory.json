@@ -77,6 +77,12 @@
         "state": "existing session history preserved; remote user-service handover tracked separately; no second instance"
       },
       {
+        "id": "rex",
+        "label": "Rex 1.0.1 / personal terminal pilot",
+        "placement": "native systemd user socket and service",
+        "state": "Unix socket; remote access over existing SSH; pilot alongside Herdr"
+      },
+      {
         "id": "openviking",
         "label": "OpenViking 0.4.22 / Ollama",
         "stack": "memory",

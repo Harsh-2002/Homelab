@@ -9,6 +9,7 @@
 <path d="M1325 691.5L1390 1049" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 691.5L1390 1209" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 691.5L1390 1369" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1135 763L1135 830" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 229" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 414" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 599" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -70,6 +71,11 @@
 <text x="1404" y="1337" font-size="19" fill="#18252c">Crucial USB / ext4</text>
 <text x="1404" y="1362" font-size="16" fill="#18252c">Existing backup mounted temporarily</text>
 <text x="1404" y="1387" font-size="16" fill="#18252c">Not current-node backup coverage</text>
+</g>
+<g data-node="true"><rect x="945" y="830" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="959" y="857" font-size="19" fill="#18252c">Rex / personal terminal</text>
+<text x="959" y="882" font-size="16" fill="#18252c">Native socket; existing SSH</text>
+<text x="959" y="907" font-size="16" fill="#18252c">Pilot alongside Herdr</text>
 </g>
 <g data-node="true"><rect x="1835" y="170" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
 <text x="1849" y="197" font-size="19" fill="#18252c">Portainer / management</text>

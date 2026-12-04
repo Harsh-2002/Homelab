@@ -11,6 +11,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // plannedDeviceIntegrations do not create live service edges.
   // Browser Use is a single Docker runtime used by both native agents.
   // mdx is an explicitly approved native public Markdown sharing exception.
+  // Rex uses the host's existing SSH path; it is outside the Docker bridge.
   const {renderSingleNodeSheets} = await import('./single-node.mjs');
   renderSingleNodeSheets(out, inventory.currentDeployment, process.argv.includes('--internal'));
   process.exit(0);
