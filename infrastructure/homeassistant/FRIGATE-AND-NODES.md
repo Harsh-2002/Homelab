@@ -207,3 +207,19 @@ Live sensors: `sensor.host_cpu`, `host_memory`, `host_memory_used`,
 
 Historical Proxmox notes above are retained as context; they do not describe the
 current configuration.
+
+## December 5, 2026 — Outdoor live stream repair
+
+Home Assistant's Frigate entry had no RTSP URL template. Snapshots worked,
+but HA requested `rtsp://frigate:8554/outdoor` without credentials and
+Frigate replied `401 Unauthorized`. The entry now uses the internal `frigate`
+service name on port 8554, the existing RTSP credentials from the Frigate
+deployment, and the `{{ name }}_ha` stream. The credentials are stored in
+Home Assistant's integration options and must not be copied into this runbook.
+
+The Home Assistant container decoded 1920×1080 H.264 from `outdoor_ha`.
+Authenticated checks retrieved the HLS master, media playlist, and video
+segment through both the direct HA endpoint and `https://home.l3b.cc.cd`.
+The iPhone UI was not exercised. For this failure mode, restore the template
+through Frigate's integration options after verifying the RTSP credentials;
+there is no need to recreate the integration or expose more ports.
