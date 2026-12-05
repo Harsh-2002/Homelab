@@ -5,27 +5,26 @@ theme: dark
 headerStyle: underlined
 statusStyle: dot
 hideVersion: true
+useEqualHeights: true
 layout:
   Overview:
     style: row
-    columns: 3
-    useEqualHeights: true
-  Storage:
-    style: row
-    columns: 5
-    useEqualHeights: true
-  Media:
-    style: row
-    columns: 4
-    useEqualHeights: true
-  Applications:
-    style: row
-    columns: 4
-    useEqualHeights: true
+    columns: 1
   Control:
     style: row
     columns: 4
-    useEqualHeights: true
+  Storage:
+    style: row
+    columns: 4
+  Media:
+    style: row
+    columns: 4
+  Applications:
+    style: row
+    columns: 4
+  Network:
+    style: row
+    columns: 4
 quicklaunch:
   searchDescriptions: true
   hideInternetSearch: true

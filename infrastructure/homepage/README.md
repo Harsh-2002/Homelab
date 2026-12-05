@@ -5,40 +5,36 @@ behind Tinyauth at `login.l3b.cc.cd`).
 
 Live config: `/data/apps/homepage/config/` (bind-mounted into the container at
 `/app/config`). The copies in `config/` here are the tracked source of truth;
-Homepage hot-reloads YAML edits without a restart.
+Homepage picks up YAML edits on reload. Restart Homepage after adding icon
+files so the frontend registers the new static paths.
 
 ## Layout
 
 | Group | What it shows |
 | --- | --- |
-| **Overview** | `l3b` host (links to Beszel), NETGEAR GS110TPv3 switch (via `switch.l3b.cc.cd`), LAN router |
-| **Storage** | OpenCloud, Immich, Paperless-ngx, RustFS (S3 console), Cairn backup target (5 columns, one row) |
+| **Overview** | Full-width host card with live CPU, RAM, data disk usage and unhealthy-container count; links to Beszel |
+| **Control** | AdGuard Home, Pocket ID, Portainer, Beszel |
+| **Storage** | OpenCloud, Immich, Paperless-ngx, RustFS (S3 console), Cairn backup target |
 | **Media** | Jellyfin, Frigate, qBittorrent, Motrix |
 | **Applications** | Karakeep, OpenViking, Nivra, Orva, OpenCode, Home Assistant, n8n, Desktop |
-| **Control** | AdGuard Home, Pocket ID, Portainer, Beszel |
+| **Network** | NETGEAR GS110TPv3 switch and LAN router |
 
-Top widget: date/time only. Host and disk stats were removed from the header
-at the owner's request; they live on the l3b/Beszel tiles instead.
+The header shows date and time only. Service groups share a four-column
+desktop layout and stack on phones, with host metrics and Control first.
 
-Icons use the official `dashboard-icons` set where one exists (`immich.png`,
-`paperless-ngx.png`, `rustfs.png`, `cairn.png`, `jellyfin.png`, `frigate.png`,
-`qbittorrent.png`, `karakeep.png`, `opencode.png`, `home-assistant.png`,
-`n8n.png`, `beszel.png`, `pocket-id.png`, `portainer.png`,
-`adguard-home.png`, `netgear.png`, `asus.png`). Nivra uses its own PWA icon and
-Orva its exact `/web/favicon.svg`, both copied into `config/icons` and served
-through a `/app/public/icons` mount (Homepage does not serve `config/icons`).
-Home Assistant uses `mdi-home-assistant` so the icon follows the theme; the
-white PNG is invisible on the light dashboard.
-OpenCloud, Motrix, OpenViking and Desktop have no official icon and use MDI.
-Descriptions deliberately avoid host paths.
+All 24 tile icons are served from `/icons/` through the existing
+`/app/public/icons` mount, so client devices do not need CDN access.
+Brand icons are from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons).
+Frigate uses the upstream SVG with a midtone fill so its mark is visible on
+both light and dark cards.
+The six `mdi-*.svg` files are from [Pictogrammers Material Design Icons](https://pictogrammers.com/library/mdi/),
+version 7.4.47, with a slate fill for light and dark themes. Licenses are
+included next to the assets. Nivra and Orva retain their application icons.
 
 ## Widgets and health checks
 
-The two `customapi` widgets read `http://10.1.3.1:8099/stats`, the native
-`homelab-stats.service` JSON (same source Home Assistant uses):
-
-- CPU %, RAM %, package temperature, running containers, failed units, uptime;
-- root / data / backup disk percentages and swap.
+The host card reads `http://10.1.3.1:8099/stats`, the native
+`homelab-stats.service` JSON (the same source Home Assistant uses).
 
 `siteMonitor` entries use **internal** container names (`http://immich:2283/...`,
 `http://jellyfin:8096/health`, etc.) so the status dot does not depend on
@@ -51,9 +47,9 @@ HTTP/1.0 response that Homepage's monitor cannot parse.
 ## Editing
 
 1. Change `/data/apps/homepage/config/{services,settings,widgets}.yaml`.
-2. Mirror the change into `infrastructure/homepage/config/` and commit.
-3. Homepage reloads automatically; check `/api/services` or the container log
-   for YAML errors.
+2. Mirror the change into `infrastructure/homepage/config/` and commit. Copy
+   new icons to the live `config/icons/` directory and restart Homepage.
+3. Reload and check `/api/services`, the rendered cards, and all `/icons/` paths.
 
 Backups of the previous layout: `*.bak-20261109` beside each file.
 
@@ -82,4 +78,3 @@ Backups of the previous layout: `*.bak-20261109` beside each file.
   numbers stay correct without touching the identity service.
 
 Tinyauth was removed from Control at the owner's request.
-
