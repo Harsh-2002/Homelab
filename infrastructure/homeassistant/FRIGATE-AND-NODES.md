@@ -223,3 +223,8 @@ segment through both the direct HA endpoint and `https://home.l3b.cc.cd`.
 The iPhone UI was not exercised. For this failure mode, restore the template
 through Frigate's integration options after verifying the RTSP credentials;
 there is no need to recreate the integration or expose more ports.
+
+The first options reload left a pre-existing HA stream worker retrying the
+old URL even after fresh HLS sessions worked. When the issue returned, the
+correct template was still saved. A Home Assistant restart cleared the
+stale worker; Frigate was kept running.
