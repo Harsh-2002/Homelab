@@ -13,6 +13,7 @@ publication is involved and the daemon owns `/etc/samba` directly.
 /data/apps/smb/
 ├── movies/       Jellyfin "Movies" library   (/media/movies)
 ├── shows/        Jellyfin "TV Shows" library (/media/shows)
+├── music/        Jellyfin "Music" library    (/media/music)
 └── downloads/    flat download target for Motrix and qBittorrent
 ```
 
@@ -327,15 +328,16 @@ Confirmed to survive `systemctl restart smbd` and `reload`. Raising
 
 ## Folder policy
 
-Only three directories exist at the share root: `movies`, `shows`, `downloads`.
+At the time of the November 4 cleanup, three directories remained at the share
+root: `movies`, `shows`, and `downloads`.
 The earlier `books/`, `music/` and `source/` folders and the per-category
 subfolders under `downloads/` were removed on 4 November 2026 at the owner's
 request. `downloads/` is intentionally flat: Motrix saves directly to
 `/downloads`, and qBittorrent's default save path is `/data/downloads`.
 
 Jellyfin's **Music** library was removed on 4 November 2026 together with the
-`music/` folder, so no scan warns about `/media/music` any more. Only the
-**Movies** and **TV Shows** libraries remain.
+`music/` folder. On December 6, `music/` and the Jellyfin **Music** library were
+recreated for the owner's requested album import.
 
 ### Mount ordering fix, 7 November 2026
 

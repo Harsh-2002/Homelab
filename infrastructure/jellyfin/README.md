@@ -50,9 +50,12 @@ The share is the same tree served by Samba; see
 | --- | --- | --- |
 | Movies | `/media/movies` | |
 | TV Shows | `/media/shows` | |
+| Music | `/media/music` | One folder per album |
 
 The **Music** library was removed on 4 November 2026 together with its
-`/media/music` folder; the media share intentionally has no music directory.
+`/media/music` folder, then recreated on 6 December 2026 for the requested
+*Dhurandhar (Ultimate Edition)* import. The 28 original WAV files are stored
+under `/media/music/Dhurandhar (Ultimate Edition)` without transcoding.
 `downloads/` is not a library.
 
 ## Transcoding
