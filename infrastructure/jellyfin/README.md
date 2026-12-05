@@ -54,8 +54,11 @@ The share is the same tree served by Samba; see
 
 The **Music** library was removed on 4 November 2026 together with its
 `/media/music` folder, then recreated on 6 December 2026 for the requested
-*Dhurandhar (Ultimate Edition)* import. The 28 original WAV files are stored
-under `/media/music/Dhurandhar (Ultimate Edition)` without transcoding.
+*Dhurandhar* music import. The uploader's “Ultimate Edition” label was replaced
+with the two soundtrack names. The 28 WAVs are organized under
+`/media/music/Dhurandhar` and `/media/music/Dhurandhar The Revenge`, with song
+title, album, and track-number tags. The three additional sequel tracks follow
+the 14-track release sequence. All audio samples were verified unchanged.
 `downloads/` is not a library.
 
 ## Transcoding
