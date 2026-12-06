@@ -86,6 +86,22 @@ def normalize(value):
     return "".join(ch for ch in unicodedata.normalize("NFKC", value).casefold() if ch.isalnum())
 
 
+def unavailable_videos(state):
+    log = state / "downloads.jsonl"
+    if not log.exists():
+        return set()
+    latest = {}
+    with log.open(encoding="utf-8") as entries:
+        for line in entries:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # Interrupted writes can leave a partial last record.
+            if isinstance(row, dict) and row.get("id") and row.get("status"):
+                latest[row["id"]] = row["status"]
+    return {video for video, status in latest.items() if status == "video_unavailable"}
+
+
 def inventory(songs, playlists, library, state, included):
     cached = {file.stem for file in (state / "audio").iterdir() if file.suffix in {".webm", ".m4a"}}
     owned = {
@@ -217,6 +233,7 @@ def main():
     parser.add_argument("--music-playlist", action="append", default=[],
                         help="Include an additional confirmed music playlist by its Takeout name.")
     parser.add_argument("--resume", action="store_true", help="Probe a paused source with one track, then stop.")
+    parser.add_argument("--retry-unavailable", action="store_true", help="Recheck previously unavailable video IDs.")
     parser.add_argument("--yt-dlp", default="yt-dlp")
     add_proxy_args(parser)
     args = parser.parse_args()
@@ -237,6 +254,10 @@ def main():
         if unknown:
             parser.error("Playlists not found: " + ", ".join(sorted(unknown)))
         report = inventory(songs, playlists, args.library, state, args.music_playlist)
+        if not args.retry_unavailable:
+            for video in unavailable_videos(state):
+                if report["tracks"].get(video, {}).get("status") == "queued":
+                    report["tracks"][video]["status"] = "video_unavailable"
         report["unresolved_id_rows"] = unresolved
         save(state, report)
         tracks = report["tracks"]

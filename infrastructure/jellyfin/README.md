@@ -111,6 +111,9 @@ playlist status errors are reported independently.
   After the cooldown, use `--apply --download --resume --jobs 1 --limit 1`
   for a single probe. A supplied `Retry-After` is honored; a failed probe keeps
   the pause. No automatic resume or scheduling is enabled.
+- Videos reported unavailable by yt-dlp are held for review rather than used
+  again for every resume probe. Pass `--retry-unavailable` to recheck them,
+  for example after a release or accessibility change.
 - To route only the music source traffic through a trusted SSH node, add
   `--ssh-proxy uploader@host` or use an SSH config alias (for example
   `--ssh-proxy music-egress`). This works with both `music-monthly.py` and
@@ -142,6 +145,10 @@ YouTube request was made through the tunnel in that check.
 The 6 December 2026 single-track probe staged no audio and left the original
 pause marker in place. It did not establish a fresh rate limit or provide a
 `Retry-After` value. No bulk acquisition was started.
+Two subsequent single-worker probes through `a.ss.dev` returned
+`Video unavailable. This video is not available` for different IDs. Neither
+staged audio; the original marker stayed in place. Those two IDs are held
+for review, leaving 1,700 other queued IDs and 890 staged files.
 
 ### Individual intake and publication commands
 

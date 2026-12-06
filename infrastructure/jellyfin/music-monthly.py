@@ -72,7 +72,7 @@ def read_exports(args):
     return songs, playlists, spotify, videos, sorted(set(youtube_lists) - known), invalid
 
 
-def plan_music(tracks, songs, spotify, videos, approved, manifest, staged):
+def plan_music(tracks, songs, spotify, videos, approved, manifest, staged, unavailable=()):
     paths = {row["Path"]: row for row in tracks if row.get("Path", "").startswith("/media/music/")}
     published = defaultdict(set)
     for video, row in manifest.items():
@@ -132,7 +132,10 @@ def plan_music(tracks, songs, spotify, videos, approved, manifest, staged):
                 text_key(row.get("Album")) == album
                 or (artist and artist in artist_keys(row))
             )]
-            decisions[source] = {"status": "local_review" if possible else "queued",
+            status = "video_unavailable" if video in unavailable else "queued"
+            if possible:
+                status = "local_review"
+            decisions[source] = {"status": status,
                                  "video": video, "candidates": possible}
     for source, row in spotify.items():
         pin = choices.get(source)
@@ -269,7 +272,8 @@ def run(args, api):
     audio = args.state / "audio"
     staged = {file.stem for file in audio.glob("*") if file.is_file() and file.suffix in {".webm", ".m4a"}}
     tracks = api.music("Audio")
-    paths, decisions, metadata = plan_music(tracks, songs, spotify, videos, approved, manifest, staged)
+    unavailable = set() if args.retry_unavailable else youtube.unavailable_videos(args.state)
+    paths, decisions, metadata = plan_music(tracks, songs, spotify, videos, approved, manifest, staged, unavailable)
     outcomes = {}
     if args.download:
         wanted = [source[8:] for source, row in decisions.items()
@@ -290,7 +294,8 @@ def run(args, api):
         wanted_paths = {manifest[video]["path"] for video in videos | set(metadata) if video in manifest}
         tracks = indexed_after_publish(api, wanted_paths, tracks)
         staged.update(video for video, status in outcomes.items() if status == "staged")
-        paths, decisions, metadata = plan_music(tracks, songs, spotify, videos, approved, manifest, staged)
+        unavailable.update(video for video, status in outcomes.items() if status == "video_unavailable")
+        paths, decisions, metadata = plan_music(tracks, songs, spotify, videos, approved, manifest, staged, unavailable)
     research_spotify(args, decisions)
     lists = playlist_report(api, args, playlists, paths, decisions)
     counts = dict(Counter(row["status"] for row in decisions.values()))
@@ -321,6 +326,7 @@ def main():
     parser.add_argument("--allow-partial", action="store_true", help="Explicitly allow an ordered playable subset")
     parser.add_argument("--download", action="store_true", help="Acquire up to --limit pending approved source tracks")
     parser.add_argument("--resume", action="store_true", help="Probe a paused source with one track, then stop")
+    parser.add_argument("--retry-unavailable", action="store_true", help="Recheck previously unavailable video IDs")
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=2, help="Source download concurrency")
     parser.add_argument("--limit", type=int, default=25, help="Maximum source downloads this run")
     parser.add_argument("--local-jobs", type=int, choices=(1, 2, 3, 4), default=4, help="Local verification concurrency")

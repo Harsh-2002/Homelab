@@ -100,6 +100,19 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertNotIn("NO_PROXY", child_env)
         self.assertNotIn("HTTPS_PROXY", child_env)
 
+    def test_unavailable_video_does_not_block_next_resume_candidate(self):
+        log = self.work / "downloads.jsonl"
+        log.write_text('{"id":"AAAAAAAAAAA","status":"video_unavailable"}\n'
+                       '{"id":"BBBBBBBBBBB","status":"video_unavailable"}\n'
+                       '{"id":"BBBBBBBBBBB","status":"staged"}\n'
+                       '{"id":')
+        unavailable = sync.unavailable_videos(self.work)
+        self.assertEqual(unavailable, {"AAAAAAAAAAA"})
+        _, decisions, _ = monthly.plan_music([], {}, {}, {"AAAAAAAAAAA", "CCCCCCCCCCC"},
+                                             {}, {}, set(), unavailable)
+        self.assertEqual(decisions["youtube:AAAAAAAAAAA"]["status"], "video_unavailable")
+        self.assertEqual(decisions["youtube:CCCCCCCCCCC"]["status"], "queued")
+
     def test_playlist_resume_preserves_duplicates_and_refuses_external_edit(self):
         class Api:
             user_id = "test"
