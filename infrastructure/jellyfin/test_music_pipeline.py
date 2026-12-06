@@ -506,6 +506,13 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertEqual(result, {"installed": 1, "verified": 1, "pending_refresh": 0})
         self.assertEqual((original / "cover.jpg").read_bytes(), original_data)
 
+    def test_fallback_rejects_karaoke_channel(self):
+        candidate = {"id": "AAAAAAAAAAA", "title": "Song (Official Audio)",
+                     "uploader": "Saregama Karaoke", "duration": 200}
+        result = sync.candidate_score(candidate, "Song", ["Artist"], 200)
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "rejected_channel")
+
     def test_probe_duration_keeps_docker_stdin_open(self):
         with tempfile.NamedTemporaryFile() as audio:
             response = subprocess.CompletedProcess([], 0, "245.261\n", "")

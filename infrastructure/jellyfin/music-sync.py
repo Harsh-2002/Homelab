@@ -38,6 +38,11 @@ FALLBACK_REJECT = re.compile(
     r"reaction|mashup|tutorial|extended|edit|bootleg|acoustic|demo)\b",
     re.IGNORECASE,
 )
+FALLBACK_REJECT_CHANNEL = re.compile(
+    r"\b(?:karaoke|cover|instrumental|nightcore|sped[\s-]*up|slowed|8d|"
+    r"reaction|mashup|tutorial|bootleg)\b",
+    re.IGNORECASE,
+)
 FALLBACK_MIN_SCORE = 9
 FALLBACK_DURATION_TOLERANCE = 3.0
 FFPROBE = ["docker", "exec", "-i", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffprobe", "-v", "error"]
@@ -169,6 +174,10 @@ def candidate_score(candidate, title, artists, duration=None):
     topic = is_topic(channel) or is_topic(str(candidate.get("channel") or ""))
     result = {"score": 0, "eligible": False, "reason": None, "topic": topic,
               "duration_gap": None}
+    if channel and (match := FALLBACK_REJECT_CHANNEL.search(cleaned(channel))):
+        result["reason"] = "rejected_channel"
+        result["keyword"] = match.group(0)
+        return result
     if not title_key or title_key not in title_text:
         result["reason"] = "title_mismatch"
         return result
