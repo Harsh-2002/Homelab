@@ -149,6 +149,11 @@ Two subsequent single-worker probes through `a.ss.dev` returned
 `Video unavailable. This video is not available` for different IDs. Neither
 staged audio; the original marker stayed in place. Those two IDs are held
 for review, leaving 1,700 other queued IDs and 890 staged files.
+An AWS metadata-only control using an already imported video clarified the
+failure: YouTube's public oEmbed endpoint returned HTTP 200, but yt-dlp's
+player request returned `Sign in to confirm you’re not a bot`. This confirms
+an access challenge for the downloader on that route, not removal of the two
+previously tested videos. No queue state or audio files were changed.
 
 ### Individual intake and publication commands
 
