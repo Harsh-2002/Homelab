@@ -111,6 +111,17 @@ playlist status errors are reported independently.
   After the cooldown, use `--apply --download --resume --jobs 1 --limit 1`
   for a single probe. A supplied `Retry-After` is honored; a failed probe keeps
   the pause. No automatic resume or scheduling is enabled.
+- To route only the music source traffic through a trusted SSH node, add
+  `--ssh-proxy uploader@host` or use an SSH config alias (for example
+  `--ssh-proxy music-egress`). This works with both `music-monthly.py` and
+  `music-sync.py`. Use the normal SSH known-hosts store or pass a separately
+  verified file with `--ssh-known-hosts /path/to/known_hosts`. The node must
+  allow TCP forwarding and have outbound access. SSH binds the SOCKS listener
+  only to loopback; the pipeline starts it for downloads or online candidate
+  lookup and closes it when that phase exits. Jellyfin, artwork sources, and
+  other applications keep their normal routes. A failed tunnel does not fall
+  back to direct downloads, and changing the SSH node does not clear the
+  YouTube pause.
 - Playlists are private, named `Title · YouTube` or `Title · Spotify`. The
   workflow tracks only playlists it creates. Imports leave a playlist alone
   when entries are unresolved unless `--allow-partial` is supplied, and
@@ -124,6 +135,9 @@ Verification: `python3 -m unittest discover -s infrastructure/jellyfin -p
 publication failures, deduplication, fallback artwork and pause recovery.
 A disposable live Jellyfin run also checked one playlist from each format
 through create, reorder, and an unchanged rerun, including repeated tracks.
+The SSH proxy was checked against `a.ss.dev` with an HTTPS request to
+`example.com` and its loopback listener was confirmed closed afterward. No
+YouTube request was made through the tunnel in that check.
 
 The 6 December 2026 single-track probe staged no audio and left the original
 pause marker in place. It did not establish a fresh rate limit or provide a

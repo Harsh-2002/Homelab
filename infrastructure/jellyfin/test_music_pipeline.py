@@ -2,6 +2,7 @@ import csv
 import importlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -74,6 +75,30 @@ class MusicPipelineTests(unittest.TestCase):
             download.return_value = iter([("AAAAAAAAAAA", "staged")])
             sync.acquire(["AAAAAAAAAAA"], self.work, 1, "unused", True)
             self.assertFalse(marker.exists())
+
+    def test_ssh_proxy_fails_closed_and_pause_skips_tunnel_setup(self):
+        (self.work / "youtube-paused").touch()
+        with patch.object(sync, "ssh_proxy", side_effect=OSError("tunnel refused")) as tunnel, \
+                patch.object(sync, "download") as download:
+            self.assertEqual(sync.acquire(["AAAAAAAAAAA"], self.work, 1, "unused", ssh_host="example"), {})
+            tunnel.assert_not_called()
+            with self.assertRaisesRegex(OSError, "tunnel refused"):
+                sync.acquire(["AAAAAAAAAAA"], self.work, 1, "unused", resume=True, ssh_host="example")
+            download.assert_not_called()
+        self.assertTrue((self.work / "youtube-paused").exists())
+
+    def test_downloader_gets_explicit_socks_without_environment_bypass(self):
+        response = subprocess.CompletedProcess([], 1, "", "request failed")
+        proxy = "socks5h://127.0.0.1:41234"
+        with patch.dict(os.environ, {"NO_PROXY": "*", "HTTPS_PROXY": "http://ignored"}), \
+                patch.object(sync.subprocess, "run", return_value=response) as run:
+            self.assertEqual(list(sync.download(["AAAAAAAAAAA"], self.work, 1, "unused", proxy)),
+                             [("AAAAAAAAAAA", "failed")])
+        command = run.call_args.args[0]
+        child_env = run.call_args.kwargs["env"]
+        self.assertEqual(command[command.index("--proxy") + 1], proxy)
+        self.assertNotIn("NO_PROXY", child_env)
+        self.assertNotIn("HTTPS_PROXY", child_env)
 
     def test_playlist_resume_preserves_duplicates_and_refuses_external_edit(self):
         class Api:

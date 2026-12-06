@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter, defaultdict
+from contextlib import ExitStack
 import fcntl
 from importlib import import_module
 import json
@@ -16,6 +17,7 @@ from urllib.error import HTTPError
 from music_inputs import merge, read_spotify, text_key
 from music_jellyfin import local_jellyfin, reconcile_playlist, write_json
 from music_pipeline_art import fill_artwork
+from music_ssh_proxy import add_proxy_args, proxy_options, ssh_proxy
 
 
 youtube = import_module("music-sync")
@@ -208,10 +210,16 @@ def playlist_report(api, args, playlists, paths, decisions):
 
 
 def research_spotify(args, decisions):
+    with ExitStack() as tunnel:
+        collect_spotify_candidates(args, decisions, tunnel)
+
+
+def collect_spotify_candidates(args, decisions, tunnel):
     cache_file = args.state / "spotify-research.json"
     cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
     pause = args.state / "youtube-paused"
     remaining = args.research_limit
+    network = None
     for source, row in decisions.items():
         if (not source.startswith("spotify:") or row.get("verified_source")
                 or row["status"] not in {"missing_source", "local_review"}):
@@ -221,14 +229,17 @@ def research_spotify(args, decisions):
             continue
         if not remaining or pause.exists() or not row["title"] or not row["artist"]:
             continue
+        if network is None:
+            network = proxy_options(tunnel.enter_context(ssh_proxy(args.ssh_proxy, args.ssh_known_hosts)))
+        network_args, network_env = network
         remaining -= 1
         query = f'{row["title"]} {row["artist"]} {row["album"]} official audio'
         try:
             response = subprocess.run([
-                args.yt_dlp, "--ignore-config", "--flat-playlist", "--dump-single-json", "--skip-download",
+                args.yt_dlp, "--ignore-config", *network_args, "--flat-playlist", "--dump-single-json", "--skip-download",
                 "--socket-timeout", "20", "--retries", "0", "--extractor-retries", "0",
                 "--sleep-requests", "2", "--", f"ytsearch3:{query}",
-            ], capture_output=True, text=True, timeout=50)
+            ], capture_output=True, text=True, timeout=50, env=network_env)
         except subprocess.TimeoutExpired:
             continue
         if youtube.BACKOFF.search(response.stderr):
@@ -264,7 +275,8 @@ def run(args, api):
         wanted = [source[8:] for source, row in decisions.items()
                   if source.startswith("youtube:") and row["status"] == "queued"]
         wanted.sort(key=lambda video: (video not in songs, video))
-        outcomes = youtube.acquire(wanted[:args.limit], args.state, args.jobs, args.yt_dlp, args.resume)
+        outcomes = youtube.acquire(wanted[:args.limit], args.state, args.jobs, args.yt_dlp, args.resume,
+                                   args.ssh_proxy, args.ssh_known_hosts)
     changed_paths = set()
     publish_errors = {}
     if args.apply:
@@ -318,6 +330,7 @@ def main():
     parser.add_argument("--state", type=Path, default=Path("/data/apps/music"))
     parser.add_argument("--media", type=Path, default=Path("/data/apps/smb"))
     parser.add_argument("--yt-dlp", default="yt-dlp")
+    add_proxy_args(parser)
     args = parser.parse_args()
     if not (args.takeout or args.spotify) or args.limit < 1:
         parser.error("Supply at least one export and a positive --limit")
@@ -329,6 +342,8 @@ def main():
         parser.error("--resume requires --apply --download --jobs 1 --limit 1")
     if args.resume and args.research_limit:
         parser.error("A paused-source probe cannot also run candidate searches")
+    if args.ssh_known_hosts and not args.ssh_proxy:
+        parser.error("--ssh-known-hosts requires --ssh-proxy")
     args.state.mkdir(parents=True, mode=0o700, exist_ok=True)
     (args.state / "audio").mkdir(mode=0o700, exist_ok=True)
     try:
@@ -336,7 +351,7 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             with local_jellyfin() as api:
                 run(args, api)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
         sys.exit(str(error))
 
 

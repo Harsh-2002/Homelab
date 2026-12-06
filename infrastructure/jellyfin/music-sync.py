@@ -18,6 +18,8 @@ import time
 import unicodedata
 import zipfile
 
+from music_ssh_proxy import add_proxy_args, proxy_options, ssh_proxy
+
 
 MUSIC_PLAYLISTS = {
     "100 Greatest Movie Songs", "BEST OF EDM by EC HD", "Best Indian Lofi Hits",
@@ -129,15 +131,16 @@ def pause_youtube(state, stderr):
     tmp.replace(pause)
 
 
-def download(videos, state, jobs, yt_dlp):
+def download(videos, state, jobs, yt_dlp, proxy=None):
     blocked = threading.Event()
     pause_lock = threading.Lock()
+    network_args, network_env = proxy_options(proxy)
 
     def run(video):
         if blocked.is_set():
             return "paused"
         command = [
-            yt_dlp, "--ignore-config", "--no-playlist", "--no-progress", "--no-overwrites",
+            yt_dlp, "--ignore-config", *network_args, "--no-playlist", "--no-progress", "--no-overwrites",
             "--js-runtimes", "node", "--format", "bestaudio[ext~='^(webm|m4a)$']",
             "--socket-timeout", "20", "--retries", "0", "--extractor-retries", "0",
             "--fragment-retries", "0", "--abort-on-unavailable-fragments",
@@ -147,7 +150,7 @@ def download(videos, state, jobs, yt_dlp):
             "https://www.youtube.com/watch?v=" + video,
         ]
         try:
-            process = subprocess.run(command, capture_output=True, text=True, timeout=600)
+            process = subprocess.run(command, capture_output=True, text=True, timeout=600, env=network_env)
         except subprocess.TimeoutExpired:
             return "timeout"
         if BACKOFF.search(process.stderr):
@@ -172,7 +175,7 @@ def download(videos, state, jobs, yt_dlp):
                 yield video, result
 
 
-def acquire(videos, state, jobs, yt_dlp, resume=False):
+def acquire(videos, state, jobs, yt_dlp, resume=False, ssh_host=None, known_hosts=None):
     """Return download outcomes, respecting any persistent block across invocations."""
     pause = state / "youtube-paused"
     if pause.exists():
@@ -184,8 +187,12 @@ def acquire(videos, state, jobs, yt_dlp, resume=False):
         if time.time() < retry_at:
             raise ValueError(f"YouTube Retry-After has not elapsed: {datetime.fromtimestamp(retry_at, timezone.utc)}")
     outcomes = {}
-    with (state / "downloads.jsonl").open("a", encoding="utf-8", buffering=1) as log:
-        for video, status in download(videos, state, jobs, yt_dlp):
+    if not videos:
+        return outcomes
+    with ssh_proxy(ssh_host, known_hosts) as proxy, (state / "downloads.jsonl").open(
+        "a", encoding="utf-8", buffering=1,
+    ) as log:
+        for video, status in download(videos, state, jobs, yt_dlp, proxy):
             outcomes[video] = status
             log.write(json.dumps({"id": video, "status": status}) + "\n")
     if resume and "staged" in outcomes.values():
@@ -209,13 +216,16 @@ def main():
     parser.add_argument("--limit", type=int, help="Optional maximum number of queued videos for a trial.")
     parser.add_argument("--music-playlist", action="append", default=[],
                         help="Include an additional confirmed music playlist by its Takeout name.")
-    parser.add_argument("--resume", action="store_true", help="Clear the source pause before a new run.")
+    parser.add_argument("--resume", action="store_true", help="Probe a paused source with one track, then stop.")
     parser.add_argument("--yt-dlp", default="yt-dlp")
+    add_proxy_args(parser)
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
     if args.resume and (not args.download or args.jobs != 1 or args.limit != 1):
         parser.error("--resume requires --download --jobs 1 --limit 1")
+    if args.ssh_known_hosts and not args.ssh_proxy:
+        parser.error("--ssh-known-hosts requires --ssh-proxy")
     state = args.state.resolve()
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     (state / "audio").mkdir(mode=0o700, exist_ok=True)
@@ -240,7 +250,11 @@ def main():
         videos = [video for video in songs if tracks[video]["status"] == "queued"]
         videos.extend(video for video, item in tracks.items()
                       if video not in songs and item["status"] == "queued")
-        outcomes = acquire(videos[:args.limit], state, args.jobs, args.yt_dlp, args.resume)
+        try:
+            outcomes = acquire(videos[:args.limit], state, args.jobs, args.yt_dlp, args.resume,
+                               args.ssh_proxy, args.ssh_known_hosts)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            raise SystemExit(str(error)) from None
         for video, status in outcomes.items():
             tracks[video]["status"] = status
         save(state, report)
