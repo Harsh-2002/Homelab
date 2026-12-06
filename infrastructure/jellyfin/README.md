@@ -125,6 +125,10 @@ publication failures, deduplication, fallback artwork and pause recovery.
 A disposable live Jellyfin run also checked one playlist from each format
 through create, reorder, and an unchanged rerun, including repeated tracks.
 
+The 6 December 2026 single-track probe staged no audio and left the original
+pause marker in place. It did not establish a fresh rate limit or provide a
+`Retry-After` value. No bulk acquisition was started.
+
 ### Individual intake and publication commands
 
 `music-sync.py` reads the YouTube Music CSVs directly from a Google Takeout

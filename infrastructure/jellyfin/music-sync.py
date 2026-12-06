@@ -159,6 +159,10 @@ def download(videos, state, jobs, yt_dlp):
             (state / "audio" / (video + suffix)).is_file() for suffix in (".webm", ".m4a")
         ):
             return "staged"
+        if "requested format is not available" in process.stderr.casefold():
+            return "audio_format_unavailable"
+        if re.search(r"video unavailable|private video|has been removed", process.stderr, re.IGNORECASE):
+            return "video_unavailable"
         return "failed"
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -236,11 +240,14 @@ def main():
         videos = [video for video in songs if tracks[video]["status"] == "queued"]
         videos.extend(video for video, item in tracks.items()
                       if video not in songs and item["status"] == "queued")
-        for video, status in acquire(videos[:args.limit], state, args.jobs, args.yt_dlp, args.resume).items():
+        outcomes = acquire(videos[:args.limit], state, args.jobs, args.yt_dlp, args.resume)
+        for video, status in outcomes.items():
             tracks[video]["status"] = status
         save(state, report)
         if pause.exists():
-            raise SystemExit("YouTube restricted the request; the queue paused.")
+            if "source_blocked" in outcomes.values():
+                raise SystemExit("YouTube restricted the request; the queue paused.")
+            raise SystemExit("The probe staged no audio; the existing YouTube pause remains.")
 
 
 if __name__ == "__main__":
