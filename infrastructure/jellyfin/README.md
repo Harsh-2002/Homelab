@@ -61,6 +61,29 @@ title, album, and track-number tags. The three additional sequel tracks follow
 the 14-track release sequence. All audio samples were verified unchanged.
 `downloads/` is not a library.
 
+### Playlist intake
+
+`music-sync.py` reads the YouTube Music CSVs directly from a Google Takeout
+archive. It preserves playlist order in a private JSON inventory, compares
+known titles with the local Music share, and queues unique video IDs. Unknown
+or mixed playlists stay in the inventory; use `--music-playlist NAME` to
+include a confirmed music playlist. Album/title matches are candidates for
+inspection, not proof of identical masters.
+
+```sh
+python3 infrastructure/jellyfin/music-sync.py /path/to/takeout.tgz
+python3 infrastructure/jellyfin/music-sync.py /path/to/takeout.tgz --download --limit 4
+```
+
+The download mode uses the checksum-verified upstream `yt-dlp` executable in
+`~/.local/bin` and the host's Node runtime. It allows up to two workers,
+preserves the original audio format, and stages output under
+`/data/apps/music/audio` rather than writing unverified titles into Jellyfin.
+It skips video IDs already staged. A rate limit, bot challenge, or access denial
+pauses the queue across runs; use `--resume` only after the restriction clears.
+Nothing is purchased. Spotify ingest and Jellyfin playlist publication are
+not implemented by this intake command.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
