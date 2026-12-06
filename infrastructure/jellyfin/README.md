@@ -136,8 +136,11 @@ into their album folders. `published.json` records the new paths and release
 sources. The prior files are retained outside the library in
 `/data/apps/music/review-release-originals`, with old/new paths in
 `reviewed-release-moves.json`. Jellyfin reported 918 total tracks, including
-all 890 imports, and served 28 local cover files including the two existing
-Dhurandhar covers. The album review queue still contains 112 tracks.
+all 890 imports, and served 39 local cover files byte-for-byte, including the
+two existing Dhurandhar covers. These covers are linked to 151 imported
+tracks. The bounded artwork pass encountered intermittent MusicBrainz
+overload and incomplete responses. The album review queue still contains 112
+tracks: 18 with recovered titles and 94 without a verified title.
 
 ## Transcoding
 
