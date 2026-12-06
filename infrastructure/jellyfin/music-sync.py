@@ -40,7 +40,7 @@ FALLBACK_REJECT = re.compile(
 )
 FALLBACK_MIN_SCORE = 9
 FALLBACK_DURATION_TOLERANCE = 3.0
-FFPROBE = ["docker", "exec", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffprobe", "-v", "error"]
+FFPROBE = ["docker", "exec", "-i", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffprobe", "-v", "error"]
 WATCH_USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

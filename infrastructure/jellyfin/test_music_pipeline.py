@@ -506,6 +506,14 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertEqual(result, {"installed": 1, "verified": 1, "pending_refresh": 0})
         self.assertEqual((original / "cover.jpg").read_bytes(), original_data)
 
+    def test_probe_duration_keeps_docker_stdin_open(self):
+        with tempfile.NamedTemporaryFile() as audio:
+            response = subprocess.CompletedProcess([], 0, "245.261\n", "")
+            with patch.object(sync.subprocess, "run", return_value=response) as run:
+                self.assertAlmostEqual(sync.probe_duration(Path(audio.name)), 245.261)
+            command = run.call_args.args[0]
+            self.assertEqual(command[:4], ["docker", "exec", "-i", "jellyfin"])
+
 
 if __name__ == "__main__":
     unittest.main()
