@@ -155,6 +155,14 @@ player request returned `Sign in to confirm you’re not a bot`. This confirms
 an access challenge for the downloader on that route, not removal of the two
 previously tested videos. No queue state or audio files were changed.
 
+An artist-download pilot subsequently imported TheFatRat's *Rise Up*,
+*The Calling*, and *MAYDAY* from the artist's official site. The tagged
+16-bit/44.1 kHz stereo WAVs retain identical PCM samples to the private
+originals in `/data/apps/music/label-downloads`. Jellyfin served all three
+files and their verified release covers. Their exact playlist video IDs
+resolve to those local WAVs in `published.json`, so the source queue can skip
+them. Four advertised NCS file downloads returned HTTP 403; none were used.
+
 ### Individual intake and publication commands
 
 `music-sync.py` reads the YouTube Music CSVs directly from a Google Takeout

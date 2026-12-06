@@ -113,6 +113,22 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertEqual(decisions["youtube:AAAAAAAAAAA"]["status"], "video_unavailable")
         self.assertEqual(decisions["youtube:CCCCCCCCCCC"]["status"], "queued")
 
+    def test_inventory_does_not_redownload_an_imported_artist_file(self):
+        music = self.work / "music"
+        track = music / "Single" / "Track [AAAAAAAAAAA].wav"
+        track.parent.mkdir(parents=True)
+        track.touch()
+        (self.work / "audio").mkdir()
+        write_json(self.work / "published.json", {"AAAAAAAAAAA": {
+            "path": "/media/music/Single/Track [AAAAAAAAAAA].wav", "audio_source": "official_artist_download",
+        }})
+        songs = {"AAAAAAAAAAA": {"Song Title": "Track", "Album Title": "Single"}}
+        self.assertEqual(sync.inventory(songs, {}, music, self.work, set())["tracks"]["AAAAAAAAAAA"]["status"],
+                         "published")
+        track.unlink()
+        self.assertEqual(sync.inventory(songs, {}, music, self.work, set())["tracks"]["AAAAAAAAAAA"]["status"],
+                         "queued")
+
     def test_playlist_resume_preserves_duplicates_and_refuses_external_edit(self):
         class Api:
             user_id = "test"

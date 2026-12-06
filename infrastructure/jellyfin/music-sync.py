@@ -104,6 +104,16 @@ def unavailable_videos(state):
 
 def inventory(songs, playlists, library, state, included):
     cached = {file.stem for file in (state / "audio").iterdir() if file.suffix in {".webm", ".m4a"}}
+    manifest = state / "published.json"
+    published = set()
+    if manifest.is_file():
+        resolved_library = library.resolve()
+        for video, row in json.loads(manifest.read_text()).items():
+            path = Path(row["path"])
+            if path.is_relative_to("/media/music"):
+                local = (resolved_library / path.relative_to("/media/music")).resolve()
+                if local.is_relative_to(resolved_library) and local.is_file():
+                    published.add(video)
     owned = {
         (normalize(file.parent.name), normalize(re.sub(r"^\d+\s*[-.]\s*", "", file.stem)))
         for file in library.rglob("*") if file.is_file() and file.suffix.lower() in AUDIO
@@ -121,6 +131,8 @@ def inventory(songs, playlists, library, state, included):
         album_key = normalize(album.removesuffix(" (Original Motion Picture Soundtrack)"))
         if video in cached:
             status = "staged"
+        elif video in published:
+            status = "published"
         elif (album_key, normalize(title)) in owned:
             status = "local_album_title_match"
         elif video in music_ids:
