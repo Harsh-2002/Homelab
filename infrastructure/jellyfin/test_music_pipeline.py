@@ -204,6 +204,275 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertEqual(failures, {bad: "CalledProcessError"})
         self.assertEqual(len(list((media / "music").rglob("*.opus"))), 1)
 
+    def test_fallback_scoring_rejects_edits_and_duration_mismatch(self):
+        official = sync.candidate_score(
+            {"title": "Artist - Song (Official Audio)", "uploader": "Artist", "duration": 200},
+            "Song", ["Artist"], 200,
+        )
+        self.assertTrue(official["eligible"])
+        self.assertGreaterEqual(official["score"], sync.FALLBACK_MIN_SCORE)
+        self.assertFalse(official["topic"])
+        topic = sync.candidate_score(
+            {"title": "Song", "uploader": "Artist - Topic", "duration": 200},
+            "Song", ["Artist"], 200,
+        )
+        self.assertTrue(topic["eligible"])
+        self.assertTrue(topic["topic"])
+        for bad_title in ("Song (Live)", "Song (Remix)", "Song (Cover)", "Song (8D Audio)",
+                          "Song (Sped Up)", "Song (Slowed)", "Song (Radio Edit)",
+                          "Song (Instrumental)", "Song (Karaoke)"):
+            result = sync.candidate_score(
+                {"title": "Artist - " + bad_title, "uploader": "Artist", "duration": 200},
+                "Song", ["Artist"], 200,
+            )
+            self.assertFalse(result["eligible"], bad_title)
+            self.assertEqual(result["reason"], "rejected_keyword", bad_title)
+        mismatch = sync.candidate_score(
+            {"title": "Artist - Song", "uploader": "Artist", "duration": 220},
+            "Song", ["Artist"], 200,
+        )
+        self.assertFalse(mismatch["eligible"])
+        self.assertEqual(mismatch["reason"], "duration_mismatch")
+        wrong_artist = sync.candidate_score(
+            {"title": "Other - Song", "uploader": "Other", "duration": 200},
+            "Song", ["Artist"], 200,
+        )
+        self.assertEqual(wrong_artist["reason"], "artist_mismatch")
+        verified_label = sync.candidate_score(
+            {"title": "Artist - Song", "uploader": "Label", "duration": 200,
+             "channel_is_verified": True}, "Song", ["Artist"], 200)
+        self.assertTrue(verified_label["eligible"])
+        self.assertFalse(sync.candidate_score(
+            {"title": "Artist - Song", "uploader": "Label", "duration": 200},
+            "Song", ["Artist"], 200)["eligible"])
+        self.assertTrue(sync.candidate_score(
+            {"title": "Artist - Live Forever (Official Audio)", "uploader": "Artist",
+             "duration": 200}, "Live Forever", ["Artist"], 200)["eligible"])
+        self.assertEqual(sync.candidate_score(
+            {"title": "Artist - Live Forever (Live)", "uploader": "Artist", "duration": 200},
+            "Live Forever", ["Artist"], 200)["reason"], "rejected_keyword")
+        self.assertTrue(sync.candidate_score(
+            {"title": "Live - Song", "uploader": "Live", "duration": 200},
+            "Song", ["Live"], 200)["eligible"])
+
+    def test_fallback_prefers_official_over_topic(self):
+        entries = [
+            {"id": "BBBBBBBBBBB", "title": "Song", "uploader": "Artist - Topic",
+             "duration": 200},
+            {"id": "CCCCCCCCCCC", "title": "Artist - Song (Official Audio)",
+             "uploader": "LabelVEVO"},
+        ]
+        chosen, top, scored = sync.choose_candidate(entries, "Song", ["Artist"], 200)
+        self.assertEqual(chosen["id"], "CCCCCCCCCCC")
+        self.assertEqual(top["id"], chosen["id"])
+        self.assertEqual(len(scored), 2)
+        self.assertGreater(scored[0]["score"], scored[1]["score"])
+        self.assertTrue(scored[0]["topic"])
+        self.assertFalse(scored[1]["topic"])
+
+    def test_fallback_stages_original_id_and_records_manifest(self):
+        state = self.work / "state"
+        (state / "audio").mkdir(parents=True)
+        cookies = self.work / "cookies.txt"
+        cookies.write_text("# Netscape HTTP Cookie File\nsecret-cookie-value\n")
+        watch = ('<script>var ytInitialPlayerResponse = {"videoDetails": '
+                 '{"lengthSeconds":"200","title":"Song","author":"Artist"}};</script>')
+        entries = [{"id": "BBBBBBBBBBB", "title": "Artist - Song (Official Audio)",
+                    "uploader": "Artist", "duration": 200}]
+
+        def fake(command, **kwargs):
+            if command[0] == "curl":
+                return subprocess.CompletedProcess(command, 0, watch.encode(), b"")
+            if "--flat-playlist" in command:
+                return subprocess.CompletedProcess(command, 0, json.dumps({"entries": entries}), "")
+            if "--format" in command:
+                output = command[command.index("--output") + 1]
+                directory = Path(command[command.index("--paths") + 1])
+                path = directory / output.replace("%(ext)s", "webm")
+                path.write_bytes(b"downloaded audio")
+                return subprocess.CompletedProcess(command, 0, str(path) + "\n", "")
+            if any("ffprobe" in part for part in command):
+                return subprocess.CompletedProcess(command, 0, "200.0\n", "")
+            self.fail(f"unexpected command: {command}")
+
+        songs = {"AAAAAAAAAAA": {"Song Title": "Song", "Artist Name 1": "Artist"}}
+        with patch.object(sync.subprocess, "run", side_effect=fake) as run:
+            outcomes = sync.fallback_search(["AAAAAAAAAAA"], songs, state, "yt-dlp",
+                                            cookies=cookies)
+        self.assertEqual(outcomes, {"AAAAAAAAAAA": "staged"})
+        self.assertEqual((state / "audio/AAAAAAAAAAA.webm").read_bytes(), b"downloaded audio")
+        self.assertEqual(list((state / "audio").glob(".fallback-*")), [])
+        manifest = [json.loads(line) for line in
+                    (state / "fallbacks.jsonl").read_text().splitlines()]
+        self.assertEqual(len(manifest), 1)
+        row = manifest[0]
+        self.assertEqual(row["original"], "AAAAAAAAAAA")
+        self.assertEqual(row["alternate"], "BBBBBBBBBBB")
+        self.assertEqual(row["url"], "https://www.youtube.com/watch?v=BBBBBBBBBBB")
+        self.assertEqual(row["status"], "staged")
+        self.assertEqual(row["duration"], 200.0)
+        self.assertGreaterEqual(row["score"], sync.FALLBACK_MIN_SCORE)
+        self.assertNotIn("secret-cookie-value", (state / "fallbacks.jsonl").read_text())
+        watch_command = next(call.args[0] for call in run.call_args_list
+                             if call.args[0][0] == "curl")
+        self.assertEqual(watch_command[watch_command.index("--cookie") + 1], str(cookies))
+        search = next(call.args[0] for call in run.call_args_list
+                      if "--flat-playlist" in call.args[0])
+        self.assertEqual(search[search.index("--cookies") + 1], str(cookies))
+        self.assertEqual(search[search.index("--js-runtimes") + 1], "node")
+        self.assertIn("ytsearch10:Song Artist official audio", search)
+        self.assertNotIn("secret-cookie-value",
+                         " ".join(" ".join(call.args[0]) for call in run.call_args_list))
+        library = self.work / "music"
+        library.mkdir()
+        report = sync.inventory(songs, {}, library, state, set())
+        self.assertEqual(report["tracks"]["AAAAAAAAAAA"]["status"], "staged")
+
+    def test_fallback_rejects_post_download_duration_mismatch(self):
+        state = self.work / "state"
+        (state / "audio").mkdir(parents=True)
+        watch = ('<script>var ytInitialPlayerResponse = {"videoDetails": '
+                 '{"lengthSeconds":"200"}};</script>')
+        entries = [{"id": "BBBBBBBBBBB", "title": "Artist - Song (Official Audio)",
+                    "uploader": "Artist", "duration": 200}]
+
+        def fake(command, **kwargs):
+            if command[0] == "curl":
+                return subprocess.CompletedProcess(command, 0, watch.encode(), b"")
+            if "--flat-playlist" in command:
+                return subprocess.CompletedProcess(command, 0, json.dumps({"entries": entries}), "")
+            if "--format" in command:
+                output = command[command.index("--output") + 1]
+                directory = Path(command[command.index("--paths") + 1])
+                (directory / output.replace("%(ext)s", "webm")).write_bytes(b"wrong audio")
+                return subprocess.CompletedProcess(command, 0, "", "")
+            if any("ffprobe" in part for part in command):
+                return subprocess.CompletedProcess(command, 0, "260.0\n", "")
+            self.fail(f"unexpected command: {command}")
+
+        songs = {"AAAAAAAAAAA": {"Song Title": "Song", "Artist Name 1": "Artist"}}
+        with patch.object(sync.subprocess, "run", side_effect=fake):
+            outcomes = sync.fallback_search(["AAAAAAAAAAA"], songs, state, "yt-dlp")
+        self.assertEqual(outcomes, {"AAAAAAAAAAA": "video_unavailable"})
+        self.assertFalse((state / "audio/AAAAAAAAAAA.webm").exists())
+        self.assertEqual(list((state / "audio").glob(".fallback-*")), [])
+        row = json.loads((state / "fallbacks.jsonl").read_text().splitlines()[0])
+        self.assertEqual(row["status"], "duration_mismatch")
+
+    def test_fallback_search_block_pauses_and_stops(self):
+        state = self.work / "state"
+        (state / "audio").mkdir(parents=True)
+        watch = ('<script>var ytInitialPlayerResponse = {"videoDetails": '
+                 '{"lengthSeconds":"200"}};</script>')
+
+        def fake(command, **kwargs):
+            if command[0] == "curl":
+                return subprocess.CompletedProcess(command, 0, watch.encode(), b"")
+            if "--flat-playlist" in command:
+                return subprocess.CompletedProcess(
+                    command, 1, "", "HTTP Error 429: Too Many Requests")
+            self.fail("a blocked search must not reach download")
+
+        songs = {"AAAAAAAAAAA": {"Song Title": "Song", "Artist Name 1": "Artist"}}
+        with patch.object(sync.subprocess, "run", side_effect=fake):
+            outcomes = sync.fallback_search(["AAAAAAAAAAA"], songs, state, "yt-dlp")
+        self.assertEqual(outcomes, {"AAAAAAAAAAA": "source_blocked"})
+        self.assertTrue((state / "youtube-paused").exists())
+        row = json.loads((state / "fallbacks.jsonl").read_text().splitlines()[0])
+        self.assertEqual(row["status"], "source_blocked")
+        (state / "youtube-paused").unlink()
+        with patch.object(sync.subprocess, "run") as run:
+            (state / "youtube-paused").write_text("0\n")
+            self.assertEqual(sync.fallback_search(["AAAAAAAAAAA"], songs, state, "yt-dlp"), {})
+            run.assert_not_called()
+
+    def test_fallback_download_block_pauses_without_staging(self):
+        state = self.work / "state"
+        (state / "audio").mkdir(parents=True)
+        watch = ('<script>var ytInitialPlayerResponse = {"videoDetails": '
+                 '{"lengthSeconds":"200"}};</script>')
+        entries = [{"id": "BBBBBBBBBBB", "title": "Artist - Song (Official Audio)",
+                    "uploader": "Artist", "duration": 200}]
+
+        def fake(command, **kwargs):
+            if command[0] == "curl":
+                return subprocess.CompletedProcess(command, 0, watch.encode(), b"")
+            if "--flat-playlist" in command:
+                return subprocess.CompletedProcess(command, 0, json.dumps({"entries": entries}), "")
+            if "--format" in command:
+                return subprocess.CompletedProcess(command, 1, "", "HTTP Error 403: Forbidden")
+            self.fail("a blocked download must not run ffprobe")
+
+        songs = {"AAAAAAAAAAA": {"Song Title": "Song", "Artist Name 1": "Artist"}}
+        with patch.object(sync.subprocess, "run", side_effect=fake):
+            outcomes = sync.fallback_search(["AAAAAAAAAAA"], songs, state, "yt-dlp")
+        self.assertEqual(outcomes, {"AAAAAAAAAAA": "source_blocked"})
+        self.assertTrue((state / "youtube-paused").exists())
+        self.assertFalse((state / "audio/AAAAAAAAAAA.webm").exists())
+        row = json.loads((state / "fallbacks.jsonl").read_text().splitlines()[0])
+        self.assertEqual(row["status"], "source_blocked")
+
+    def test_fallback_rejected_candidate_is_not_downloaded(self):
+        state = self.work / "state"
+        (state / "audio").mkdir(parents=True)
+        watch = ('<script>var ytInitialPlayerResponse = {"videoDetails": '
+                 '{"lengthSeconds":"200"}};</script>')
+        entries = [{"id": "BBBBBBBBBBB", "title": "Artist - Song (Live)",
+                    "uploader": "Artist", "duration": 200}]
+
+        def fake(command, **kwargs):
+            if command[0] == "curl":
+                return subprocess.CompletedProcess(command, 0, watch.encode(), b"")
+            if "--flat-playlist" in command:
+                return subprocess.CompletedProcess(command, 0, json.dumps({"entries": entries}), "")
+            self.fail("a rejected candidate must not be downloaded")
+
+        songs = {"AAAAAAAAAAA": {"Song Title": "Song", "Artist Name 1": "Artist"}}
+        with patch.object(sync.subprocess, "run", side_effect=fake):
+            outcomes = sync.fallback_search(["AAAAAAAAAAA"], songs, state, "yt-dlp")
+        self.assertEqual(outcomes, {"AAAAAAAAAAA": "needs_review"})
+        self.assertFalse((state / "audio/AAAAAAAAAAA.webm").exists())
+        row = json.loads((state / "fallbacks.jsonl").read_text().splitlines()[0])
+        self.assertEqual(row["alternate"], "BBBBBBBBBBB")
+        self.assertEqual(row["status"], "needs_review")
+        self.assertEqual(row["reason"], "rejected_keyword")
+
+    def test_fallback_limit_and_missing_metadata_are_bounded(self):
+        state = self.work / "state"
+        (state / "audio").mkdir(parents=True)
+        with patch.object(sync.subprocess, "run") as run:
+            outcomes = sync.fallback_search(
+                ["AAAAAAAAAAA", "BBBBBBBBBBB"], {}, state, "yt-dlp", limit=1,
+            )
+        run.assert_not_called()
+        self.assertEqual(outcomes, {"AAAAAAAAAAA": "needs_review"})
+        rows = [json.loads(line) for line in
+                (state / "fallbacks.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "needs_review")
+        self.assertEqual(rows[0]["reason"], "metadata_missing")
+
+    def test_fallback_review_manifest_uses_latest_record(self):
+        state = self.work / "state"
+        state.mkdir()
+        (state / "fallbacks.jsonl").write_text(
+            '{"original":"AAAAAAAAAAA","status":"needs_review"}\n'
+            '{"original":"AAAAAAAAAAA","status":"staged"}\n'
+            '{"original":"BBBBBBBBBBB","status":"needs_review"}\n'
+            '{"original":'
+        )
+        self.assertEqual(sync.fallback_reviews(state), {"BBBBBBBBBBB"})
+
+    def test_watch_page_parsing_fails_closed(self):
+        html = ('<script>var ytInitialPlayerResponse = {"videoDetails": '
+                '{"lengthSeconds":"123.5","title":"Song","author":"Artist"}};</script>')
+        self.assertEqual(sync.parse_watch_details(html), {
+            "title": "Song", "author": "Artist", "lengthSeconds": 123.5,
+        })
+        self.assertIsNone(sync.parse_watch_details("<html>consent required</html>"))
+        self.assertIsNone(sync.parse_watch_details("<html>ytInitialPlayerResponse = {</html>"))
+        self.assertIsNone(sync.parse_watch_details(None))
+
     def test_generated_art_is_indexed_and_original_cover_is_never_replaced(self):
         media = self.work / "share"
         original = media / "music/Release with official art"

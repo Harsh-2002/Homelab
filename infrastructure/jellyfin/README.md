@@ -135,7 +135,9 @@ playlist status errors are reported independently.
 
 Verification: `python3 -m unittest discover -s infrastructure/jellyfin -p
 'test_music_pipeline.py'` tests export order, unavailable rows, matching,
-publication failures, deduplication, fallback artwork and pause recovery.
+publication failures, deduplication, fallback artwork, pause recovery, and the
+alternate-upload fallback's scoring, keyword rejection, duration checks, staging,
+manifest, and pause propagation.
 A disposable live Jellyfin run also checked one playlist from each format
 through create, reorder, and an unchanged rerun, including repeated tracks.
 The SSH proxy was checked against `a.ss.dev` with an HTTPS request to
@@ -216,6 +218,69 @@ describe pacing requests, but do not specify when a block expires. Honor a
 `--resume --download --jobs 1 --limit 1` for a single probe before another batch.
 Nothing is purchased. Spotify ingest and ordered Jellyfin playlist sync are
 not implemented by this intake command.
+
+### Fallback search for unavailable YouTube Music uploads
+
+YouTube Music `- Topic` art tracks can return `video_unavailable` even when the
+cookie file and JavaScript runtime work for a regular upload. `--fallback-search`
+is opt-in and runs only after the normal batch has reported `video_unavailable`.
+Only `music-sync.py` exposes this option; `music-monthly.py` does not yet pass it
+through.
+
+```sh
+python3 infrastructure/jellyfin/music-sync.py /path/to/takeout.tgz \
+  --download --limit 25 --fallback-search --fallback-limit 5 \
+  --cookies /data/apps/music/secrets/youtube-cookies.txt --js-runtimes node \
+  --ssh-proxy music-egress
+```
+
+- It requires `--download`; `--fallback-limit` defaults to 5 and must be
+  positive. Only IDs from this run's normal batch are considered, and the
+  fallback does not start while the source pause marker exists. A block during
+  the search or fallback download writes the same `youtube-paused` marker and
+  stops the fallback.
+- The original title and artist come from the Takeout `songs` mapping. Both are
+  required; missing metadata records `needs_review` without a search. The
+  original watch page is fetched with the cookie file to read
+  `ytInitialPlayerResponse.videoDetails` and its duration. If the page cannot be
+  read, the duration check is skipped and the match has lower confidence. The
+  cookie file is passed by path only; no cookie value is read by this script,
+  logged, or written to a manifest.
+- The search is `yt-dlp --flat-playlist ... "ytsearch10:<title> <artist>
+  official audio"` with the same proxy, cookie, and JavaScript settings as the
+  downloader. The matcher requires the normalized song title in the candidate
+  title and the credited artist in the title or channel. It rejects remix, live,
+  cover, instrumental, karaoke, nightcore, sped-up, slowed, 8D, reaction,
+  mashup, tutorial, extended, edit, bootleg, acoustic, and demo titles unless
+  the word is part of the original song title or credited artist. Durations
+  must be within 3 seconds when both are known. Official artist, verified,
+  VEVO, and `official`-marked candidates score higher; a `- Topic` upload is
+  used only when no other candidate clears the minimum score (9). A candidate
+  that fails a hard check, or scores below the minimum, is not downloaded.
+- The chosen candidate is written to a hidden `.fallback-<alternate>.webm|m4a`
+  file in `state/audio`, probed with the Jellyfin container's `ffprobe`, checked
+  again against the original duration, and only then renamed to
+  `<originalID>.<ext>`. The existing inventory and publisher therefore see the
+  original Takeout video ID, not the alternate ID.
+- `/data/apps/music/fallbacks.jsonl` gets one JSON line per attempt with
+  `original`, `alternate`, `url`, `title`, `channel`, `duration`, `score`, and
+  `status`. Status values include `staged`, `needs_review`, `source_blocked`,
+  `search_failed`, `search_timeout`, `download_failed`, `download_timeout`,
+  `format_mismatch`, `probe_failed`, `duration_mismatch`, and `rename_failed`.
+  The latest line per original ID is authoritative. `needs_review` entries are
+  held out of the normal download queue and remain visible in the inventory; use
+  `--retry-unavailable` to recheck them, or use the monthly import's explicit
+  `--matches` workflow when an alternate has been reviewed. Failed downloads
+  stay `video_unavailable`; a successful fallback is `staged`.
+- This is a strict metadata match, not an audio fingerprint. It cannot prove the
+  alternate is the same master, and it does not compare album, ISRC, lyrics,
+  language, or credits beyond the Takeout fields. Label preference is limited to
+  channel names and yt-dlp's verified flag. Reject words that are part of the
+  original title are allowed, so ambiguous names still need review. It tries one
+  chosen candidate per unavailable ID, so a failed download does not fall
+  through to the next search result. The fallback has unit coverage with mocked
+  yt-dlp, curl, and ffprobe; no live media download or queue change was made for
+  this change.
 
 Publish completed downloads into the existing Music library with:
 
@@ -381,3 +446,6 @@ Update Plugins** to manual.
 - 2026-11-02 — Pocket ID SSO redirect fix, described above.
 - 2026-11-04 — media consolidated to `/data/apps/smb`; Music library removed.
 - 2026-11-09 - SSO plugin repository moved from the dead Flowfin fork to K0lin; plugin updated to 5.1.1.
+- 2026-12-06 — `music-sync.py` gained an opt-in `--fallback-search` for
+  unavailable Topic art tracks; strict matching and pause handling are
+  unit-tested, but no live queue run was made.
