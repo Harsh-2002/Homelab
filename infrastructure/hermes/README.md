@@ -25,7 +25,19 @@ The CLI one-shot path also returned the requested marker. Temporary OpenCode
 sessions were removed. Live Telegram and interruption of an actively running
 task were not tested.
 
-## Current inference and upgrade — 21 November 2026
+## Current inference — 6 December 2026
+
+Hermes uses the direct Anthropic API with `claude-sonnet-5-5`,
+`agent.reasoning_effort: medium`, and no model fallback. This is separate
+from OpenCode's Claude Agent provider and model policy.
+
+Upgraded from v0.23.3 to stable **v0.23.6** (`a6d60eda2aa6`).
+The updater restarted the gateway and verified its running commit.
+The Anthropic API accepted adaptive thinking at medium effort, and a live
+Hermes chat recorded Sonnet 5.5 as the model. The upgrade skipped pre-update
+backups; the retired local upgrade archive and snapshot were removed.
+
+## Anthropic migration — 21 November 2026
 
 Native Hermes was upgraded from v0.23.0 to stable **v0.23.3** (`caafe5389ae5`).
 Its sole configured chat provider is the direct Anthropic API, with
@@ -44,13 +56,8 @@ Codex-backed OpenAI Native; Groq transcription and OpenViking memory are
 unchanged. The gateway restarted on the new release, and OpenViking memory
 reported available. OpenCode's accounts and model policy were not changed.
 
-Rollback references: the mode-0700 `/BACKUP/hermes-before-anthropic-20261121.gA8vbn`
-contains the prior `.env`, `config.yaml`, `auth.json`, and install commit.
-The official updater also wrote a full pre-update archive in
-`~/.hermes/backups/pre-update-2026-11-21-121056.zip`. Treat both as credential
-material. Restore the three profile files and restart the gateway for a provider
-rollback; restore the prior stable code and its matching dependencies separately
-if the release itself must be rolled back.
+The external migration backup remains protected credential material and was
+left unchanged. The local November pre-update archive and snapshot are retired.
 
 ## Current state — native restore, 2 November 2026
 
