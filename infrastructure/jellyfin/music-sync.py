@@ -4,6 +4,8 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import csv
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import fcntl
 import io
 import json
@@ -12,7 +14,9 @@ import re
 import subprocess
 import tarfile
 import threading
+import time
 import unicodedata
+import zipfile
 
 
 MUSIC_PLAYLISTS = {
@@ -29,28 +33,49 @@ BACKOFF = re.compile(
 )
 
 
-def read_takeout(path):
+def archive_members(path, select):
+    """Yield only requested regular archive members, without extracting to disk."""
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            for entry in archive.infolist():
+                if not entry.is_dir() and select(entry.filename):
+                    with archive.open(entry) as stream:
+                        yield entry.filename, stream
+        return
+    with tarfile.open(path, "r|*") as archive:
+        for entry in archive:
+            if entry.isfile() and select(entry.name):
+                with archive.extractfile(entry) as stream:
+                    yield entry.name, stream
+
+
+def read_takeout(path, allow_empty=False):
     songs = {}
     playlists = {}
     unresolved = {}
-    with tarfile.open(path, "r|gz") as archive:
-        for member in archive:
-            filename = Path(member.name).name
-            is_library = member.name.endswith("/music (library and uploads)/music library songs.csv")
-            is_playlist = "/playlists/" in member.name and filename.endswith("-videos.csv")
-            if not member.isfile() or not (is_library or is_playlist):
-                continue
-            with archive.extractfile(member) as file:
-                reader = csv.DictReader(io.StringIO(file.read().decode("utf-8-sig"), newline=""))
-                rows = [row for row in reader if any(row.values())]
-            records = [row for row in rows if VIDEO_ID.fullmatch(row.get("Video ID") or "")]
-            if len(records) != len(rows):
-                unresolved[filename] = len(rows) - len(records)
-            if is_library:
-                songs.update((row["Video ID"], row) for row in records)
-            else:
-                playlists[filename.removesuffix("-videos.csv")] = [row["Video ID"] for row in records]
-    if not songs and not playlists:
+    def wanted(name):
+        return (name.endswith("/music library songs.csv")
+                or ("/playlists/" in name and name.endswith("-videos.csv")))
+
+    for name, file in archive_members(path, wanted):
+        filename = Path(name).name
+        reader = csv.DictReader(io.StringIO(file.read().decode("utf-8-sig"), newline=""))
+        if "Video ID" not in (reader.fieldnames or ()):
+            raise ValueError(f"{filename} has no Video ID column")
+        rows = [row for row in reader if any(row.values())]
+        ids = [row["Video ID"] if VIDEO_ID.fullmatch(row.get("Video ID") or "") else None for row in rows]
+        if missing := ids.count(None):
+            unresolved[filename] = missing
+        if filename == "music library songs.csv":
+            for video, row in zip(ids, rows):
+                if video:
+                    songs[video] = row
+        else:
+            title = filename.removesuffix("-videos.csv")
+            if title in playlists and playlists[title] != ids:
+                raise ValueError(f"Conflicting Takeout playlist: {title}")
+            playlists[title] = ids
+    if not songs and not playlists and not allow_empty:
         raise ValueError("No YouTube Music library or playlists found in this archive")
     return songs, playlists, unresolved
 
@@ -60,7 +85,7 @@ def normalize(value):
 
 
 def inventory(songs, playlists, library, state, included):
-    cached = {file.stem for file in (state / "audio").iterdir() if file.suffix in AUDIO}
+    cached = {file.stem for file in (state / "audio").iterdir() if file.suffix in {".webm", ".m4a"}}
     owned = {
         (normalize(file.parent.name), normalize(re.sub(r"^\d+\s*[-.]\s*", "", file.stem)))
         for file in library.rglob("*") if file.is_file() and file.suffix.lower() in AUDIO
@@ -68,18 +93,18 @@ def inventory(songs, playlists, library, state, included):
     music_ids = dict.fromkeys(songs)
     for name, entries in playlists.items():
         if name in MUSIC_PLAYLISTS or name in included:
-            music_ids.update(dict.fromkeys(entries))
-    candidates = set(songs) | {video for entries in playlists.values() for video in entries}
+            music_ids.update(dict.fromkeys(video for video in entries if video))
+    candidates = set(songs) | {video for entries in playlists.values() for video in entries if video}
     tracks = {}
     for video in sorted(candidates):
         song = songs.get(video, {})
         title = song.get("Song Title") or ""
         album = song.get("Album Title") or ""
         album_key = normalize(album.removesuffix(" (Original Motion Picture Soundtrack)"))
-        if (album_key, normalize(title)) in owned:
-            status = "local_album_title_match"
-        elif video in cached:
+        if video in cached:
             status = "staged"
+        elif (album_key, normalize(title)) in owned:
+            status = "local_album_title_match"
         elif video in music_ids:
             status = "queued"
         else:
@@ -88,15 +113,32 @@ def inventory(songs, playlists, library, state, included):
     return {"playlists": playlists, "tracks": tracks}
 
 
+def pause_youtube(state, stderr):
+    retry_after = re.search(r"retry-after\s*:\s*([^\r\n]+)", stderr, re.I)
+    deadline = time.time()
+    if retry_after:
+        value = retry_after[1].strip()
+        try:
+            deadline = time.time() + int(value) if value.isdecimal() else parsedate_to_datetime(value).timestamp()
+        except (ValueError, TypeError, OverflowError):
+            deadline = time.time()
+    pause = state / "youtube-paused"
+    existing = float(pause.read_text().strip() or 0) if pause.exists() else 0
+    tmp = pause.with_suffix(".tmp")
+    tmp.write_text(str(max(existing, deadline)) + "\n")
+    tmp.replace(pause)
+
+
 def download(videos, state, jobs, yt_dlp):
     blocked = threading.Event()
+    pause_lock = threading.Lock()
 
     def run(video):
         if blocked.is_set():
             return "paused"
         command = [
             yt_dlp, "--ignore-config", "--no-playlist", "--no-progress", "--no-overwrites",
-            "--js-runtimes", "node", "--format", "bestaudio",
+            "--js-runtimes", "node", "--format", "bestaudio[ext~='^(webm|m4a)$']",
             "--socket-timeout", "20", "--retries", "0", "--extractor-retries", "0",
             "--fragment-retries", "0", "--abort-on-unavailable-fragments",
             "--sleep-requests", "1", "--sleep-interval", "5", "--max-sleep-interval", "10",
@@ -110,10 +152,11 @@ def download(videos, state, jobs, yt_dlp):
             return "timeout"
         if BACKOFF.search(process.stderr):
             blocked.set()
-            (state / "youtube-paused").touch()
+            with pause_lock:
+                pause_youtube(state, process.stderr)
             return "source_blocked"
         if process.returncode == 0 and any(
-            (state / "audio" / (video + suffix)).is_file() for suffix in AUDIO
+            (state / "audio" / (video + suffix)).is_file() for suffix in (".webm", ".m4a")
         ):
             return "staged"
         return "failed"
@@ -123,6 +166,27 @@ def download(videos, state, jobs, yt_dlp):
             if result != "paused":
                 print(f"{video}: {result}", flush=True)
                 yield video, result
+
+
+def acquire(videos, state, jobs, yt_dlp, resume=False):
+    """Return download outcomes, respecting any persistent block across invocations."""
+    pause = state / "youtube-paused"
+    if pause.exists():
+        if not resume:
+            return {}
+        if jobs != 1 or len(videos) > 1:
+            raise ValueError("A paused source can only be probed with one worker and one track")
+        retry_at = float(pause.read_text().strip() or 0)
+        if time.time() < retry_at:
+            raise ValueError(f"YouTube Retry-After has not elapsed: {datetime.fromtimestamp(retry_at, timezone.utc)}")
+    outcomes = {}
+    with (state / "downloads.jsonl").open("a", encoding="utf-8", buffering=1) as log:
+        for video, status in download(videos, state, jobs, yt_dlp):
+            outcomes[video] = status
+            log.write(json.dumps({"id": video, "status": status}) + "\n")
+    if resume and "staged" in outcomes.values():
+        pause.unlink(missing_ok=True)
+    return outcomes
 
 
 def save(state, report):
@@ -146,6 +210,8 @@ def main():
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
+    if args.resume and (not args.download or args.jobs != 1 or args.limit != 1):
+        parser.error("--resume requires --download --jobs 1 --limit 1")
     state = args.state.resolve()
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     (state / "audio").mkdir(mode=0o700, exist_ok=True)
@@ -165,17 +231,13 @@ def main():
         print(f"{len(playlists)} playlists; {len(tracks)} unique video IDs; {counts}", flush=True)
         if not args.download:
             return
-        if args.resume:
-            pause.unlink(missing_ok=True)
-        if pause.exists():
+        if pause.exists() and not args.resume:
             raise SystemExit("YouTube is paused. Resume only after the source block clears.")
         videos = [video for video in songs if tracks[video]["status"] == "queued"]
         videos.extend(video for video, item in tracks.items()
                       if video not in songs and item["status"] == "queued")
-        with (state / "downloads.jsonl").open("a", encoding="utf-8", buffering=1) as log:
-            for video, status in download(videos[:args.limit], state, args.jobs, args.yt_dlp):
-                tracks[video]["status"] = status
-                log.write(json.dumps({"id": video, "status": status}) + "\n")
+        for video, status in acquire(videos[:args.limit], state, args.jobs, args.yt_dlp, args.resume).items():
+            tracks[video]["status"] = status
         save(state, report)
         if pause.exists():
             raise SystemExit("YouTube restricted the request; the queue paused.")

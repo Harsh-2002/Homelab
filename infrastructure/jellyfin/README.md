@@ -61,7 +61,71 @@ title, album, and track-number tags. The three additional sequel tracks follow
 the 14-track release sequence. All audio samples were verified unchanged.
 `downloads/` is not a library.
 
-### Playlist intake
+### Monthly music import
+
+Use one command for a preview. Repeat `--takeout` for split Takeout archives
+and `--spotify` for multiple exports. Takeout accepts ZIP or TAR/TGZ. Spotify
+accepts [Exportify](https://exportify.app/) CSVs or the Export All ZIP, and
+Spotify account-data `Playlist*.json` files or their ZIP. Listening-history
+exports cannot supply ordered playlists.
+
+```sh
+python3 infrastructure/jellyfin/music-monthly.py \
+  --takeout /path/to/takeout.zip --spotify /path/to/spotify-playlists.zip
+```
+
+The private `/data/apps/music/monthly-report.json` shows ready tracks, missing
+sources, title/artist candidates, each playlist's unresolved positions and
+YouTube's pause status. Apply with the same arguments plus `--apply`. This
+publishes staged originals, waits for Jellyfin indexing, attempts up to eight
+catalog cover lookups on touched blank albums, generates and verifies custom
+covers for the remainder, and verifies every updated playlist's order and
+repeated entries. `--official-limit 0` goes straight to generated artwork;
+`--skip-artwork` lets a playlist-only run skip the image phase. Covers and
+playlist status errors are reported independently.
+
+- Add `--download` to acquire the next batch of up to 25 eligible YouTube
+  items. `--jobs` limits acquisition to one or two workers; `--local-jobs`
+  limits concurrent audio verification to four. Streams are copied and
+  checked by compressed audio hash. Equal audio hashes with the same
+  release/title/artist can reuse a published path even when video IDs differ.
+  The pipeline does not merge different edits or infer lossless quality.
+- The Spotify export is metadata. A unique local ISRC match also requires
+  matching title, credit, release and duration; the lossless copy is preferred
+  if available. Other candidates require an approved mapping. Optional
+  `--research-limit 5` collects up to five sequential, paced online candidate
+  searches, without downloading or automatically accepting a match. Search
+  and acquisition share a persistent YouTube pause.
+- Use `--matches /path/to/approved.json` to point a source ID at a known
+  Jellyfin music path or an approved exact YouTube upload. Use the source ID
+  in the monthly report. A local path is the container path under `/media/music/`.
+
+```json
+{
+  "spotify:track:AAAAAAAAAAAAAAAAAAAAAA": {"video": "AAAAAAAAAAA"},
+  "youtube:BBBBBBBBBBB": {"path": "/media/music/Album/Song.flac"}
+}
+```
+
+- If YouTube is paused, local publication and playlist work can still run.
+  After the cooldown, use `--apply --download --resume --jobs 1 --limit 1`
+  for a single probe. A supplied `Retry-After` is honored; a failed probe keeps
+  the pause. No automatic resume or scheduling is enabled.
+- Playlists are private, named `Title · YouTube` or `Title · Spotify`. The
+  workflow tracks only playlists it creates. Imports leave a playlist alone
+  when entries are unresolved unless `--allow-partial` is supplied, and
+  refuse to overwrite externally edited playlists. An incomplete run never
+  deletes music. Unknown YouTube playlists stay out until explicitly named
+  with `--music-playlist "Name"`. Re-run with the same exports to retry pending
+  work.
+
+Verification: `python3 -m unittest discover -s infrastructure/jellyfin -p
+'test_music_pipeline.py'` tests export order, unavailable rows, matching,
+publication failures, deduplication, fallback artwork and pause recovery.
+A disposable live Jellyfin run also checked one playlist from each format
+through create, reorder, and an unchanged rerun, including repeated tracks.
+
+### Individual intake and publication commands
 
 `music-sync.py` reads the YouTube Music CSVs directly from a Google Takeout
 archive. It preserves playlist order in a private JSON inventory, compares

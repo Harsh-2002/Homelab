@@ -97,7 +97,9 @@ def generated_cover(folder, recorded):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("takeout", type=Path)
+    parser.add_argument("takeout", nargs="?", type=Path)
+    parser.add_argument("--metadata-json", type=Path, help="Merged video metadata from the monthly import")
+    parser.add_argument("--folder", action="append", default=[], help="Limit lookup to this Music-relative folder")
     parser.add_argument("--state", type=Path, default=Path("/data/apps/music"))
     parser.add_argument("--media", type=Path, default=Path("/data/apps/smb"))
     parser.add_argument("--limit", type=int, help="Maximum number of album folders to query this run")
@@ -105,7 +107,10 @@ def main():
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
-    metadata = import_module("music-publish").music_metadata(args.takeout)
+    if bool(args.takeout) == bool(args.metadata_json):
+        parser.error("Supply either a Takeout archive or --metadata-json")
+    metadata = (json.loads(args.metadata_json.read_text()) if args.metadata_json
+                else import_module("music-publish").music_metadata(args.takeout))
     media = args.media.resolve(strict=True)
     library = (media / "music").resolve(strict=True)
 
@@ -127,8 +132,10 @@ def main():
         failures = 0
         last_query = 0.0
         for folder, entries in sorted(folders.items(), key=lambda item: (-len(item[1]), item[0])):
-            files = list(folder.iterdir())
             name = str(folder.relative_to(library))
+            if args.folder and name not in args.folder:
+                continue
+            files = list(folder.iterdir())
             provenance = generated.get(name, {})
             fallback = generated_cover(folder, provenance)
             if any(p != fallback and p.stem.casefold() in {"cover", "folder", "front", "poster", "default", "jacket"}

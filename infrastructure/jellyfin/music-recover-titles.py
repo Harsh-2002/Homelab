@@ -11,7 +11,6 @@ from pathlib import Path
 import re
 import stat
 import subprocess
-import tarfile
 import tempfile
 
 
@@ -27,16 +26,13 @@ FFPROBE = ["docker", "exec", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffprobe", "-v
 
 def history_candidates(takeout, videos):
     matches = defaultdict(set)
-    with tarfile.open(takeout, "r|gz") as archive:
-        for member in archive:
-            if not member.isfile() or not member.name.endswith("/watch-history.html"):
-                continue
-            with archive.extractfile(member) as history:
-                for line in history:
-                    for video, title, artist in TOPIC_ENTRY.findall(line.decode("utf-8")):
-                        title, artist = unescape(title).strip(), unescape(artist).strip()
-                        if video in videos and title and title != video and artist:
-                            matches[video].add((title, artist))
+    archive_members = import_module("music-sync").archive_members
+    for _, history in archive_members(takeout, lambda name: name.endswith("/watch-history.html")):
+        for line in history:
+            for video, title, artist in TOPIC_ENTRY.findall(line.decode("utf-8")):
+                title, artist = unescape(title).strip(), unescape(artist).strip()
+                if video in videos and title and title != video and artist:
+                    matches[video].add((title, artist))
     return {video: next(iter(values)) for video, values in matches.items() if len(values) == 1}
 
 

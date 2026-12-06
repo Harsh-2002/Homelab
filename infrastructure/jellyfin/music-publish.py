@@ -2,28 +2,20 @@
 """Publish staged Takeout audio to the existing Jellyfin Music filesystem."""
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-import csv
 import fcntl
-import io
+from importlib import import_module
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
-import tarfile
 import tempfile
 
 
 def music_metadata(path):
-    with tarfile.open(path, "r|gz") as archive:
-        for member in archive:
-            if not member.isfile() or not member.name.endswith("/music library songs.csv"):
-                continue
-            with archive.extractfile(member) as file:
-                rows = csv.DictReader(io.StringIO(file.read().decode("utf-8-sig")))
-                return {row["Video ID"]: row for row in rows}
-    raise ValueError("Takeout music library CSV not found")
+    return import_module("music-sync").read_takeout(path)[0]
 
 
 def safe_name(name):
@@ -38,25 +30,21 @@ def audio_hash(ffmpeg, input_path, stream=None):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("takeout", type=Path)
-    parser.add_argument("--state", type=Path, default=Path("/data/apps/music"))
-    parser.add_argument("--media", type=Path, default=Path("/data/apps/smb"))
-    args = parser.parse_args()
-    media = args.media.resolve(strict=True)
+def publish(state, media, metadata, selected, jobs=4, failures=None):
+    media = media.resolve(strict=True)
     library = media / "music"
     if not library.is_dir():
-        parser.error("The Music directory must already exist")
-    state = args.state
-    report = json.loads((state / "inventory.json").read_text())
-    metadata = music_metadata(args.takeout)
+        raise ValueError("The Music directory must already exist")
     sources = sorted(
         path for path in (state / "audio").iterdir()
-        if path.suffix in {".webm", ".m4a"} and report["tracks"].get(path.stem, {}).get("status") == "staged"
+        if path.suffix in {".webm", ".m4a"} and path.stem in selected
     )
-    if not sources:
-        parser.error("No completed WebM or M4A downloads found")
+    ambiguous = {video for video, count in Counter(path.stem for path in sources).items() if count > 1}
+    if ambiguous:
+        if failures is None:
+            raise ValueError("More than one staged format for a selected video; choose one original")
+        failures.update(dict.fromkeys(ambiguous, "multiple_staged_formats"))
+        sources = [path for path in sources if path.stem not in ambiguous]
     ffmpeg = ["docker", "exec", "-i", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffmpeg",
               "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror"]
 
@@ -69,8 +57,14 @@ def main():
         manifest = state / "published.json"
         previous = json.loads(manifest.read_text()) if manifest.exists() else {}
 
+        def signature(video):
+            row = metadata.get(video, {})
+            return tuple((row.get(key) or "").strip() for key in ("Album Title", "Song Title", "Artist Name 1"))
+
         def prepare(source):
             video = source.stem
+            if not import_module("music-sync").VIDEO_ID.fullmatch(video):
+                raise ValueError(f"Invalid staged video ID: {video}")
             with source.open("rb") as stream:
                 original_hash = audio_hash(ffmpeg, "pipe:0", stream)
             if video in previous:
@@ -78,12 +72,12 @@ def main():
                 path = (media / Path(row["path"]).relative_to("/media")).resolve(strict=True)
                 if library not in path.parents or audio_hash(ffmpeg, row["path"]) != original_hash:
                     raise ValueError(f"Published path or audio does not match staging: {video}")
-                return video, path, None, row["needs_metadata_review"]
+                return video, path, None, row["needs_metadata_review"], original_hash
             meta = metadata.get(video, {})
             title = (meta.get("Song Title") or "").strip()
             album = (meta.get("Album Title") or "").strip()
             artists = [value.strip() for key, value in meta.items() if key.startswith("Artist Name") and value and value.strip()]
-            needs_review = not (title and album)
+            needs_review = not (title and album and artists)
             title = title or f"YouTube - {video}"
             album = album or "Needs metadata review"
             folder = library / safe_name(album)
@@ -93,11 +87,15 @@ def main():
             if destination.exists():
                 if original_hash != audio_hash(ffmpeg, "/media/" + str(destination.relative_to(media))):
                     raise ValueError(f"Existing file has different audio: {video}")
-                return video, destination, None, needs_review
+                return video, destination, None, needs_review, original_hash
             container_path = "/media/" + str(candidate.relative_to(media))
             tags = ["-metadata", f"title={title}", "-metadata", f"album={album}"]
             if artists:
                 tags.extend(["-metadata", "artist=" + "; ".join(artists)])
+            for key, field in (("Album Artist", "album_artist"), ("ISRC", "ISRC"),
+                               ("Track Number", "track"), ("Disc Number", "disc")):
+                if meta.get(key):
+                    tags.extend(["-metadata", f"{field}={meta[key]}"])
             with source.open("rb") as stream:
                 subprocess.run(
                     [*ffmpeg, "-i", "pipe:0", "-map", "0:a:0", "-map_metadata", "-1",
@@ -107,23 +105,58 @@ def main():
             if audio_hash(ffmpeg, container_path) != original_hash:
                 raise ValueError(f"Audio hash mismatch: {video}")
             candidate.chmod(0o664)
-            return video, destination, candidate, needs_review
+            return video, destination, candidate, needs_review, original_hash
 
         # Verify every file before making it visible to Jellyfin.
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            prepared = list(pool.map(prepare, sources))
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            tasks = [(source, pool.submit(prepare, source)) for source in sources]
+            prepared = []
+            for source, task in tasks:
+                try:
+                    prepared.append(task.result())
+                except (OSError, ValueError, subprocess.SubprocessError) as error:
+                    if failures is None:
+                        raise
+                    failures[source.stem] = type(error).__name__
         published = previous.copy()
-        for video, destination, candidate, needs_review in prepared:
+        known = {}
+        signatures = {signature(video) for video, *_ in prepared if video not in previous}
+        for video, row in previous.items():
+            match = signature(video)
+            if all(match) and match in signatures and not row["needs_metadata_review"]:
+                path = (media / Path(row["path"]).relative_to("/media")).resolve(strict=True)
+                if library not in path.parents:
+                    raise ValueError("Previously published audio is outside Music")
+                known[match, path.suffix, audio_hash(ffmpeg, row["path"])] = path
+        for video, destination, candidate, needs_review, checksum in prepared:
+            key = (signature(video), destination.suffix, checksum)
             if candidate:
-                destination.parent.mkdir(mode=0o775, exist_ok=True)
-                os.link(candidate, destination)
+                if not needs_review and key in known:
+                    destination = known[key]
+                else:
+                    destination.parent.mkdir(mode=0o775, exist_ok=True)
+                    os.link(candidate, destination)
+            if not needs_review:
+                known[key] = destination
             published.setdefault(video, {"path": "/media/" + str(destination.relative_to(media)),
                                          "needs_metadata_review": needs_review})
         tmp = state / "published.json.tmp"
         tmp.write_text(json.dumps(published, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         tmp.replace(manifest)
-        print(f"Published {len(published)} verified files; "
-              f"{sum(row['needs_metadata_review'] for row in published.values())} need metadata review")
+        return published
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("takeout", type=Path)
+    parser.add_argument("--state", type=Path, default=Path("/data/apps/music"))
+    parser.add_argument("--media", type=Path, default=Path("/data/apps/smb"))
+    args = parser.parse_args()
+    report = json.loads((args.state / "inventory.json").read_text())
+    selected = {video for video, row in report["tracks"].items() if row["status"] == "staged"}
+    published = publish(args.state, args.media, music_metadata(args.takeout), selected)
+    print(f"Manifest contains {len(published)} verified video IDs; "
+          f"{sum(row['needs_metadata_review'] for row in published.values())} need metadata review")
 
 
 if __name__ == "__main__":
