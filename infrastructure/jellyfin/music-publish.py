@@ -66,9 +66,19 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         work = Path(temporary)
         work.chmod(0o2775)
+        manifest = state / "published.json"
+        previous = json.loads(manifest.read_text()) if manifest.exists() else {}
 
         def prepare(source):
             video = source.stem
+            with source.open("rb") as stream:
+                original_hash = audio_hash(ffmpeg, "pipe:0", stream)
+            if video in previous:
+                row = previous[video]
+                path = (media / Path(row["path"]).relative_to("/media")).resolve(strict=True)
+                if library not in path.parents or audio_hash(ffmpeg, row["path"]) != original_hash:
+                    raise ValueError(f"Published path or audio does not match staging: {video}")
+                return video, path, None, row["needs_metadata_review"]
             meta = metadata.get(video, {})
             title = (meta.get("Song Title") or "").strip()
             album = (meta.get("Album Title") or "").strip()
@@ -80,8 +90,6 @@ def main():
             suffix = ".opus" if source.suffix == ".webm" else ".m4a"
             destination = folder / (safe_name(title) + f" [{video}]" + suffix)
             candidate = work / (video + suffix)
-            with source.open("rb") as stream:
-                original_hash = audio_hash(ffmpeg, "pipe:0", stream)
             if destination.exists():
                 if original_hash != audio_hash(ffmpeg, "/media/" + str(destination.relative_to(media))):
                     raise ValueError(f"Existing file has different audio: {video}")
@@ -104,16 +112,16 @@ def main():
         # Verify every file before making it visible to Jellyfin.
         with ThreadPoolExecutor(max_workers=4) as pool:
             prepared = list(pool.map(prepare, sources))
-        published = {}
+        published = previous.copy()
         for video, destination, candidate, needs_review in prepared:
             if candidate:
                 destination.parent.mkdir(mode=0o775, exist_ok=True)
                 os.link(candidate, destination)
-            published[video] = {"path": "/media/" + str(destination.relative_to(media)),
-                                "needs_metadata_review": needs_review}
+            published.setdefault(video, {"path": "/media/" + str(destination.relative_to(media)),
+                                         "needs_metadata_review": needs_review})
         tmp = state / "published.json.tmp"
         tmp.write_text(json.dumps(published, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        tmp.replace(state / "published.json")
+        tmp.replace(manifest)
         print(f"Published {len(published)} verified files; "
               f"{sum(row['needs_metadata_review'] for row in published.values())} need metadata review")
 

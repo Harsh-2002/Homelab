@@ -102,6 +102,42 @@ come from the Takeout music CSV; entries without an album are filed under
 available. Album artwork lookup is not part of this command. It refuses to
 overwrite a different file at the same path and records imported paths in
 `/data/apps/music/published.json` for checking against the Jellyfin index.
+On repeat publication, it verifies the known path against the staged audio
+and preserves any reviewed track moves recorded in the manifest.
+
+### Music metadata and artwork
+
+```sh
+python3 infrastructure/jellyfin/music-recover-titles.py /path/to/takeout.tgz
+python3 infrastructure/jellyfin/music-artwork.py /path/to/takeout.tgz --limit 25
+```
+
+The first command uses exact video IDs and consistent `- Topic` entries in
+Takeout watch history to recover missing titles and artist credits. It verifies
+the compressed audio hash before replacing each file and leaves album
+assignments for release review. Recovered titles are recorded privately in
+`/data/apps/music/recovered-titles.json`.
+
+The artwork command matches Takeout album names, track titles and primary
+artist credits against MusicBrainz, then fetches the verified release group's
+front cover from the Cover Art Archive. It preserves existing artwork, limits
+requests, and records outcomes for queried folders in
+`/data/apps/music/artwork.json`. Use `--retry-unmatched` when revisiting prior
+negative results. Ambiguous editions, missing catalog entries and folders
+without reliable credits still need review. After installing artwork, refresh
+the affected album images in Jellyfin and verify that its Primary image
+endpoint serves the local cover.
+
+On 6 December 2026, Jellyfin reported the album and artist fields for all 756
+tracks with complete Takeout metadata after indexing settled. Watch history
+recovered 40 additional song titles and artist credits. Catalog review resolved
+22 of those releases; the compressed audio was verified before moving them
+into their album folders. `published.json` records the new paths and release
+sources. The prior files are retained outside the library in
+`/data/apps/music/review-release-originals`, with old/new paths in
+`reviewed-release-moves.json`. Jellyfin reported 918 total tracks, including
+all 890 imports, and served 28 local cover files including the two existing
+Dhurandhar covers. The album review queue still contains 112 tracks.
 
 ## Transcoding
 
