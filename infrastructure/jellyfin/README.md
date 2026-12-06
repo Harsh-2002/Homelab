@@ -161,7 +161,21 @@ An artist-download pilot subsequently imported TheFatRat's *Rise Up*,
 originals in `/data/apps/music/label-downloads`. Jellyfin served all three
 files and their verified release covers. Their exact playlist video IDs
 resolve to those local WAVs in `published.json`, so the source queue can skip
-them. Four advertised NCS file downloads returned HTTP 403; none were used.
+them. The first four NCS attempts returned HTTP 403 before any audio was saved.
+
+The NCS response body later clarified the failure: `Enable cookies to
+download or sign in.` An anonymous session opened on the official release
+page can use that page's **Free download** link with the same temporary
+cookie jar. This did not require a login. The audio endpoint can return
+HTTP 206 for the entire file; verify the response covers every byte
+before accepting it, then verify the decoded duration against the exact
+release. Keep the original MP3, stream-copy only for tags, check compressed
+packet hashes, and verify the served audio and release cover in Jellyfin.
+Keep label URL and file checksum with the private source manifest.
+This flow subsequently imported 14 exact NCS releases. All are mapped to
+their playlist IDs, retain their original MP3 streams, and have verified
+release covers in Jellyfin. The library had 935 tracks after verification.
+The YouTube queue stayed paused.
 
 ### Individual intake and publication commands
 
