@@ -100,6 +100,25 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertNotIn("NO_PROXY", child_env)
         self.assertNotIn("HTTPS_PROXY", child_env)
 
+    def test_downloader_passes_cookies_and_js_runtime_when_configured(self):
+        response = subprocess.CompletedProcess([], 1, "", "request failed")
+        cookies = self.work / "cookies.txt"
+        cookies.write_text("# Netscape HTTP Cookie File\nsecret-cookie-value\n")
+        with patch.object(sync.subprocess, "run", return_value=response) as run:
+            list(sync.download(["AAAAAAAAAAA"], self.work, 1, "unused", cookies=cookies, js_runtimes="node"))
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--cookies") + 1], str(cookies))
+        self.assertEqual(command[command.index("--js-runtimes") + 1], "node")
+        self.assertNotIn("secret-cookie-value", " ".join(command))
+
+    def test_downloader_omits_cookies_and_empty_js_runtime(self):
+        response = subprocess.CompletedProcess([], 1, "", "request failed")
+        with patch.object(sync.subprocess, "run", return_value=response) as run:
+            list(sync.download(["AAAAAAAAAAA"], self.work, 1, "unused", js_runtimes=""))
+        command = run.call_args.args[0]
+        self.assertNotIn("--cookies", command)
+        self.assertNotIn("--js-runtimes", command)
+
     def test_unavailable_video_does_not_block_next_resume_candidate(self):
         log = self.work / "downloads.jsonl"
         log.write_text('{"id":"AAAAAAAAAAA","status":"video_unavailable"}\n'

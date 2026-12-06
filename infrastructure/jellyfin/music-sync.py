@@ -159,7 +159,7 @@ def pause_youtube(state, stderr):
     tmp.replace(pause)
 
 
-def download(videos, state, jobs, yt_dlp, proxy=None):
+def download(videos, state, jobs, yt_dlp, proxy=None, cookies=None, js_runtimes="node"):
     blocked = threading.Event()
     pause_lock = threading.Lock()
     network_args, network_env = proxy_options(proxy)
@@ -169,7 +169,9 @@ def download(videos, state, jobs, yt_dlp, proxy=None):
             return "paused"
         command = [
             yt_dlp, "--ignore-config", *network_args, "--no-playlist", "--no-progress", "--no-overwrites",
-            "--js-runtimes", "node", "--format", "bestaudio[ext~='^(webm|m4a)$']",
+            *(["--cookies", str(cookies)] if cookies else []),
+            *(["--js-runtimes", js_runtimes] if js_runtimes else []),
+            "--format", "bestaudio[ext~='^(webm|m4a)$']",
             "--socket-timeout", "20", "--retries", "0", "--extractor-retries", "0",
             "--fragment-retries", "0", "--abort-on-unavailable-fragments",
             "--sleep-requests", "1", "--sleep-interval", "5", "--max-sleep-interval", "10",
@@ -203,7 +205,8 @@ def download(videos, state, jobs, yt_dlp, proxy=None):
                 yield video, result
 
 
-def acquire(videos, state, jobs, yt_dlp, resume=False, ssh_host=None, known_hosts=None):
+def acquire(videos, state, jobs, yt_dlp, resume=False, ssh_host=None, known_hosts=None,
+            cookies=None, js_runtimes="node"):
     """Return download outcomes, respecting any persistent block across invocations."""
     pause = state / "youtube-paused"
     if pause.exists():
@@ -220,7 +223,7 @@ def acquire(videos, state, jobs, yt_dlp, resume=False, ssh_host=None, known_host
     with ssh_proxy(ssh_host, known_hosts) as proxy, (state / "downloads.jsonl").open(
         "a", encoding="utf-8", buffering=1,
     ) as log:
-        for video, status in download(videos, state, jobs, yt_dlp, proxy):
+        for video, status in download(videos, state, jobs, yt_dlp, proxy, cookies, js_runtimes):
             outcomes[video] = status
             log.write(json.dumps({"id": video, "status": status}) + "\n")
     if resume and "staged" in outcomes.values():
@@ -247,6 +250,10 @@ def main():
     parser.add_argument("--resume", action="store_true", help="Probe a paused source with one track, then stop.")
     parser.add_argument("--retry-unavailable", action="store_true", help="Recheck previously unavailable video IDs.")
     parser.add_argument("--yt-dlp", default="yt-dlp")
+    parser.add_argument("--cookies", type=Path,
+                        help="Netscape cookie file for yt-dlp; its contents are never read by this script")
+    parser.add_argument("--js-runtimes", default="node",
+                        help="yt-dlp JavaScript runtime for YouTube challenges; empty omits the flag")
     add_proxy_args(parser)
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
@@ -255,6 +262,8 @@ def main():
         parser.error("--resume requires --download --jobs 1 --limit 1")
     if args.ssh_known_hosts and not args.ssh_proxy:
         parser.error("--ssh-known-hosts requires --ssh-proxy")
+    if args.download and args.cookies and not args.cookies.is_file():
+        parser.error("--cookies must point to an existing file")
     state = args.state.resolve()
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     (state / "audio").mkdir(mode=0o700, exist_ok=True)
@@ -285,7 +294,7 @@ def main():
                       if video not in songs and item["status"] == "queued")
         try:
             outcomes = acquire(videos[:args.limit], state, args.jobs, args.yt_dlp, args.resume,
-                               args.ssh_proxy, args.ssh_known_hosts)
+                               args.ssh_proxy, args.ssh_known_hosts, args.cookies, args.js_runtimes)
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             raise SystemExit(str(error)) from None
         for video, status in outcomes.items():

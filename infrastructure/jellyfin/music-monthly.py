@@ -237,12 +237,16 @@ def collect_spotify_candidates(args, decisions, tunnel):
         network_args, network_env = network
         remaining -= 1
         query = f'{row["title"]} {row["artist"]} {row["album"]} official audio'
+        command = [
+            args.yt_dlp, "--ignore-config", *network_args, "--flat-playlist", "--dump-single-json", "--skip-download",
+            "--socket-timeout", "20", "--retries", "0", "--extractor-retries", "0",
+            "--sleep-requests", "2",
+            *(["--cookies", str(args.cookies)] if args.cookies else []),
+            *(["--js-runtimes", args.js_runtimes] if args.js_runtimes else []),
+            "--", f"ytsearch3:{query}",
+        ]
         try:
-            response = subprocess.run([
-                args.yt_dlp, "--ignore-config", *network_args, "--flat-playlist", "--dump-single-json", "--skip-download",
-                "--socket-timeout", "20", "--retries", "0", "--extractor-retries", "0",
-                "--sleep-requests", "2", "--", f"ytsearch3:{query}",
-            ], capture_output=True, text=True, timeout=50, env=network_env)
+            response = subprocess.run(command, capture_output=True, text=True, timeout=50, env=network_env)
         except subprocess.TimeoutExpired:
             continue
         if youtube.BACKOFF.search(response.stderr):
@@ -280,7 +284,7 @@ def run(args, api):
                   if source.startswith("youtube:") and row["status"] == "queued"]
         wanted.sort(key=lambda video: (video not in songs, video))
         outcomes = youtube.acquire(wanted[:args.limit], args.state, args.jobs, args.yt_dlp, args.resume,
-                                   args.ssh_proxy, args.ssh_known_hosts)
+                                   args.ssh_proxy, args.ssh_known_hosts, args.cookies, args.js_runtimes)
     changed_paths = set()
     publish_errors = {}
     if args.apply:
@@ -336,6 +340,10 @@ def main():
     parser.add_argument("--state", type=Path, default=Path("/data/apps/music"))
     parser.add_argument("--media", type=Path, default=Path("/data/apps/smb"))
     parser.add_argument("--yt-dlp", default="yt-dlp")
+    parser.add_argument("--cookies", type=Path,
+                        help="Netscape cookie file for yt-dlp; its contents are never read by this script")
+    parser.add_argument("--js-runtimes", default="node",
+                        help="yt-dlp JavaScript runtime for YouTube challenges; empty omits the flag")
     add_proxy_args(parser)
     args = parser.parse_args()
     if not (args.takeout or args.spotify) or args.limit < 1:
@@ -350,6 +358,8 @@ def main():
         parser.error("A paused-source probe cannot also run candidate searches")
     if args.ssh_known_hosts and not args.ssh_proxy:
         parser.error("--ssh-known-hosts requires --ssh-proxy")
+    if args.cookies and (args.download or args.research_limit) and not args.cookies.is_file():
+        parser.error("--cookies must point to an existing file")
     args.state.mkdir(parents=True, mode=0o700, exist_ok=True)
     (args.state / "audio").mkdir(mode=0o700, exist_ok=True)
     try:

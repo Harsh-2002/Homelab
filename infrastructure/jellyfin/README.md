@@ -155,6 +155,19 @@ player request returned `Sign in to confirm you’re not a bot`. This confirms
 an access challenge for the downloader on that route, not removal of the two
 previously tested videos. No queue state or audio files were changed.
 
+A later single-track probe through `a.ss.dev` succeeded once yt-dlp was given
+the exported cookie file and an explicit JavaScript runtime. With
+`--cookies /data/apps/music/secrets/youtube-cookies.txt --js-runtimes node`,
+yt-dlp downloaded the original WebM/Opus stream (48 kHz stereo, 130.041 s) for
+the authorized test track. The earlier `The page needs to be reloaded` response
+came from yt-dlp reporting `node (unavailable)` and failing the YouTube JS
+challenge; the cookie export itself was valid. Both `music-sync.py` and
+`music-monthly.py` now accept `--cookies PATH` and `--js-runtimes RUNTIME`
+(default `node`; an empty value omits the flag). The cookie file is passed by
+path only and is never read, logged, or written to manifests. Keep it mode
+`0600`. The source pause remains in place until a batch is explicitly
+authorized.
+
 An artist-download pilot subsequently imported TheFatRat's *Rise Up*,
 *The Calling*, and *MAYDAY* from the artist's official site. The tagged
 16-bit/44.1 kHz stereo WAVs retain identical PCM samples to the private
