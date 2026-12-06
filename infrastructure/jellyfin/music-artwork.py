@@ -4,6 +4,7 @@
 import argparse
 from collections import defaultdict
 import fcntl
+from hashlib import sha256
 from http.client import HTTPException
 from importlib import import_module
 import json
@@ -86,6 +87,14 @@ def install_cover(folder, url):
         os.link(output.name, folder / "cover.jpg")
 
 
+def generated_cover(folder, recorded):
+    path = folder / "folder.jpg"
+    if (recorded.get("file") == path.name and path.is_file() and not path.is_symlink()
+            and sha256(path.read_bytes()).hexdigest() == recorded.get("sha256")):
+        return path
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("takeout", type=Path)
@@ -112,12 +121,17 @@ def main():
             folders[path.parent].append((path, metadata.get(video, {})))
         cache_path = args.state / "artwork.json"
         cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
+        generated_path = args.state / "generated-artwork.json"
+        generated = json.loads(generated_path.read_text()) if generated_path.exists() else {}
         queried = 0
         failures = 0
         last_query = 0.0
         for folder, entries in sorted(folders.items(), key=lambda item: (-len(item[1]), item[0])):
             files = list(folder.iterdir())
-            if any(p.stem.casefold() in {"cover", "folder", "front", "poster"}
+            name = str(folder.relative_to(library))
+            provenance = generated.get(name, {})
+            fallback = generated_cover(folder, provenance)
+            if any(p != fallback and p.stem.casefold() in {"cover", "folder", "front", "poster", "default", "jacket"}
                    and p.suffix.casefold() in {".jpg", ".jpeg", ".png", ".webp"} for p in files):
                 continue
             paths = {path for path, _ in entries}
@@ -134,7 +148,6 @@ def main():
             if len(albums) != 1 or not next(iter(albums)) or any(not all(track) for track in tracks):
                 continue
             album, = albums
-            name = str(folder.relative_to(library))
             evidence = {"album": album, "tracks": sorted(map(list, tracks))}
             if (not args.retry_unmatched and cache.get(name, {}).get("evidence") == evidence
                     and cache[name]["status"] in {"unmatched", "no_cover"}):
@@ -156,6 +169,8 @@ def main():
                             raise
                         status = "no_cover"
                     else:
+                        if fallback and generated_cover(folder, provenance) == fallback:
+                            fallback.unlink()
                         status = "matched"
                 failures = 0
             except HTTPError as error:

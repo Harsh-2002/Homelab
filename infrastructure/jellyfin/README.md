@@ -142,6 +142,32 @@ tracks. The bounded artwork pass encountered intermittent MusicBrainz
 overload and incomplete responses. The album review queue still contains 112
 tracks: 18 with recovered titles and 94 without a verified title.
 
+### Custom covers for albums without images
+
+`music-cover-design.mjs` renders a private JSON array of `{key, title, artist,
+review}` objects to numbered 900×900 JPEGs. Use the album-relative path as
+`key`. Use an empty `artist` if the artist is uncertain, and `review: true` for
+the neutral “Tracks in review” cover. The renderer uses the installed Chromium
+and Playwright Core offline; `PLAYWRIGHT_CORE` and `CHROMIUM_EXECUTABLE` can point
+to the local module and browser when they are outside the default paths.
+
+```sh
+node infrastructure/jellyfin/music-cover-design.mjs /path/to/plan.json /path/to/staging
+```
+
+Install each staged image as `folder.jpg` only when the album still lacks a
+Jellyfin Primary image and has no local image. Record its filename and SHA-256
+under the album-relative key in `/data/apps/music/generated-artwork.json`.
+These original designs are marked “Library artwork.” The catalog artwork
+command can install a verified `cover.jpg` later and remove the `folder.jpg`
+only if it still matches the recorded digest. Refresh the album images and
+verify the Primary responses. No audio or release tags are modified.
+
+On 6 December 2026, 356 custom covers filled the remaining blank entries,
+including one shared cover for the metadata-review folder. Jellyfin served
+all 356 byte-for-byte and all 580 album entries had a Primary image. The
+39 previously verified local covers still served byte-for-byte.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
