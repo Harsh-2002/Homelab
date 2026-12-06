@@ -81,8 +81,27 @@ preserves the original audio format, and stages output under
 `/data/apps/music/audio` rather than writing unverified titles into Jellyfin.
 It skips video IDs already staged. A rate limit, bot challenge, or access denial
 pauses the queue across runs; use `--resume` only after the restriction clears.
-Nothing is purchased. Spotify ingest and Jellyfin playlist publication are
+The [upstream extractor notes](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#common-youtube-errors)
+describe pacing requests, but do not specify when a block expires. Honor a
+`Retry-After` value if one is supplied. Otherwise, allow a cooldown and use
+`--resume --download --jobs 1 --limit 1` for a single probe before another batch.
+Nothing is purchased. Spotify ingest and ordered Jellyfin playlist sync are
 not implemented by this intake command.
+
+Publish completed downloads into the existing Music library with:
+
+```sh
+python3 infrastructure/jellyfin/music-publish.py /path/to/takeout.tgz
+```
+
+The publisher uses the live Jellyfin container's FFmpeg to stream-copy WebM
+audio into `.opus` and retain AAC in `.m4a`. It checks audio hashes before
+publication and keeps the original staged files. Album, title, and artist
+come from the Takeout music CSV; entries without an album are filed under
+`Needs metadata review`, with the video ID as a placeholder if no title is
+available. Album artwork lookup is not part of this command. It refuses to
+overwrite a different file at the same path and records imported paths in
+`/data/apps/music/published.json` for checking against the Jellyfin index.
 
 ## Transcoding
 
