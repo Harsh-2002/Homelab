@@ -76,13 +76,18 @@ python3 infrastructure/jellyfin/music-monthly.py \
 
 The private `/data/apps/music/monthly-report.json` shows ready tracks, missing
 sources, title/artist candidates, each playlist's unresolved positions and
-YouTube's pause status. Apply with the same arguments plus `--apply`. This
-publishes staged originals, waits for Jellyfin indexing, attempts up to eight
-catalog cover lookups on touched blank albums, generates and verifies custom
-covers for the remainder, and verifies every updated playlist's order and
-repeated entries. `--official-limit 0` goes straight to generated artwork;
-`--skip-artwork` lets a playlist-only run skip the image phase. Covers and
-playlist status errors are reported independently.
+YouTube's pause status. Apply with the same arguments plus `--apply`. Before
+publication, the importer checks title, artist and release, keeps suitable
+existing covers, and attempts up to eight exact-release cover lookups. It
+prepares clearly marked custom art for identified releases without a verified
+official cover. Tracks that fail the checks stay in staging, with a reason in
+the report. The importer waits for Jellyfin indexing and verifies playlist
+order and repeated entries.
+
+`--official-limit 0` skips catalog cover lookups and can still generate fallback
+art. `--skip-artwork` leaves artwork alone and only publishes tracks that
+already pass the cover gate. Re-run with the same exports to continue; artwork
+lookup outcomes are cached privately in `/data/apps/music/release-artwork.json`.
 
 - Add `--download` to acquire the next batch of up to 25 eligible YouTube
   items. `--jobs` limits acquisition to one or two workers; `--local-jobs`
@@ -106,6 +111,25 @@ playlist status errors are reported independently.
   "youtube:BBBBBBBBBBB": {"path": "/media/music/Album/Song.flac"}
 }
 ```
+
+- Use `--reviewed-metadata /path/to/private/reviewed.json` for authoritative
+  metadata on staged tracks. It is separate from `--matches`, and does not
+  rename or retag already-published tracks. Key the file by raw video ID:
+
+```json
+{
+  "AAAAAAAAAAA": {
+    "source": "https://artist.example/releases/verified-release",
+    "metadata": {
+      "Song Title": "Track",
+      "Album Title": "Release",
+      "Artist Name 1": "Artist"
+    }
+  }
+}
+```
+
+  If known, add `MusicBrainz Release ID` with the exact release UUID.
 
 - If YouTube is paused, local publication and playlist work can still run.
   After the cooldown, use `--apply --download --resume --jobs 1 --limit 1`
@@ -396,6 +420,43 @@ art: [Like I Do](https://musicbrainz.org/release/19adf9ff-689a-49bc-a23d-a7a375a
 Jellyfin served all three new covers byte-for-byte. Source URLs and hashes
 are in `/data/apps/music/verified-artwork.json`; the old generated files
 are retained in `/data/apps/music/replaced-generated-artwork/`.
+
+### Review and repair the indexed catalog
+
+Use the catalog review command alongside the monthly importer. Its default
+mode audits the entire indexed Music library without changing it.
+
+```sh
+python3 infrastructure/jellyfin/music-catalog-review.py \
+  --report /path/to/private/catalog-audit.json
+python3 infrastructure/jellyfin/music-catalog-review.py \
+  --approved /path/to/private/approved.json
+python3 infrastructure/jellyfin/music-catalog-review.py \
+  --approved /path/to/private/approved.json --apply \
+  --report /path/to/private/catalog-apply.json
+```
+
+The approval file has a `candidates` list for official cover replacements
+and a `corrections` list for track metadata changes. Each cover entry records
+the exact `/media/music/…` album folder, its current `album` and `artist`,
+the release's `source_url`, the `image_url`, and the match `evidence`.
+Use `image_sha256` to pin vetted image bytes. A correction records the exact
+track path, `field`, `expected` current value, replacement `value`,
+`source_url`, and `evidence`. To update an album description, use the album
+folder path, `scope: "album"`, `field: "description"`, and an empty `expected`
+if no description exists. Record the edition and why it matches.
+
+Apply rechecks current tags and artwork, replaces only provenance-verified
+generated covers that are still the served Primary, and verifies each
+replacement through Jellyfin. Title, album and artist tag corrections
+preserve audio streams and are verified by hash. Verified, plain-text album
+descriptions are saved to `album.nfo`, preserving unrelated NFO metadata, then
+re-read through Jellyfin after a targeted refresh. A description or cover that
+has not appeared in Jellyfin remains pending in the journal. The private
+`catalog-review-journal.json` and `catalog-review-backups/` under
+`/data/apps/music` retain evidence and originals for retry or recovery. Keep
+ambiguous releases out of the approval file; the existing custom cover is
+the fallback.
 
 ## Transcoding
 
