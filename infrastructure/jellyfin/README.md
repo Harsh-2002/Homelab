@@ -473,6 +473,27 @@ covers. A separate run verified 98 catalog-backed descriptions in both
 `album.nfo` and Jellyfin. The batch resumed after a timeout using the same
 approval file. All 884 tracks and 646 album Primary images remained indexed.
 
+### Split tracks assigned to the wrong release
+
+Use `music-catalog-move.py --approved /path/to/private/approved-moves.json`
+to preview a move. Add `--apply` only after checking the preview. Unlike
+in-place catalog repair, a move can change the Jellyfin item ID. The command
+holds any track with a Jellyfin playlist reference, play history, favorite,
+or resume position, and rechecks these on apply.
+
+The private approval file contains a `moves` list. Each entry records
+`source_path`, `destination_path`, the correct `album`, `album_artist`,
+`track_artists`, `album_artists`, `track`, `disc`, `source_url`, `cover_art_url`,
+and `evidence`. Use an exact MusicBrainz release URL and a Cover Art Archive
+front cover for that same release. The target must be a new release folder.
+
+The command backs up the source, installs the verified cover before publishing
+the retagged file, checks that the audio stream is unchanged, and updates only
+the relevant publication entry. It records progress in `catalog-move-journal.json`
+and verifies the new path in Jellyfin after reindexing. After an interrupted
+run, repeat the same approval file to resume. `--apply --rollback` restores the
+recorded originals and keeps the retagged copies outside the live library.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
