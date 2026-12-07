@@ -103,3 +103,22 @@ expected `/data` filesystem. The empty marker was copied to
 atomically while Meilisearch was stopped. `/health` returned `available`;
 both indexes remained and an authenticated bookmark search returned all
 11 documents. The cause of the second truncation was not established.
+
+Stack 80 now runs `meili-version-guard.sh` before Meilisearch starts. Install
+the tracked script to `/data/apps/karakeep/meili-version-guard.sh` as
+root-owned `0644` before deploying `compose.yaml`; the container mounts it
+read-only. Only the Meilisearch service is excluded from Watchtower updates.
+
+The guard can atomically restore a **zero-byte** `VERSION` marker when the
+running binary version and the inodes of `data.ms` and `auth/data.mdb` match
+the root-owned checkpoint at `/data/apps/karakeep/meilisearch/.l3b-version-checkpoint`.
+It leaves missing, nonempty, symlinked, and unrecognized markers alone.
+After any intentional restore or upgrade, only replace the checkpoint after
+the new database has passed authenticated search. Its one-line format is
+`<binary version> <data.ms inode> <auth/data.mdb inode>`; store it as root-owned
+`0600`. The guard is not a database repair or migration procedure.
+
+Verified after deployment: the live guard repaired a disposable empty-marker
+fixture. Tests also confirmed it refuses a wrong version or database identity.
+Karakeep and Meilisearch passed their Docker health checks, and authenticated
+search still returned all 11 bookmarks.

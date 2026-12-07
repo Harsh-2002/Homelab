@@ -66,8 +66,9 @@ services:
     image: getmeili/meilisearch:v1.56.1
     container_name: karakeep-meilisearch
     labels:
-      com.centurylinklabs.watchtower.enable: "true"
+      com.centurylinklabs.watchtower.enable: "false"
     restart: unless-stopped
+    command: [/bin/sh, /usr/local/lib/meili-version-guard.sh]
     healthcheck:
       test:
       - CMD
@@ -79,6 +80,7 @@ services:
       retries: 3
     volumes:
     - /data/apps/karakeep/meilisearch:/meili_data
+    - /data/apps/karakeep/meili-version-guard.sh:/usr/local/lib/meili-version-guard.sh:ro
     networks:
     - l3b
     environment:
