@@ -161,6 +161,12 @@ class CatalogReviewTests(unittest.TestCase):
         self.assertTrue(any(issue["kind"] == "track_missing_title" for issue in report["issues"]))
         self.assertEqual(report["review_albums"], [])
 
+    def test_audit_retains_cover_provenance_for_emptied_release_folder(self):
+        self.track.unlink()
+        report = catalog.audit_library(Api([], []), self.state, self.media)
+        self.assertEqual(report["summary"]["inactive_generated_fallbacks"], 1)
+        self.assertEqual(report["summary"]["issues"], 0)
+
     def test_cover_apply_backs_up_replaces_and_verifies_scoped_refresh(self):
         api, report, folder = self.audit()
         generated = catalog.load_generated(self.state)

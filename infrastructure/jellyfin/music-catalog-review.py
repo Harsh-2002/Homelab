@@ -689,8 +689,21 @@ def audit_library(api, state, media):
         })
 
     known_relative = {row["folder"] for row in folder_rows}
+    inactive_generated = []
     for relative in sorted(generated):
-        if relative not in known_relative:
+        if relative in known_relative:
+            continue
+        try:
+            parts, _ = library_parts(f"{LIBRARY_CONTAINER}/{relative}")
+            folder = host_path(media, parts)
+        except CatalogError:
+            folder = None
+        record = generated[relative]
+        if (folder is not None and folder.is_dir() and folder.resolve() == folder
+                and isinstance(record, dict)
+                and import_module("music-artwork").generated_cover(folder, record)):
+            inactive_generated.append(relative)
+        else:
             issues.append({"kind": "generated_entry_without_folder", "folder": relative})
 
     manifest_missing = 0
@@ -720,6 +733,7 @@ def audit_library(api, state, media):
         ),
         "folders_on_disk": len(folders_on_disk),
         "generated_fallbacks": sum(1 for row in folder_rows if row["status"] == "generated_fallback"),
+        "inactive_generated_fallbacks": len(inactive_generated),
         "generated_provenance_mismatch": sum(1 for row in folder_rows if row["status"] == "generated_provenance_mismatch"),
         "local_covers": sum(1 for row in folder_rows if row["status"] == "local_cover"),
         "provider_images": sum(1 for row in folder_rows if row["status"] == "provider_image"),

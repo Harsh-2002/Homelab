@@ -494,6 +494,14 @@ and verifies the new path in Jellyfin after reindexing. After an interrupted
 run, repeat the same approval file to resume. `--apply --rollback` restores the
 recorded originals and keeps the retagged copies outside the live library.
 
+The 7 December 2026 rollout verified 202 official cover replacements,
+199 source-backed descriptions, 64 track numbers, three artist-credit
+corrections, and four release moves. The final Jellyfin scan showed 884
+tracks and 649 albums with Primary images; 193 albums still used a marked
+generated cover. The old artwork in the emptied `Alive` folder was retained
+for rollback and is counted separately from active fallback covers. No
+suspected duplicate audio was removed.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with

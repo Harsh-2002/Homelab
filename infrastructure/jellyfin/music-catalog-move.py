@@ -860,6 +860,8 @@ def _apply_one(api, state, media, move, journal, fetch, decoder, *,
             "failed", "refresh_pending", "rollback_pending"}:
         raise MoveError("target album exists without a resumable journal state")
     if not entry.get("cover_sha256") or not (target_folder / COVER_NAME).exists():
+        if not entry.get("cover_sha256"):
+            entry["cover_art_url"] = move["cover_art_url"]
         data, digest = fetch_cover(move, fetch=fetch, decoder=decoder)
         _install_cover(target_folder, data, digest, entry, state, journal, key)
     elif review.digest_file(target_folder / COVER_NAME) != entry["cover_sha256"]:
