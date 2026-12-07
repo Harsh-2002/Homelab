@@ -2,26 +2,28 @@
 
 ## Development URLs (2026-11-15)
 
-Three **private** HTTPS URLs (LAN and WireGuard only) proxy through Caddy to fixed
-host ports on `10.1.3.1` (the Docker gateway, reachable by Caddy):
+These HTTPS URLs proxy through Caddy to fixed host ports on `10.1.3.1`
+(the Docker gateway, reachable by Caddy):
 
 | URL | Host port | Use |
 |---|---|---|
-| `https://dev.l3b.cc.cd` | 4100 | Primary dev server |
+| `https://dev.l3b.cc.cd` | 4100 | Public [Radio](../radio/README.md); reserved |
 | `https://preview.l3b.cc.cd` | 4200 | Showing a build or a second app |
 | `https://sandbox.l3b.cc.cd` | 4300 | Microsandbox services and throwaway experiments |
 
 Servers must bind `0.0.0.0` or `10.1.3.1`, not loopback. For a microsandbox, publish
 `-p 10.1.3.1:4300:<guest-port>`. WebSockets/HMR work; frameworks may need the
 hostname in their allowed-hosts list. No login is added; a `502` means nothing
-listens yet. DNS is an exact Cloudflare A to `10.1.1.10` plus the AdGuard wildcard.
+listens yet. For `preview` and `sandbox`, access is LAN/WireGuard only and
+the exact Cloudflare A and internal AdGuard wildcard point to `10.1.1.10`.
 `scripts/devurl` (installed at `/usr/local/bin/devurl`) lists port status; agents
 use the `dev-urls` skill (`infrastructure/dev/skills/dev-urls`, installed in
 `~/.agents/skills`). Verified 2026-11-15: all three returned 200 through Caddy,
 including a microsandbox-published port; test servers and sandbox were removed.
 
-`dev` previously pointed at a public WAN address for the old dev VM
-(`10.1.1.5:3000`); that public exposure is superseded and `dev` is now private.
+Since 2026-12-07, `dev` is public for Radio. Use `preview` or `sandbox` for
+private development. Restore the private Caddy and DNS policy before
+putting any other application on port 4100.
 
 # Dev VM disk maintenance
 

@@ -6,6 +6,8 @@
 <path d="M460 319L650 319" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 319L1220 319" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1600 319L1790 319" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1030 679L1220 499" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1600 499L1790 499" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M840 738L840 823L1980 823L1980 738" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 738L1980 870" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 1060L1980 988" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -61,6 +63,14 @@
 <text x="664" y="672" font-size="16" fill="#18252c">Source denial before auth/proxy</text>
 <text x="664" y="697" font-size="16" fill="#18252c">Public DNS: exact names, no wildcard</text>
 <text x="664" y="722" font-size="16" fill="#18252c">DNS-01 TLS; no HTTP listener</text>
+</g>
+<g data-node="true"><rect x="1220" y="440" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="1234" y="467" font-size="19" fill="#18252c">Radio / public stream</text>
+<text x="1234" y="492" font-size="16" fill="#18252c">Guest listening; native service</text>
+</g>
+<g data-node="true"><rect x="1790" y="440" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="1804" y="467" font-size="19" fill="#18252c">Jellyfin audio</text>
+<text x="1804" y="492" font-size="16" fill="#18252c">Internal upstream for Radio</text>
 </g>
 <g data-node="true"><rect x="1220" y="620" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1234" y="647" font-size="19" fill="#18252c">Portainer / AdGuard UI</text>

@@ -19,7 +19,7 @@ A device using public DNS **inside the LAN** must still resolve a private servic
 
 Private HTTPS origins currently include:
 
-`l3b.cc.cd`, `auth`, `login`, `portainer`, `dns`, `memory`, `beszel`, `cairn`, `docs`, `downloads`, `frigate`, `git`, `motrix`, `n8n`, `orva`, `os`, `registry`, `rustfs`, `s3`, `switch`, `dev`, `preview`, `sandbox`.
+`l3b.cc.cd`, `auth`, `login`, `portainer`, `dns`, `memory`, `beszel`, `cairn`, `docs`, `downloads`, `frigate`, `git`, `motrix`, `n8n`, `orva`, `os`, `registry`, `rustfs`, `s3`, `switch`, `preview`, `sandbox`.
 
 ### Public service
 
@@ -27,9 +27,12 @@ Private HTTPS origins currently include:
 |---|---|
 | Public DNS (Cloudflare) | Exact DNS-only `A` → **150.129.31.154** |
 | Private DNS (AdGuard) | **10.1.1.10** (split-horizon) |
-| Caddy | Approved public handler and native application authentication |
+| Caddy | Approved public handler; application authentication as configured for each service |
 
 Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), and `home` (Home Assistant, native login).
+
+On 2026-12-07, the owner approved `dev` for [public Radio](../radio/README.md).
+Listening needs no invite; admin routes require an admin session.
 
 On 2026-11-22 `home` was published through Caddy; the container port `8123`
 remains internal. Public resolvers returned the WAN IP, AdGuard returned the
@@ -72,7 +75,7 @@ Public DNS returns NXDOMAIN. AdGuard's internal wildcard may resolve an internal
 
 These do not have a current Caddy hostname and should not be treated as deployed services:
 
-- `argocd.l3b.cc.cd`, `dev.l3b.cc.cd`, `store.l3b.cc.cd` — historical public WAN records.
+- `argocd.l3b.cc.cd`, `store.l3b.cc.cd` — historical public WAN records.
 - `omni.l3b.cc.cd`, `omni-api.l3b.cc.cd`, `omni-kube.l3b.cc.cd` — old `10.1.1.3` proxy records.
 
 Do not delete them in a routine DNS change; require explicit owner approval.

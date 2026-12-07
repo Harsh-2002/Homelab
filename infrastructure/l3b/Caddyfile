@@ -51,6 +51,14 @@
 		# Owner-approved public Home Assistant; native login.
 		import public home.l3b.cc.cd homeassistant:8123 homeassistant
 
+		# Owner-approved public Radio; keep port 4100 reserved for this service.
+		@radio host dev.l3b.cc.cd
+		handle @radio {
+			reverse_proxy 10.1.3.1:4100 {
+				flush_interval -1
+			}
+		}
+
 		# Preserve source denial before host routing and forward-auth.
 		# oc.l3b.cc.cd is public but keeps its dedicated streaming handler
 		# below, so it is exempt from the source gate rather than imported
@@ -224,15 +232,7 @@
 			reverse_proxy adguard:3000
 		}
 
-		# Development URLs (owner-approved 2026-11-15). Private source gate above
-		# applies. One fixed host port each; dev servers bind 0.0.0.0 or 10.1.3.1.
-		@devurl host dev.l3b.cc.cd
-		handle @devurl {
-			reverse_proxy 10.1.3.1:4100 {
-				flush_interval -1
-			}
-		}
-
+		# Private development URLs. Servers bind 0.0.0.0 or 10.1.3.1.
 		@previewurl host preview.l3b.cc.cd
 		handle @previewurl {
 			reverse_proxy 10.1.3.1:4200 {

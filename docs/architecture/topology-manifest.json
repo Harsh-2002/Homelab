@@ -1,5 +1,5 @@
 {
-  "sourceHash": "74612a1396f85818fabc27fd7a49fb6c82c7032e34fd7789a3074205c381957a",
+  "sourceHash": "1b951568b78164696d36e720df577ac9fb82de66f7345be247c911c2c2513af1",
   "frames": [
     "tree",
     "core-flow"
@@ -27,6 +27,7 @@
     "gaming-pc-plug",
     "browser-use",
     "browser-model",
+    "radio",
     "flow-client",
     "flow-mdx",
     "flow-browser-use",
@@ -36,6 +37,8 @@
     "flow-root",
     "flow-browser",
     "flow-caddy",
+    "flow-radio",
+    "flow-jellyfin-audio",
     "flow-apps",
     "flow-tinyauth",
     "flow-homepage",

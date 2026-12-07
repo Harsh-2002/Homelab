@@ -15,7 +15,7 @@ The authoritative policy is [`../l3b/DNS-POLICY.md`](../l3b/DNS-POLICY.md). This
 | Service type | Public DNS (Cloudflare) | Private DNS (AdGuard) | Caddy |
 |---|---|---|---|
 | **Private** | Exact DNS-only `A` → **10.1.1.10** | **10.1.1.10** | Private source gate; no public handler |
-| **Public** | Exact DNS-only `A` → **150.129.31.154** | **10.1.1.10** | Approved public handler + native auth |
+| **Public** | Exact DNS-only `A` → **150.129.31.154** | **10.1.1.10** | Approved public handler; application-specific authentication |
 | **Private direct host** | Exact DNS-only `A` → host private IP | Same private IP | Not HTTP |
 | **Unknown** | NXDOMAIN | Internal wildcard may resolve | No route |
 
@@ -27,13 +27,13 @@ Do not use public DNS as an OS resolver on infrastructure guests. Exact records 
 
 These require an exact public `A` to `10.1.1.10`:
 
-`l3b.cc.cd`, `auth`, `login`, `portainer`, `dns`, `memory`, `beszel`, `cairn`, `docs`, `downloads`, `frigate`, `git`, `home`, `motrix`, `n8n`, `orva`, `os`, `registry`, `rustfs`, `s3`, `switch`, `dev`, `preview`, `sandbox`.
+`l3b.cc.cd`, `auth`, `login`, `portainer`, `dns`, `memory`, `beszel`, `cairn`, `docs`, `downloads`, `frigate`, `git`, `motrix`, `n8n`, `orva`, `os`, `registry`, `rustfs`, `s3`, `switch`, `preview`, `sandbox`.
 
 ## Approved public origins
 
-These use an exact public `A` to `150.129.31.154`, with a matching public Caddy handler and native application authentication:
+These use an exact public `A` to `150.129.31.154` with a matching public Caddy handler:
 
-`notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media`, `home`.
+`notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media`, `home`, `dev` ([Radio](../radio/README.md)).
 
 `theking` is the separate friend-owned Nivra instance, public by owner request.
 Its separate data directory is populated; onboarding/account state was not
@@ -65,7 +65,7 @@ AdGuard carries one exact rewrite, `smb.l3b.cc.cd` -> `10.1.1.10`. On 2026-11-16
 
 These are not current Caddy hosts and need separate owner approval before removal:
 
-- `argocd`, `dev`, `store` — historical public WAN records.
+- `argocd`, `store` — historical public WAN records.
 - `omni`, `omni-api`, `omni-kube` — old `10.1.1.3` proxy records.
 
 The live record inventory is [`cloudflare-records.tsv`](cloudflare-records.tsv).
