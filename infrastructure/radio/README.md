@@ -32,3 +32,13 @@ cover a track handoff, physical Safari or Android.
 HLS gives playlists, segments and optional waveform requests independent
 budgets on each authenticated lease. The player honors `Retry-After`
 on playback negotiation and reuses valid leases on retry.
+
+At 13:09 IST the service was updated to `681cd66`. Repeated unexpected
+native HLS endings now trigger fallback instead of endless native reloads.
+Playback corrects drift without automatic hard seeks. Duplicate passive
+feedback for the same listener and song is acknowledged without counting it
+twice. Before the update, two independent lease probes fetched byte-identical
+AAC over ten advancing playlist refreshes. After the update, two AAC clients
+and one MP3 client played together for 45 seconds in Chromium without
+buffering, reconnects or media HTTP errors. Physical Safari and Android
+remain unverified.
