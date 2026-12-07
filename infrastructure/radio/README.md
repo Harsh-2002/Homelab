@@ -8,7 +8,7 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `3aa25d1` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `4a1b50b` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 
 The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
@@ -17,9 +17,9 @@ authenticated admin. The former native dev station is disabled and its public
 proxy route was removed. Its separate data directory is retained.
 
 - Production image:
+  `registry.l3b.cc.cd/radio@sha256:a65e28d03cd22f2e5cb6bf3a030818b686ce5fbce4ec202fc6477d4ed61e9d3d`.
+- Production rollback image (`3aa25d1`):
   `registry.l3b.cc.cd/radio@sha256:0079cb964d17126725f2feb52a391f21d35470880a4712626f017a30a74c467e`.
-- Production rollback image (`25fc22f`):
-  `registry.l3b.cc.cd/radio@sha256:65ca48d669e7dd149cd7653151d81459115780b4119e5241d293f87a8526a57f`.
 - Production runs non-root as UID 65532 in a shell-less, read-only image.
   `/data/apps/radio-production/jellyfin.key` is mounted read-only and points
   to a private credential.
@@ -90,6 +90,10 @@ then recheck the environment before deploying.
   binary recovered playback after both saved tracks were unavailable in a
   disposable Chromium test. Production passed the two-codec browser smoke test
   with the new headings.
+- Build `4a1b50b` keeps **Next** visible through a buffered handoff. The exact
+  binary passed AAC and MP3 handoffs in disposable Chromium. Production
+  passed AAC/MP3 playback and confirmed-next checks. Wait for station status
+  `on_air` before browser checks; `/readyz` can pass while audio is warming.
 
 Earlier rollout notes and the retired design proposal are available in Git
 history. Use this runbook for current procedures.
