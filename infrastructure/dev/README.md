@@ -7,7 +7,7 @@ These HTTPS URLs proxy through Caddy to fixed host ports on `10.1.3.1`
 
 | URL | Host port | Use |
 |---|---|---|
-| `https://dev.l3b.cc.cd` | 4100 | Public [Radio](../radio/README.md); reserved |
+| `https://dev.l3b.cc.cd` | 4100 | Former [Radio](../radio/README.md) dev station; no active route |
 | `https://preview.l3b.cc.cd` | 4200 | Showing a build or a second app |
 | `https://sandbox.l3b.cc.cd` | 4300 | Microsandbox services and throwaway experiments |
 
@@ -21,9 +21,9 @@ use the `dev-urls` skill (`infrastructure/dev/skills/dev-urls`, installed in
 `~/.agents/skills`). Verified 2026-11-15: all three returned 200 through Caddy,
 including a microsandbox-published port; test servers and sandbox were removed.
 
-Since 2026-12-07, `dev` is public for Radio. Use `preview` or `sandbox` for
-private development. Restore the private Caddy and DNS policy before
-putting any other application on port 4100.
+The public Radio dev route has been retired. Use `preview` or `sandbox` for
+private development. Restore private DNS and proxy routing before reusing
+`dev` or port 4100.
 
 # Dev VM disk maintenance
 
