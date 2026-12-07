@@ -8,9 +8,9 @@ host port. The Cloudflare DNS-only `A` record uses the public WAN address; the
 internal AdGuard wildcard still resolves the hostname to the LAN address.
 
 - Portainer stack `radio`, ID `184`, runs the [checked-in Compose definition](compose.yaml).
-  Radio release `cc23bdf` (includes the footer credit). The pinned image is
-  `registry.l3b.cc.cd/radio@sha256:6d4e781fc46a0173a1b22ea05ee8aa448f29dfec2109b3712d0b7f2282928b5e`.
-  Initial release `0f668ec` is retained in the registry for rollback.
+  Radio release `02893f5` (PWA launch assets and footer spacing). The pinned image is
+  `registry.l3b.cc.cd/radio@sha256:d3a6d24b03baebe697263f99867f848a3670dccff7ffce75b606167627f0364d`.
+  Previous release `cc23bdf` is retained in the registry for rollback.
 - The shell-less Distroless image runs as UID 65532 with a read-only root
   filesystem. The only writable application mount is
   `/data/apps/radio-production/data`. The separate Jellyfin key file
@@ -23,11 +23,16 @@ internal AdGuard wildcard still resolves the hostname to the LAN address.
   address so Radio can enforce per-network guest/action quotas. After a Caddy
   recreation, check its bridge IP and update the stack setting if it changed.
 
-For updates, build from the tested Radio commit, push to the private registry,
-pull the immutable digest onto the Docker host, and redeploy the same Portainer
-stack with the new `RADIO_IMAGE`. Check `/readyz` and real playback through
-Caddy. Roll back by redeploying the previous image digest if compatible with
-the current database. Preserve the data directory during an image rollback.
+For updates, build the image once from the tested Radio source. Extract its
+`/radio` binary and roll it out to the native dev station first, keeping the
+previous executable for rollback. Verify dev readiness, real playback through
+Caddy, and the changed feature. Only then push that same image to the private
+registry, pull the immutable digest onto the Docker host, and redeploy the
+same Portainer stack with the new `RADIO_IMAGE`. Repeat the checks on
+production and verify that both services run the same executable. Their
+databases and runtime configuration remain separate.
+Roll back production by redeploying the previous image digest if compatible
+with the current database. Preserve the data directory during an image rollback.
 If Portainer cannot talk to Docker after a daemon restart, compare the host
 socket inode with the socket mounted in Portainer; restart just Portainer if
 the mount is stale, then recheck the environment before redeploying.
@@ -36,6 +41,11 @@ Verified 2026-12-07: LAN and public HTTPS readiness, real library playback over
 AAC and MP3 in three staggered Chromium sessions for 25 seconds, no AAC
 segments before a forced tap, and no midstream buffering, seek, speed change,
 or end events during observation. Physical Safari and Android were not tested.
+
+PWA update, 2026-12-07: the refreshed icons, 36 iOS launch PNGs, service-worker
+cache update, footer spacing, and playback were checked on dev before promoting
+the same image. Chromium verified that the emulated 390 × 844 @3x device matched
+the correct portrait asset. Native home-screen launch was not tested on hardware.
 
 ## Native dev station
 
