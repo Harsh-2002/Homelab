@@ -42,3 +42,10 @@ AAC over ten advancing playlist refreshes. After the update, two AAC clients
 and one MP3 client played together for 45 seconds in Chromium without
 buffering, reconnects or media HTTP errors. Physical Safari and Android
 remain unverified.
+
+At 13:33 IST the native service was updated to static build `b02d4ee`.
+Radio aligns clients when joining; playback then runs independently without
+automatic seeks or rate changes. The default frontend build omits Radio's
+console diagnostics. In a live Chromium check, three staggered clients
+played continuously for 25 seconds, including a forced tap-to-play client
+with 220 ms simulated media-request delay. That client requested no AAC
