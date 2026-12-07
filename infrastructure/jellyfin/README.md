@@ -314,6 +314,18 @@ downloads remain in staging. After rescanning, Jellyfin indexed 867 tracks
 with a title, album, and artist, and all 641 indexed albums had a Primary
 image. The prior “Tracks in review” cover is not an approved release cover.
 
+The same day, 17 of those files were verified and restored: 13 tracks from
+the two *Dhurandhar* soundtracks, the *Tamma Tamma* and *Baari Barsi* singles,
+*Kurbaan Hua*, and Tiësto's *Red Lights*. Soundtrack credits were checked
+against the label-distributed catalogs for [Dhurandhar](https://open.spotify.com/album/6E3Ds14TPBbZKTUGprotN6)
+and [Dhurandhar The Revenge](https://music.apple.com/gb/album/dhurandhar-the-revenge-original-motion-picture/1887523860).
+The four separately restored releases use catalog covers served by Jellyfin.
+The original files and review records are retained; `verified-soundtracks.json`
+and `verified-singles.json` in the quarantine directory record the corrections.
+A further 292 files from the batch remain out of the library, including WAVs
+whose tracks are already available in Jellyfin. Jellyfin indexed 884 tracks
+across 646 covered albums after restoration.
+
 ### Music metadata and artwork
 
 ```sh
