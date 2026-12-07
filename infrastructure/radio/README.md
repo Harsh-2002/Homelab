@@ -8,7 +8,7 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `6b9f8d7` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `25fc22f` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 
 The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
@@ -17,9 +17,9 @@ authenticated admin. The former native dev station is disabled and its public
 proxy route was removed. Its separate data directory is retained.
 
 - Production image:
-  `registry.l3b.cc.cd/radio@sha256:d884839f1c60d990f04658bca8d52882a37081ad93029312a7322822575d2f27`.
-- Production rollback image (`9e9d1d8`):
-  `registry.l3b.cc.cd/radio@sha256:240cba55cb548c56eb8dc326fb5360d0694d4077881522d86d32f375ce0fb8bf`.
+  `registry.l3b.cc.cd/radio@sha256:65ca48d669e7dd149cd7653151d81459115780b4119e5241d293f87a8526a57f`.
+- Production rollback image (`6b9f8d7` with migration 3 included):
+  `registry.l3b.cc.cd/radio@sha256:c28a27a1aed1fb2d77daa519029ac525a9834b32cab7a15a1f63dda65083436e`.
 - Production runs non-root as UID 65532 in a shell-less, read-only image.
   `/data/apps/radio-production/jellyfin.key` is mounted read-only and points
   to a private credential.
@@ -54,7 +54,10 @@ routing are restored.
    tested artifact. Check readiness and the affected behavior.
 
 Roll back with the previous image digest after checking schema compatibility.
-Preserve the data directory.
+For this upgrade use the rollback image listed above; the original `6b9f8d7`
+binary rejects schema 3. The rollback image was verified against a disposable
+upgraded database. A pre-upgrade SQLite backup passed an integrity check.
+Preserve the production data directory during rollback.
 If Portainer loses Docker after a daemon restart, compare the host socket
 inode with the mounted socket. Restart only Portainer when its mount is stale,
 then recheck the environment before deploying.
@@ -79,6 +82,11 @@ then recheck the environment before deploying.
   once, and an AAC disconnect without a stop report cleared in about 9 seconds.
 - Build `6b9f8d7` was checked in Chromium on dev and production: the credit
   opens a new tab and leaves the player tab in place.
+- Build `25fc22f` resumed AAC and MP3 after `SIGTERM` and AAC after `SIGKILL`
+  in disposable Chromium tests. The current song, confirmed next track, and
+  waiting vote survived all three checks. The production smoke test verified
+  real-library AAC and MP3 playback and separate Next and Voting queue
+  sections. Production was not deliberately restarted again for testing.
 
 Earlier rollout notes and the retired design proposal are available in Git
 history. Use this runbook for current procedures.
