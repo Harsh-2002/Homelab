@@ -30,7 +30,7 @@ def audio_hash(ffmpeg, input_path, stream=None):
     )
 
 
-def publish(state, media, metadata, selected, jobs=4, failures=None):
+def publish(state, media, metadata, selected, jobs=4, failures=None, indexed_covers=()):
     media = media.resolve(strict=True)
     library = media / "music"
     if not library.is_dir():
@@ -65,11 +65,11 @@ def publish(state, media, metadata, selected, jobs=4, failures=None):
             video = source.stem
             if not import_module("music-sync").VIDEO_ID.fullmatch(video):
                 raise ValueError(f"Invalid staged video ID: {video}")
-            with source.open("rb") as stream:
-                original_hash = audio_hash(ffmpeg, "pipe:0", stream)
             if video in previous:
                 row = previous[video]
                 path = (media / Path(row["path"]).relative_to("/media")).resolve(strict=True)
+                with source.open("rb") as stream:
+                    original_hash = audio_hash(ffmpeg, "pipe:0", stream)
                 if library not in path.parents or audio_hash(ffmpeg, row["path"]) != original_hash:
                     raise ValueError(f"Published path or audio does not match staging: {video}")
                 return video, path, None, row["needs_metadata_review"], original_hash
@@ -77,17 +77,29 @@ def publish(state, media, metadata, selected, jobs=4, failures=None):
             title = (meta.get("Song Title") or "").strip()
             album = (meta.get("Album Title") or "").strip()
             artists = [value.strip() for key, value in meta.items() if key.startswith("Artist Name") and value and value.strip()]
-            needs_review = not (title and album and artists)
-            title = title or f"YouTube - {video}"
-            album = album or "Needs metadata review"
+            if not (title and album and artists) or title.casefold().startswith("youtube - ") \
+                    or album.casefold() == "needs metadata review":
+                raise ValueError("needs_verified_metadata")
             folder = library / safe_name(album)
+            if folder.resolve() != folder:
+                raise ValueError("Album folder must not be a symlink")
+            has_local_cover = folder.is_dir() and any(
+                file.stem.casefold() in {"cover", "folder", "front"}
+                and file.suffix.casefold() in {".jpg", ".jpeg", ".png", ".webp"}
+                and not file.is_symlink() and file.is_file() and file.stat().st_size > 0
+                for file in folder.iterdir()
+            )
+            if not has_local_cover and "/media/" + folder.relative_to(media).as_posix() not in indexed_covers:
+                raise ValueError("needs_album_artwork")
+            with source.open("rb") as stream:
+                original_hash = audio_hash(ffmpeg, "pipe:0", stream)
             suffix = ".opus" if source.suffix == ".webm" else ".m4a"
             destination = folder / (safe_name(title) + f" [{video}]" + suffix)
             candidate = work / (video + suffix)
             if destination.exists():
                 if original_hash != audio_hash(ffmpeg, "/media/" + str(destination.relative_to(media))):
                     raise ValueError(f"Existing file has different audio: {video}")
-                return video, destination, None, needs_review, original_hash
+                return video, destination, None, False, original_hash
             container_path = "/media/" + str(candidate.relative_to(media))
             tags = ["-metadata", f"title={title}", "-metadata", f"album={album}"]
             if artists:
@@ -105,7 +117,7 @@ def publish(state, media, metadata, selected, jobs=4, failures=None):
             if audio_hash(ffmpeg, container_path) != original_hash:
                 raise ValueError(f"Audio hash mismatch: {video}")
             candidate.chmod(0o664)
-            return video, destination, candidate, needs_review, original_hash
+            return video, destination, candidate, False, original_hash
 
         # Verify every file before making it visible to Jellyfin.
         with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -117,7 +129,10 @@ def publish(state, media, metadata, selected, jobs=4, failures=None):
                 except (OSError, ValueError, subprocess.SubprocessError) as error:
                     if failures is None:
                         raise
-                    failures[source.stem] = type(error).__name__
+                    reason = str(error)
+                    failures[source.stem] = reason if reason in {
+                        "needs_verified_metadata", "needs_album_artwork"
+                    } else type(error).__name__
         published = previous.copy()
         known = {}
         signatures = {signature(video) for video, *_ in prepared if video not in previous}
@@ -154,9 +169,12 @@ def main():
     args = parser.parse_args()
     report = json.loads((args.state / "inventory.json").read_text())
     selected = {video for video, row in report["tracks"].items() if row["status"] == "staged"}
-    published = publish(args.state, args.media, music_metadata(args.takeout), selected)
+    failures = {}
+    published = publish(args.state, args.media, music_metadata(args.takeout), selected, failures=failures)
     print(f"Manifest contains {len(published)} verified video IDs; "
           f"{sum(row['needs_metadata_review'] for row in published.values())} need metadata review")
+    if failures:
+        print(f"Held in staging: {dict(Counter(failures.values()))}")
 
 
 if __name__ == "__main__":

@@ -290,14 +290,29 @@ python3 infrastructure/jellyfin/music-publish.py /path/to/takeout.tgz
 
 The publisher uses the live Jellyfin container's FFmpeg to stream-copy WebM
 audio into `.opus` and retain AAC in `.m4a`. It checks audio hashes before
-publication and keeps the original staged files. Album, title, and artist
-come from the Takeout music CSV; entries without an album are filed under
-`Needs metadata review`, with the video ID as a placeholder if no title is
-available. Album artwork lookup is not part of this command. It refuses to
+publication and keeps the original staged files. Tracks are published only
+with a real title and artist credit, an identified album/release, and cover
+artwork for that album. Missing information leaves the original staged;
+the monthly report records `needs_verified_metadata` or `needs_album_artwork`.
+
+For a new release, match the metadata to the exact version, and install its
+reviewed `cover`, `folder`, or `front` image (JPEG, PNG, or WebP) in the intended
+album folder before applying the import. Prefer official art, or use clearly
+marked custom artwork for an identified release if official art is unavailable.
+The monthly workflow also accepts a Primary image already indexed for the
+target album folder. It refuses to
 overwrite a different file at the same path and records imported paths in
 `/data/apps/music/published.json` for checking against the Jellyfin index.
 On repeat publication, it verifies the known path against the staged audio
 and preserves any reviewed track moves recorded in the manifest.
+
+On 7 December 2026, 281 incomplete Takeout imports and 28 soundtrack WAVs
+without artist credits were moved intact to `/data/apps/music/review-quarantine`,
+outside Jellyfin's Music root. The private `withdrawn.json` and
+`withdrawn-legacy.json` files preserve the former paths; the original Takeout
+downloads remain in staging. After rescanning, Jellyfin indexed 867 tracks
+with a title, album, and artist, and all 641 indexed albums had a Primary
+image. The prior “Tracks in review” cover is not an approved release cover.
 
 ### Music metadata and artwork
 

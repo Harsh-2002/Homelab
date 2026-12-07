@@ -292,7 +292,10 @@ def run(args, api):
                    if source.startswith("youtube:") and row["status"] == "staged"}
         pending |= {video for video, status in outcomes.items() if status == "staged"}
         if pending:
-            updated = publisher.publish(args.state, args.media, metadata, pending, args.local_jobs, publish_errors)
+            indexed_covers = {album["Path"] for album in api.music("MusicAlbum")
+                              if album.get("Path") and album.get("ImageTags", {}).get("Primary")}
+            updated = publisher.publish(args.state, args.media, metadata, pending, args.local_jobs,
+                                        publish_errors, indexed_covers=indexed_covers)
             changed_paths = {row["path"] for video, row in updated.items() if video not in manifest}
             manifest = updated
         wanted_paths = {manifest[video]["path"] for video in videos | set(metadata) if video in manifest}

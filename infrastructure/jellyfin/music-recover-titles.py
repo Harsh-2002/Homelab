@@ -52,7 +52,7 @@ def main():
     args = parser.parse_args()
     state = Path("/data/apps/music")
     media = Path("/data/apps/smb").resolve(strict=True)
-    review = (media / "music/Needs metadata review").resolve(strict=True)
+    review = (media / "music/Needs metadata review").resolve()
     audio_hash = import_module("music-publish").audio_hash
     recovered = {}
     with (state / "publish.lock").open("a") as lock, tempfile.TemporaryDirectory(

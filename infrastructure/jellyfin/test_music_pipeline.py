@@ -178,7 +178,8 @@ class MusicPipelineTests(unittest.TestCase):
     def test_publisher_isolates_bad_input_and_deduplicates_equal_recordings(self):
         media = self.work / "media"
         state = self.work / "state"
-        (media / "music").mkdir(parents=True)
+        (media / "music/Release").mkdir(parents=True)
+        (media / "music/Release/cover.jpg").write_bytes(b"cover fixture")
         (state / "audio").mkdir(parents=True)
         valid = ("AAAAAAAAAAA", "BBBBBBBBBBB")
         bad = "CCCCCCCCCCC"
@@ -203,6 +204,21 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertEqual(result[valid[0]]["path"], result[valid[1]]["path"])
         self.assertEqual(failures, {bad: "CalledProcessError"})
         self.assertEqual(len(list((media / "music").rglob("*.opus"))), 1)
+
+    def test_publisher_keeps_tracks_without_metadata_or_artwork_in_staging(self):
+        media = self.work / "media"
+        state = self.work / "state"
+        (media / "music").mkdir(parents=True)
+        (state / "audio").mkdir(parents=True)
+        no_metadata, no_cover = "AAAAAAAAAAA", "BBBBBBBBBBB"
+        for video in (no_metadata, no_cover):
+            (state / "audio" / f"{video}.webm").write_bytes(b"staged")
+        metadata = {no_cover: {"Song Title": "Song", "Album Title": "Release", "Artist Name 1": "Artist"}}
+        failures = {}
+        result = publisher.publish(state, media, metadata, {no_metadata, no_cover}, failures=failures)
+        self.assertEqual(result, {})
+        self.assertEqual(failures, {no_metadata: "needs_verified_metadata", no_cover: "needs_album_artwork"})
+        self.assertEqual(list((media / "music").iterdir()), [])
 
     def test_fallback_scoring_rejects_edits_and_duration_mismatch(self):
         official = sync.candidate_score(
