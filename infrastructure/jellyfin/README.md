@@ -389,6 +389,14 @@ including one shared cover for the metadata-review folder. Jellyfin served
 all 356 byte-for-byte and all 580 album entries had a Primary image. The
 39 previously verified local covers still served byte-for-byte.
 
+On 7 December 2026, three custom covers were upgraded to verified release
+art: [Like I Do](https://musicbrainz.org/release/19adf9ff-689a-49bc-a23d-a7a375a9e13d),
+[Skyline](https://morganwillisofficial.bandcamp.com/album/s-k-y-l-i-n-e), and
+[Synth City](https://martinroth.bandcamp.com/album/synth-city).
+Jellyfin served all three new covers byte-for-byte. Source URLs and hashes
+are in `/data/apps/music/verified-artwork.json`; the old generated files
+are retained in `/data/apps/music/replaced-generated-artwork/`.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
