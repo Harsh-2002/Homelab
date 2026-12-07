@@ -8,19 +8,19 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `6f8c550` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `9e9d1d8` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 | [Dev](https://dev.l3b.cc.cd/) | `9e9d1d8` | Native `radio.service`; state at `/data/apps/radio` |
 
-The production `6f8c550` binary was compared byte-for-byte with its dev artifact
+The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
 Both use the same Jellyfin library, but keep separate station clocks,
 databases, sessions, and runtime configuration. Public listeners receive a
 guest session; admin APIs still require an authenticated admin.
 
 - Production image:
+  `registry.l3b.cc.cd/radio@sha256:240cba55cb548c56eb8dc326fb5360d0694d4077881522d86d32f375ce0fb8bf`.
+- Production rollback image (`6f8c550`):
   `registry.l3b.cc.cd/radio@sha256:22ef5fcc37582de5cae0f89600c324649836273721775db54d476db177e4578f`.
-- Production rollback image (`02893f5`):
-  `registry.l3b.cc.cd/radio@sha256:d3a6d24b03baebe697263f99867f848a3670dccff7ffce75b606167627f0364d`.
 - Production runs non-root as UID 65532 in a shell-less, read-only image.
   `/data/apps/radio-production/jellyfin.key` is mounted read-only and points
   to a private credential. Dev reads its own private file.
@@ -79,10 +79,10 @@ then recheck the environment before deploying.
   autoplay client fetched no AAC fragments before the tap.
 - Physical iPhone PWA launch, Safari/Android playback, Firefox playback,
   and Wi-Fi-to-cellular handoffs are not covered by those Chromium checks.
-- Dev build `9e9d1d8` pushes listener-count changes immediately over SSE.
-  A passive Chromium tab reflected AAC and MP3 play/pause within 10 ms of the
-  server acknowledgement in the local probe. Two tabs sharing a session
-  counted once; an AAC disconnect without a stop report cleared in 8.8 seconds.
+- Build `9e9d1d8` pushes listener-count changes immediately over SSE. On dev
+  and production, a separate Chromium tab reflected AAC and MP3 play/pause
+  within 10 ms of server acknowledgement. Two tabs sharing a session counted
+  once, and an AAC disconnect without a stop report cleared in about 9 seconds.
 
 For crossfade diagnostics, the dev log reports `playout crossfade committed`.
 After changing the helper, verify the two-codec fixture and both live
