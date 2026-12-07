@@ -502,6 +502,21 @@ generated cover. The old artwork in the emptied `Alive` folder was retained
 for rollback and is counted separately from active fallback covers. No
 suspected duplicate audio was removed.
 
+On the same day, 279 downloaded files that had never been published were
+reviewed without contacting the source. A two-part classification of the 553
+unresolved playlist IDs found 80 with a title and artist in local watch
+history, 11 already present under other video IDs, 68 non-music videos and
+394 without local identification. Release research matched 68 staged files
+to exact releases, credits and official covers; a reviewed-duration gate held
+back files whose edition could not be matched safely.
+
+The verified batch published 66 tracks. Two were held for a conflict between
+credited album artists, and 211 staged files still lack a local identity.
+After the refresh, Jellyfin reported 950 tracks across 706 albums with Primary
+art. The batch used official Apple release covers and replaced marked fallbacks
+through the same verified catalog-repair path. It did not contact YouTube, and
+the source pause stayed in place.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
