@@ -49,6 +49,17 @@ the correct portrait asset. Native home-screen launch was not tested on hardware
 
 ## Native dev station
 
+Dev-only release `6f8c550` was staged on 2026-12-07. It carries votes for
+unplayed eligible tracks into the next round and breaks vote-count ties by
+oldest active vote. Only the playing song consumes its votes. The Up Next
+list keeps its rows in place at vote cutoff, and the installed compact
+portrait layout starts the decorative fade below the header.
+
+Playback recovery now bounds retries and can switch to MP3 after an HLS
+failure. Read the service log with `journalctl -u radio.service -o cat -f`;
+look for `Voting opened`, `Next track locked`, `Now playing`, `Playback timing`,
+or `Listeners switched audio format`. The production release remains `02893f5`.
+
 The owner approved public listening at [dev.l3b.cc.cd](https://dev.l3b.cc.cd)
 on 2026-12-07. New listeners automatically receive a guest session. Radio's
 admin API still requires an admin session.
