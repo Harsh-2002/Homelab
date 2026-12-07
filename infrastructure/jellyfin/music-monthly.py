@@ -355,8 +355,14 @@ def run(args, api):
                     used = used if isinstance(used, int) and not isinstance(used, bool) else 0
                     remaining = max(0, args.official_limit - used)
             try:
+                artwork_metadata = {
+                    video: {key: value for key, value in row.items()
+                            if key != "Expected Duration Seconds"}
+                    for video, row in metadata.items()
+                }
                 report["library_artwork"] = fill_artwork(
-                    api, args.state, args.media, tracks, touched, metadata, max(0, remaining))
+                    api, args.state, args.media, tracks, touched,
+                    artwork_metadata, max(0, remaining))
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 report["library_artwork"] = {"error": str(error)}
         write_json(args.state / "monthly-report.json", report)

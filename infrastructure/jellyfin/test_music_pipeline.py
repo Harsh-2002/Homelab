@@ -583,6 +583,151 @@ class MusicPipelineTests(unittest.TestCase):
 
         return Api()
 
+    def test_duration_progress_and_stream_probe_command(self):
+        self.assertAlmostEqual(publisher.parse_progress_duration(
+            b"out_time_us=1000000\nprogress=continue\n"
+            b"out_time_us=245300000\nprogress=end\n"), 245.3)
+        self.assertAlmostEqual(publisher.parse_progress_duration(
+            b"out_time_ms=245300000\n"), 245.3)
+        self.assertAlmostEqual(publisher.parse_progress_duration(
+            b"out_time=00:04:05.300000\n"), 245.3)
+        self.assertIsNone(publisher.parse_progress_duration(
+            b"out_time=N/A\nprogress=end\n"))
+        self.assertIsNone(publisher.parse_progress_duration(b""))
+        media = (self.work / "media").resolve()
+        work = media / "work"
+        work.mkdir(parents=True)
+        seen = {}
+
+        def fake(command, **kwargs):
+            seen["command"] = command
+            hash_index = command.index("-f")
+            hash_container = command[hash_index + 2]
+            (media / Path(hash_container).relative_to("/media")).write_bytes(b"SHA256=test\n")
+            return subprocess.CompletedProcess(
+                command, 0, b"out_time_us=245300000\nprogress=end\n", b"")
+
+        with patch.object(publisher.subprocess, "run", side_effect=fake):
+            digest, duration = publisher.audio_hash_with_duration(
+                ["ffmpeg"], "pipe:0", None, media, work)
+        self.assertEqual(digest, b"SHA256=test\n")
+        self.assertAlmostEqual(duration, 245.3)
+        command = seen["command"]
+        self.assertEqual(command[command.index("-progress") + 1], "pipe:1")
+        self.assertEqual(command[command.index("null") + 1], "/dev/null")
+        self.assertEqual(command[command.index("-f") + 1], "hash")
+        self.assertEqual(list(work.glob(".hash-*")), [])
+
+    def test_publisher_accepts_reviewed_duration_within_tolerance(self):
+        media = self.work / "media"
+        state = self.work / "state"
+        video = "AAAAAAAAAAA"
+        (media / "music/Release").mkdir(parents=True)
+        (media / "music/Release/cover.jpg").write_bytes(b"cover")
+        (state / "audio").mkdir(parents=True)
+        (state / "audio" / f"{video}.webm").write_bytes(b"staged audio")
+        metadata = {video: {"Song Title": "Song", "Album Title": "Release",
+                            "Artist Name 1": "Artist",
+                            "Expected Duration Seconds": 245.0}}
+        failures, artwork = {}, {}
+        hash_audio, remux = self.audio_fakes(media)
+        with patch("music_pipeline_art.prepare_release_artwork", create=True,
+                   return_value={"status": "ok", "albums": {}, "held": {}}), \
+                patch.object(publisher, "audio_hash_with_duration",
+                             return_value=(b"SHA256=identical", 249.0)) as probe, \
+                patch.object(publisher, "audio_hash", side_effect=hash_audio), \
+                patch.object(publisher.subprocess, "run", side_effect=remux):
+            published = publisher.publish(state, media, metadata, {video}, jobs=1,
+                                          failures=failures, artwork_report=artwork)
+        self.assertEqual(set(published), {video})
+        self.assertEqual(failures, {})
+        self.assertEqual(probe.call_count, 2)
+        self.assertTrue((media / "music/Release" / f"Song [{video}].opus").is_file())
+        self.assertEqual((state / "audio" / f"{video}.webm").read_bytes(), b"staged audio")
+
+    def test_publisher_rejects_reviewed_duration_mismatch(self):
+        media = self.work / "media"
+        state = self.work / "state"
+        video = "AAAAAAAAAAA"
+        (media / "music/Release").mkdir(parents=True)
+        (media / "music/Release/cover.jpg").write_bytes(b"cover")
+        (state / "audio").mkdir(parents=True)
+        (state / "audio" / f"{video}.webm").write_bytes(b"staged audio")
+        metadata = {video: {"Song Title": "Song", "Album Title": "Release",
+                            "Artist Name 1": "Artist",
+                            "Expected Duration Seconds": 245.0}}
+        failures, artwork = {}, {}
+        hash_audio, remux = self.audio_fakes(media)
+        with patch("music_pipeline_art.prepare_release_artwork", create=True,
+                   return_value={"status": "ok", "albums": {}, "held": {}}), \
+                patch.object(publisher, "audio_hash_with_duration",
+                             return_value=(b"SHA256=identical", 260.0)), \
+                patch.object(publisher, "audio_hash", side_effect=hash_audio), \
+                patch.object(publisher.subprocess, "run", side_effect=remux) as run:
+            published = publisher.publish(state, media, metadata, {video}, jobs=1,
+                                          failures=failures, artwork_report=artwork)
+        self.assertEqual(published, {})
+        self.assertEqual(failures, {video: "needs_duration_review"})
+        self.assertFalse((media / "music/Release" / f"Song [{video}].opus").exists())
+        self.assertEqual((state / "audio" / f"{video}.webm").read_bytes(), b"staged audio")
+        run.assert_not_called()
+
+    def test_publisher_skips_duration_probe_without_reviewed_expectation(self):
+        media = self.work / "media"
+        state = self.work / "state"
+        video = "AAAAAAAAAAA"
+        (media / "music/Release").mkdir(parents=True)
+        (media / "music/Release/cover.jpg").write_bytes(b"cover")
+        (state / "audio").mkdir(parents=True)
+        (state / "audio" / f"{video}.webm").write_bytes(b"staged audio")
+        metadata = {video: {"Song Title": "Song", "Album Title": "Release",
+                            "Artist Name 1": "Artist"}}
+        failures, artwork = {}, {}
+        hash_audio, remux = self.audio_fakes(media)
+        with patch("music_pipeline_art.prepare_release_artwork", create=True,
+                   return_value={"status": "ok", "albums": {}, "held": {}}), \
+                patch.object(publisher, "audio_hash_with_duration") as probe, \
+                patch.object(publisher, "audio_hash", side_effect=hash_audio), \
+                patch.object(publisher.subprocess, "run", side_effect=remux):
+            published = publisher.publish(state, media, metadata, {video}, jobs=1,
+                                          failures=failures, artwork_report=artwork)
+        probe.assert_not_called()
+        self.assertEqual(set(published), {video})
+        self.assertEqual(failures, {})
+
+    def test_publisher_rejects_existing_duration_mismatch_without_changes(self):
+        media = self.work / "media"
+        state = self.work / "state"
+        video = "AAAAAAAAAAA"
+        folder = media / "music/Release"
+        folder.mkdir(parents=True)
+        (folder / "cover.jpg").write_bytes(b"cover")
+        published_file = folder / f"Song [{video}].opus"
+        published_file.write_bytes(b"published audio")
+        (state / "audio").mkdir(parents=True)
+        (state / "audio" / f"{video}.webm").write_bytes(b"staged original")
+        manifest = {video: {"path": f"/media/music/Release/Song [{video}].opus",
+                            "needs_metadata_review": False}}
+        write_json(state / "published.json", manifest)
+        metadata = {video: {"Song Title": "Song", "Album Title": "Release",
+                            "Artist Name 1": "Artist",
+                            "Expected Duration Seconds": 245.0}}
+        failures = {}
+
+        def probe(ffmpeg, input_path, stream, media_arg, work):
+            duration = 245.0 if input_path == "pipe:0" else 260.0
+            return b"SHA256=identical", duration
+
+        with patch.object(publisher, "audio_hash_with_duration", side_effect=probe), \
+                patch.object(publisher.subprocess, "run") as run:
+            published = publisher.publish(state, media, metadata, {video}, jobs=1,
+                                          failures=failures)
+        self.assertEqual(failures, {video: "needs_duration_review"})
+        self.assertEqual(published, manifest)
+        self.assertEqual(published_file.read_bytes(), b"published audio")
+        self.assertEqual(list((media / "music").rglob("*.opus")), [published_file])
+        run.assert_not_called()
+
     def test_publisher_preflights_artwork_before_exposing_audio(self):
         media = self.work / "media"
         state = self.work / "state"
@@ -872,6 +1017,7 @@ class MusicPipelineTests(unittest.TestCase):
                     "Album Title": "Reviewed album",
                     "Artist Name 1": "Reviewed artist",
                     "MusicBrainz Release ID": "19ADF9FF-689A-49BC-A23D-A7A375A9E13D",
+                    "Expected Duration Seconds": 245.0,
                 },
             },
         }))
@@ -891,7 +1037,9 @@ class MusicPipelineTests(unittest.TestCase):
                 patch.object(monthly, "indexed_after_publish",
                              side_effect=lambda api, published, tracks: tracks), \
                 patch("music_pipeline_art.prepare_release_artwork", side_effect=prepare_art, create=True), \
-                patch.object(monthly, "fill_artwork", return_value={"status": "ok"}), \
+                patch.object(monthly, "fill_artwork", return_value={"status": "ok"}) as fill, \
+                patch.object(publisher, "audio_hash_with_duration",
+                             return_value=(b"SHA256=identical", 245.0)), \
                 patch.object(publisher, "audio_hash", side_effect=hash_audio), \
                 patch.object(publisher.subprocess, "run", side_effect=remux):
             tracks, metadata, report = monthly.run(args, self.fake_api())
@@ -899,6 +1047,8 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertEqual(seen[video]["Album Title"], "Reviewed album")
         self.assertEqual(seen[video]["MusicBrainz Release ID"],
                          "19adf9ff-689a-49bc-a23d-a7a375a9e13d")
+        self.assertEqual(seen[video]["Expected Duration Seconds"], 245.0)
+        self.assertNotIn("Expected Duration Seconds", fill.call_args.args[5][video])
         self.assertEqual(report["reviewed_metadata"]["applied"], [video])
         self.assertEqual(report["reviewed_metadata"]["skipped"], {})
         self.assertEqual(report["publish_errors"], {})
@@ -919,7 +1069,8 @@ class MusicPipelineTests(unittest.TestCase):
                 "metadata": {"Song Title": "New", "Album Title": "New album",
                              "Album Artist": "New album artist", "Artist Name 1": "New artist",
                              "Artist Name 2": "Featured", "Track Number": 3,
-                             "MusicBrainz Release ID": "19ADF9FF-689A-49BC-A23D-A7A375A9E13D"},
+                             "MusicBrainz Release ID": "19ADF9FF-689A-49BC-A23D-A7A375A9E13D",
+                             "Expected Duration Seconds": 245.0},
             },
             published: {
                 "source": "https://example.com/release/published",
@@ -937,6 +1088,7 @@ class MusicPipelineTests(unittest.TestCase):
             "Album Artist": "New album artist", "Artist Name 1": "New artist",
             "Artist Name 2": "Featured", "Track Number": "3",
             "MusicBrainz Release ID": "19adf9ff-689a-49bc-a23d-a7a375a9e13d",
+            "Expected Duration Seconds": 245.0,
         })
         self.assertEqual(metadata[published], {
             "Song Title": "Keep", "Album Title": "Old album", "Artist Name 1": "Keep",
@@ -995,6 +1147,21 @@ class MusicPipelineTests(unittest.TestCase):
                              "metadata": good | {
                                  "MusicBrainz Release ID": "19adf9ff-689a-49bc-a23d"}}},
              "canonical UUID"),
+            ({"AAAAAAAAAAA": {"source": "https://example.com/release",
+                             "metadata": good | {"Expected Duration Seconds": "245"}}},
+             "must be numeric"),
+            ({"AAAAAAAAAAA": {"source": "https://example.com/release",
+                             "metadata": good | {"Expected Duration Seconds": 0}}},
+             "between 1 and 14400"),
+            ({"AAAAAAAAAAA": {"source": "https://example.com/release",
+                             "metadata": good | {"Expected Duration Seconds": 14401}}},
+             "between 1 and 14400"),
+            ({"AAAAAAAAAAA": {"source": "https://example.com/release",
+                             "metadata": good | {"Expected Duration Seconds": True}}},
+             "must be numeric"),
+            ({"AAAAAAAAAAA": {"source": "https://example.com/release",
+                             "metadata": good | {"Expected Duration Seconds": 10 ** 400}}},
+             "between 1 and 14400"),
         ]
         for payload, pattern in cases:
             with self.subTest(pattern=pattern):

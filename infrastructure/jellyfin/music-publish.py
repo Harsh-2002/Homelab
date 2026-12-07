@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import fcntl
 from importlib import import_module
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -20,6 +21,7 @@ VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 MUSICBRAINZ_RELEASE_ID = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
+DURATION_TOLERANCE_SECONDS = 4.0
 COVER_STEMS = {"cover", "folder", "front"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 READY_STATES = {
@@ -43,6 +45,68 @@ def audio_hash(ffmpeg, input_path, stream=None):
         [*ffmpeg, "-i", input_path, "-map", "0:a:0", "-c", "copy", "-f", "hash", "-"],
         stdin=stream, timeout=30,
     )
+
+
+def parse_progress_duration(payload):
+    """Return the largest completed output time reported by ffmpeg -progress."""
+    if not payload:
+        return None
+    if isinstance(payload, bytes):
+        payload = payload.decode("utf-8", errors="replace")
+    seconds = None
+    for line in payload.splitlines():
+        key, separator, value = line.partition("=")
+        if not separator:
+            continue
+        key = key.strip()
+        value = value.strip()
+        try:
+            if key in {"out_time_us", "out_time_ms"}:
+                # FFmpeg reports out_time_ms in microseconds for compatibility.
+                candidate = int(value) / 1_000_000
+            elif key == "out_time":
+                hours, minutes, remainder = value.split(":")
+                candidate = int(hours) * 3600 + int(minutes) * 60 + float(remainder)
+            else:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if candidate >= 0 and (seconds is None or candidate > seconds):
+            seconds = candidate
+    return seconds
+
+
+def audio_hash_with_duration(ffmpeg, input_path, stream, media, work):
+    """Hash one stream and capture its duration in the same FFmpeg pass."""
+    handle = tempfile.NamedTemporaryFile(prefix=".hash-", suffix=".tmp", dir=work, delete=False)
+    hash_host = Path(handle.name)
+    handle.close()
+    try:
+        hash_host.unlink()
+    except OSError:
+        pass
+    hash_container = "/media/" + hash_host.relative_to(media).as_posix()
+    command = [
+        *ffmpeg, "-y", "-progress", "pipe:1", "-i", input_path,
+        "-map", "0:a:0", "-c", "copy", "-f", "hash", hash_container,
+        "-map", "0:a:0", "-c", "copy", "-f", "null", "/dev/null",
+    ]
+    try:
+        result = subprocess.run(command, stdin=stream, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, check=True, timeout=30)
+        duration = parse_progress_duration(result.stdout)
+        if duration is None:
+            raise ValueError("needs_duration_review")
+        try:
+            digest = hash_host.read_bytes()
+        except OSError as error:
+            raise ValueError("needs_duration_review") from error
+        return digest, duration
+    finally:
+        try:
+            hash_host.unlink()
+        except OSError:
+            pass
 
 
 def release_folder(media, metadata):
@@ -90,6 +154,27 @@ def release_metadata_ready(metadata):
                if key.startswith("Artist Name") and isinstance(value, str) and value.strip()]
     return bool(title and album and artists) and not title.casefold().startswith("youtube - ") \
         and album.casefold() != "needs metadata review"
+
+
+def reviewed_duration(metadata):
+    """Return a reviewed duration if present, or None for an unchanged call."""
+    if not isinstance(metadata, dict) or "Expected Duration Seconds" not in metadata:
+        return None
+    value = metadata["Expected Duration Seconds"]
+    if isinstance(value, bool):
+        raise ValueError("needs_duration_review")
+    try:
+        duration = float(value)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("needs_duration_review") from error
+    if not math.isfinite(duration) or not 1 <= duration <= 14400:
+        raise ValueError("needs_duration_review")
+    return duration
+
+
+def duration_mismatch(expected, actual):
+    return actual is None or not math.isfinite(actual) \
+        or abs(actual - expected) > DURATION_TOLERANCE_SECONDS
 
 
 def stable_reason(value, default):
@@ -411,7 +496,8 @@ def load_reviewed_metadata(path):
                     raise ValueError(f"{video}: invalid artist field {key}")
                 artist_fields[int(suffix)] = key
         known = {"Song Title", "Album Title", "Album Artist", "ISRC",
-                 "Track Number", "Disc Number", "MusicBrainz Release ID"}
+                 "Track Number", "Disc Number", "MusicBrainz Release ID",
+                 "Expected Duration Seconds"}
         unknown = sorted(set(raw) - known - set(artist_fields.values()))
         if unknown:
             raise ValueError(f"{video}: unsupported metadata fields: {', '.join(unknown)}")
@@ -435,6 +521,20 @@ def load_reviewed_metadata(path):
                 raise ValueError(
                     f"{video}: MusicBrainz Release ID must be a canonical UUID")
             cleaned["MusicBrainz Release ID"] = release_id.casefold()
+        if "Expected Duration Seconds" in raw:
+            value = raw["Expected Duration Seconds"]
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{video}: Expected Duration Seconds must be numeric")
+            try:
+                duration = float(value)
+            except (TypeError, ValueError, OverflowError) as error:
+                raise ValueError(
+                    f"{video}: Expected Duration Seconds must be between 1 and 14400"
+                ) from error
+            if not math.isfinite(duration) or not 1 <= duration <= 14400:
+                raise ValueError(
+                    f"{video}: Expected Duration Seconds must be between 1 and 14400")
+            cleaned["Expected Duration Seconds"] = duration
         for field in ("Track Number", "Disc Number"):
             if field in raw:
                 cleaned[field] = _reviewed_text(raw[field], field, video, 3, number=True)
@@ -559,13 +659,27 @@ def publish(state, media, metadata, selected, jobs=4, failures=None, indexed_cov
             video = source.stem
             if not import_module("music-sync").VIDEO_ID.fullmatch(video):
                 raise ValueError(f"Invalid staged video ID: {video}")
+            expected = reviewed_duration(metadata.get(video, {}))
+
+            def probe(input_path, stream=None):
+                if expected is None:
+                    return audio_hash(ffmpeg, input_path, stream), None
+                return audio_hash_with_duration(ffmpeg, input_path, stream, media, work)
+
             if video in previous:
                 row = previous[video]
                 path = (media / Path(row["path"]).relative_to("/media")).resolve(strict=True)
                 with source.open("rb") as stream:
-                    original_hash = audio_hash(ffmpeg, "pipe:0", stream)
-                if library not in path.parents or audio_hash(ffmpeg, row["path"]) != original_hash:
+                    original_hash, source_duration = probe("pipe:0", stream)
+                if library not in path.parents:
                     raise ValueError(f"Published path or audio does not match staging: {video}")
+                existing_hash, existing_duration = probe(row["path"])
+                if existing_hash != original_hash:
+                    raise ValueError(f"Published path or audio does not match staging: {video}")
+                if expected is not None and (
+                        duration_mismatch(expected, source_duration)
+                        or duration_mismatch(expected, existing_duration)):
+                    raise ValueError("needs_duration_review")
                 return video, path, None, row["needs_metadata_review"], original_hash
             meta = metadata.get(video, {})
             title = (meta.get("Song Title") or "").strip()
@@ -582,13 +696,19 @@ def publish(state, media, metadata, selected, jobs=4, failures=None, indexed_cov
             if not has_release_cover(media, folder, indexed_covers):
                 raise ValueError("needs_album_artwork")
             with source.open("rb") as stream:
-                original_hash = audio_hash(ffmpeg, "pipe:0", stream)
+                original_hash, source_duration = probe("pipe:0", stream)
+            if expected is not None and duration_mismatch(expected, source_duration):
+                raise ValueError("needs_duration_review")
             suffix = ".opus" if source.suffix == ".webm" else ".m4a"
             destination = folder / (safe_name(title) + f" [{video}]" + suffix)
             candidate = work / (video + suffix)
             if destination.exists():
-                if original_hash != audio_hash(ffmpeg, "/media/" + str(destination.relative_to(media))):
+                destination_hash, destination_duration = probe(
+                    "/media/" + str(destination.relative_to(media)))
+                if original_hash != destination_hash:
                     raise ValueError(f"Existing file has different audio: {video}")
+                if expected is not None and duration_mismatch(expected, destination_duration):
+                    raise ValueError("needs_duration_review")
                 return video, destination, None, False, original_hash
             container_path = "/media/" + str(candidate.relative_to(media))
             tags = ["-metadata", f"title={title}", "-metadata", f"album={album}"]
@@ -604,8 +724,11 @@ def publish(state, media, metadata, selected, jobs=4, failures=None, indexed_cov
                      "-c:a", "copy", *tags, "-n", container_path],
                     stdin=stream, check=True, timeout=45,
                 )
-            if audio_hash(ffmpeg, container_path) != original_hash:
+            candidate_hash, candidate_duration = probe(container_path)
+            if candidate_hash != original_hash:
                 raise ValueError(f"Audio hash mismatch: {video}")
+            if expected is not None and duration_mismatch(expected, candidate_duration):
+                raise ValueError("needs_duration_review")
             candidate.chmod(0o664)
             return video, destination, candidate, False, original_hash
 
@@ -621,7 +744,8 @@ def publish(state, media, metadata, selected, jobs=4, failures=None, indexed_cov
                         raise
                     reason = str(error)
                     failures[source.stem] = reason if reason in {
-                        "needs_verified_metadata", "needs_album_artwork"
+                        "needs_verified_metadata", "needs_album_artwork",
+                        "needs_duration_review",
                     } else type(error).__name__
         published = previous.copy()
         known = {}
