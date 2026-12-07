@@ -95,3 +95,11 @@ returns hits; the Karakeep indexing worker logs no errors.
 Do **not** delete `data.ms` for this symptom - it is only the version marker.
 Wiping the index remains the fallback for genuine LMDB corruption, followed by
 Karakeep's *Reindex All Bookmarks*.
+
+The same empty-marker failure recurred on 7 December 2026. The running
+image still matched `v1.56.1`, and both index files were present on the
+expected `/data` filesystem. The empty marker was copied to
+`/data/apps/karakeep/meilisearch/VERSION.corrupt-20261207T134929` and replaced
+atomically while Meilisearch was stopped. `/health` returned `available`;
+both indexes remained and an authenticated bookmark search returned all
+11 documents. The cause of the second truncation was not established.

@@ -3,8 +3,8 @@
 Portainer Stack **62** `watchtower` on endpoint 2. It is the only automated
 image updater on `l3b`; nothing else pulls or replaces images on a schedule.
 
-Current state (3 November 2026): **running**, `nickfedor/watchtower:latest`
-(Watchtower 1.23.2), container `watchtower`, `restart: always`, healthy.
+Current state (7 December 2026): **running**, `nickfedor/watchtower:latest`
+(Watchtower 1.24.3), container `watchtower`, `restart: always`.
 
 The `containrrr/watchtower` image is retired upstream; `nickfedor/watchtower`
 is the maintained replacement and is the image pinned in the stack.
@@ -80,6 +80,14 @@ sudo docker run --rm --network l3b \
 `--monitor-only` reports images with a newer digest and never replaces a
 container. On 3 November 2026 it reported `searxng` as the only outdated image,
 which also proves label filtering is off.
+
+On 7 December 2026, Watchtower's Docker-socket bind mount still pointed at
+the old socket inode after Docker restarted at 11:45 IST. The host socket
+answered `/_ping` but the socket in Watchtower did not. Restarting only the
+existing Watchtower container remounted the current socket; the mounted
+socket then answered `/_ping` and the next scheduled run was 04:00 IST.
+The private desktop image's separate registry-auth pull warning remains;
+the desktop container was running and was not changed.
 
 ## Behaviour and limits
 
