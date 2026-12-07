@@ -9,9 +9,10 @@ wire protocol, and architecture are maintained in the
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
 | [Production](https://radio.l3b.cc.cd/) | `6f8c550` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
-| [Dev](https://dev.l3b.cc.cd/) | `6f8c550` | Native `radio.service`; state at `/data/apps/radio` |
+| [Dev](https://dev.l3b.cc.cd/) | `9e9d1d8` | Native `radio.service`; state at `/data/apps/radio` |
 
-The binaries were compared byte-for-byte after the production promotion.
+The production `6f8c550` binary was compared byte-for-byte with its dev artifact
+at promotion.
 Both use the same Jellyfin library, but keep separate station clocks,
 databases, sessions, and runtime configuration. Public listeners receive a
 guest session; admin APIs still require an authenticated admin.
@@ -78,6 +79,10 @@ then recheck the environment before deploying.
   autoplay client fetched no AAC fragments before the tap.
 - Physical iPhone PWA launch, Safari/Android playback, Firefox playback,
   and Wi-Fi-to-cellular handoffs are not covered by those Chromium checks.
+- Dev build `9e9d1d8` pushes listener-count changes immediately over SSE.
+  A passive Chromium tab reflected AAC and MP3 play/pause within 10 ms of the
+  server acknowledgement in the local probe. Two tabs sharing a session
+  counted once; an AAC disconnect without a stop report cleared in 8.8 seconds.
 
 For crossfade diagnostics, the dev log reports `playout crossfade committed`.
 After changing the helper, verify the two-codec fixture and both live
