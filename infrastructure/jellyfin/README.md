@@ -458,6 +458,17 @@ has not appeared in Jellyfin remains pending in the journal. The private
 ambiguous releases out of the approval file; the existing custom cover is
 the fallback.
 
+On a large description batch, Jellyfin may take several seconds to refresh
+each album. If a run is interrupted, pass the same approval file again.
+Verified entries are checked without rewriting their NFOs, and pending
+entries resume from the journal.
+
+The first production batch on 7 December 2026 verified 98 official cover
+replacements through this command, in addition to the three initial pilot
+covers. A separate run verified 98 catalog-backed descriptions in both
+`album.nfo` and Jellyfin. The batch resumed after a timeout using the same
+approval file. All 884 tracks and 646 album Primary images remained indexed.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
