@@ -19,3 +19,16 @@ Verified on 2026-12-07: public and internal DNS return their intended
 addresses; an external HTTPS request loaded the Radio page; a new guest
 retrieved the HLS playlist and an AAC segment. A guest admin request returned
 403, and the Caddy audit still denied the private development hosts.
+
+## Streaming update
+
+On 2026-12-07 at 12:46 IST, `radio.service` was restarted with Radio
+revision `f39f9f0`. The running executable matched the tested binary and
+the public health, readiness, UI and manifest checks passed. Two AAC clients
+and one MP3 client played together for 20 seconds in Chromium without
+reconnecting, buffering or hitting a media HTTP error. This check did not
+cover a track handoff, physical Safari or Android.
+
+HLS gives playlists, segments and optional waveform requests independent
+budgets on each authenticated lease. The player honors `Retry-After`
+on playback negotiation and reuses valid leases on retry.
