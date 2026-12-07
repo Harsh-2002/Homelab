@@ -1,5 +1,44 @@
 # Radio
 
+## Production
+
+[radio.l3b.cc.cd](https://radio.l3b.cc.cd/) is the public, invite-free station.
+Caddy sends that exact hostname to `radio:8080` on `l3b`; Radio publishes no
+host port. The Cloudflare DNS-only `A` record uses the public WAN address; the
+internal AdGuard wildcard still resolves the hostname to the LAN address.
+
+- Portainer stack `radio`, ID `184`, runs the [checked-in Compose definition](compose.yaml).
+  Radio release `cc23bdf` (includes the footer credit). The pinned image is
+  `registry.l3b.cc.cd/radio@sha256:6d4e781fc46a0173a1b22ea05ee8aa448f29dfec2109b3712d0b7f2282928b5e`.
+  Initial release `0f668ec` is retained in the registry for rollback.
+- The shell-less Distroless image runs as UID 65532 with a read-only root
+  filesystem. The only writable application mount is
+  `/data/apps/radio-production/data`. The separate Jellyfin key file
+  `/data/apps/radio-production/jellyfin.key` is mounted read-only.
+- This is a fresh station database, separate from the native dev instance.
+  Both use the same Jellyfin library; production does not run the optional
+  FFmpeg crossfade helper.
+- Portainer stores `RADIO_IMAGE`, `RADIO_JELLYFIN_USER_ID`, and the exact Caddy
+  bridge IP as `RADIO_TRUSTED_PROXY`. Caddy replaces the forwarded client
+  address so Radio can enforce per-network guest/action quotas. After a Caddy
+  recreation, check its bridge IP and update the stack setting if it changed.
+
+For updates, build from the tested Radio commit, push to the private registry,
+pull the immutable digest onto the Docker host, and redeploy the same Portainer
+stack with the new `RADIO_IMAGE`. Check `/readyz` and real playback through
+Caddy. Roll back by redeploying the previous image digest if compatible with
+the current database. Preserve the data directory during an image rollback.
+If Portainer cannot talk to Docker after a daemon restart, compare the host
+socket inode with the socket mounted in Portainer; restart just Portainer if
+the mount is stale, then recheck the environment before redeploying.
+
+Verified 2026-12-07: LAN and public HTTPS readiness, real library playback over
+AAC and MP3 in three staggered Chromium sessions for 25 seconds, no AAC
+segments before a forced tap, and no midstream buffering, seek, speed change,
+or end events during observation. Physical Safari and Android were not tested.
+
+## Native dev station
+
 The owner approved public listening at [dev.l3b.cc.cd](https://dev.l3b.cc.cd)
 on 2026-12-07. New listeners automatically receive a guest session. Radio's
 admin API still requires an admin session.
@@ -49,3 +88,28 @@ automatic seeks or rate changes. The default frontend build omits Radio's
 console diagnostics. In a live Chromium check, three staggered clients
 played continuously for 25 seconds, including a forced tap-to-play client
 with 220 ms simulated media-request delay. That client requested no AAC
+segments before the tap. Physical iPhone Safari and Android were not tested.
+
+## Crossfade
+
+The public dev station enables the shared AAC/MP3 crossfade through
+`/etc/systemd/system/radio.service.d/20-crossfade.conf`. The helper and its
+libraries are installed together under `/usr/local/lib/radio-codec/`, owned by
+root. The `source-image` file records the Jellyfin image digest the runtime
+was copied from. Radio runs the local helper; it neither mounts the Docker
+socket nor starts a codec container per request.
+
+Both transports overlap only the last and first ~0.84 seconds, and use a
+normal transition when the mix cannot be prepared or committed on time.
+Radio retains the final AAC frames even with crossfade disabled.
+
+After updating the helper, run the two-codec fixture with
+`RADIO_TEST_FFMPEG=/usr/local/lib/radio-codec/ffmpeg go test ./internal/audio -run TestFFmpegCrossfade`
+from Radio's `backend/` directory. Check the live station's readiness and
+both transports after restart. The `playout crossfade committed` journal
+message confirms that Radio applied a prepared mix. To turn mixing off,
+remove only the crossfade drop-in, reload systemd, and restart `radio.service`.
+
+Verified on 2026-12-07: the codec fixture decoded the overlap in both formats,
+the service logged a committed live mix, and Chromium played across that
+boundary over AAC and a single continuous MP3 connection.

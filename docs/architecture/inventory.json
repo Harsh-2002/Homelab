@@ -211,7 +211,8 @@
       {
         "id": "radio",
         "label": "Radio",
-        "state": "native systemd service; public HTTPS guest listening through Caddy; admin session required for admin API; internal Jellyfin audio upstream",
+        "stack": "radio",
+        "state": "production Distroless container; public HTTPS at radio.l3b.cc.cd via Caddy; internal Jellyfin upstream; separate native dev station",
         "evidence": "infrastructure/radio/README.md"
       },
       {
@@ -226,7 +227,7 @@
       "clients": "host, Docker embedded DNS and generated WireGuard profiles use internal AdGuard only",
       "hostResolverManagement": "native systemd-networkd owns only physical eno1 static IP/gateway/DNS; systemd-resolved generates uplink resolver file with stub/fallback disabled; ifupdown/resolvconf removed, no Netplan",
       "upstream": "AdGuard to Unbound recursive DNSSEC; no public fallback",
-      "exposure": "private by default; exact owner-approved public application routes; Radio on the dev hostname supports guests",
+      "exposure": "private by default; exact owner-approved public routes include production Radio and its separate dev station",
       "cloudflare": "no public wildcard DNS; exact DNS-only records direct public origins to WAN and private origins to their internal addresses",
       "publicDnsEvidence": "infrastructure/l3b/PUBLIC-DNS-VERIFICATION-2026-11-02.json",
       "ownerStep": "re-import updated MacBook/iPhone vault Documents; existing imported tunnels cannot be changed remotely",

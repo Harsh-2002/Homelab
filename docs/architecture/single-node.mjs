@@ -72,9 +72,11 @@ function layout(inv, addresses = {}) {
   add(1,'flow-browser',80,620,'Browser',['Existing service subdomains']);
   add(1,'flow-caddy',650,620,'Caddy',['Source denial before auth/proxy','Public DNS: exact names, no wildcard','DNS-01 TLS; no HTTP listener']);
   if (inv.services?.some(service => service.id === 'radio')) {
-    add(0,'radio',1390,1490,'Radio / native host',['Public guest listening via Caddy']);
-    edge(0,'l3b','radio');
-    add(1,'flow-radio',1220,440,'Radio / public stream',['Guest listening; native service']);
+    add(0,'radio',945,160,'Radio / Portainer stack',['Shell-less container; no host port','Public HTTPS via Caddy']);
+    edge(0,'docker','radio');
+    add(0,'radio-dev',1390,1490,'Radio dev / native host',['Separate public dev station']);
+    edge(0,'l3b','radio-dev');
+    add(1,'flow-radio',1220,440,'Radio / production',['radio.l3b.cc.cd; guest listening','Non-root on Docker bridge']);
     add(1,'flow-jellyfin-audio',1790,440,'Jellyfin audio',['Internal upstream for Radio']);
     edge(1,'flow-caddy','flow-radio');
     edge(1,'flow-radio','flow-jellyfin-audio');

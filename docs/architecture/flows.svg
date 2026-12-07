@@ -65,8 +65,9 @@
 <text x="664" y="722" font-size="16" fill="#18252c">DNS-01 TLS; no HTTP listener</text>
 </g>
 <g data-node="true"><rect x="1220" y="440" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="1234" y="467" font-size="19" fill="#18252c">Radio / public stream</text>
-<text x="1234" y="492" font-size="16" fill="#18252c">Guest listening; native service</text>
+<text x="1234" y="467" font-size="19" fill="#18252c">Radio / production</text>
+<text x="1234" y="492" font-size="16" fill="#18252c">radio.l3b.cc.cd; guest listening</text>
+<text x="1234" y="517" font-size="16" fill="#18252c">Non-root on Docker bridge</text>
 </g>
 <g data-node="true"><rect x="1790" y="440" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="467" font-size="19" fill="#18252c">Jellyfin audio</text>
