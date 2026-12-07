@@ -44,14 +44,15 @@ Approved JSON shape::
 
 ``candidates`` is the interoperable cover schema; an optional
 ``image_sha256`` pins the reviewed image. ``corrections`` is optional and
-separately journaled. Track paths support title, album, and artist corrections:
-Jellyfin and the file's source tags must both still carry the explicit
-``expected`` value. Album-folder paths with ``field: description`` write a
-durable ``album.nfo`` ``<review>`` (Jellyfin reads plot/review/biography into
-Overview), preserve unrelated NFO nodes, back up any existing NFO, and require
-Jellyfin's Overview to read back the normalized plain text. Description
-``expected`` may be empty; other album fields and release IDs are review-only
-holds.
+separately journaled. Track paths support title, album, artist, track, and disc
+corrections: Jellyfin and the file's source tags must both still carry the
+explicit ``expected`` value. Track/disc ``expected`` may be empty, a positive
+number, or ``n/total``; ``value`` is a bounded positive integer. An existing
+``n/total`` total is preserved. Album-folder paths with ``field: description``
+write a durable ``album.nfo`` ``<review>`` (Jellyfin reads
+plot/review/biography into Overview), preserve unrelated NFO nodes, back up any
+existing NFO, and require Jellyfin's Overview to read back the normalized plain
+text. Other album fields and release IDs are review-only holds.
 """
 
 import argparse
@@ -85,7 +86,10 @@ from music_jellyfin import local_jellyfin
 LIBRARY_CONTAINER = "/media/music"
 AUDIO_SUFFIXES = {".opus", ".ogg", ".m4a", ".flac", ".wav", ".mp3", ".aac", ".wma"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".tbn"}
-FIELDS = {"title", "album", "artist"}
+FIELDS = {"title", "album", "artist", "track", "disc"}
+POSITION_FIELDS = {"track", "disc"}
+POSITION_LIMITS = {"track": 999, "disc": 99}
+POSITION_JELLYFIN_KEYS = {"track": "IndexNumber", "disc": "ParentIndexNumber"}
 ALBUM_DESCRIPTION_FIELDS = {"description", "overview"}
 # Jellyfin official docs: /docs/general/server/metadata/nfo supports
 # album.nfo for Music Album and plot/review/biography as Overview. Source:
@@ -425,7 +429,84 @@ def track_value(row, field):
     if field == "artist":
         value = names(row.get("Artists"))
         return "; ".join(value) if value else None
+    if field in POSITION_FIELDS:
+        key = POSITION_JELLYFIN_KEYS[field]
+        return row.get(key) if key in row else row.get(field)
     raise CatalogError(f"Unsupported field: {field}")
+
+
+def position_parts(value, label, maximum=None):
+    """Parse a positive number or n/total for track/disc metadata."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise CatalogError(f"{label} must be a positive integer")
+    if isinstance(value, int):
+        text = str(value)
+    elif isinstance(value, str):
+        text = value.strip()
+    else:
+        raise CatalogError(f"{label} must be a positive integer")
+    if not text:
+        return None
+    match = re.fullmatch(r"(\d+)\s*(?:/\s*(\d+))?", text)
+    if not match:
+        raise CatalogError(f"{label} must be a positive integer or n/total")
+    number = int(match.group(1))
+    total = int(match.group(2)) if match.group(2) else None
+    if number == 0 and total is None:
+        return None
+    if number < 1 or (maximum is not None and number > maximum):
+        raise CatalogError(f"{label} is outside the allowed range")
+    if total is not None and not 1 <= total <= 999:
+        raise CatalogError(f"{label} has an invalid total")
+    if total is not None and number > total:
+        raise CatalogError(f"{label} exceeds its total")
+    return number, total
+
+
+def position_text(parts):
+    if parts is None:
+        return ""
+    return str(parts[0]) if parts[1] is None else f"{parts[0]}/{parts[1]}"
+
+
+def position_expected(value, label):
+    parts = position_parts(value, label)
+    return parts, position_text(parts)
+
+
+def position_target(value, field, label):
+    if isinstance(value, bool):
+        raise CatalogError(f"{label} must be a positive integer")
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, str) and re.fullmatch(r"\d+", value.strip()):
+        number = int(value.strip())
+    else:
+        raise CatalogError(f"{label} must be a positive integer")
+    if not 1 <= number <= POSITION_LIMITS[field]:
+        raise CatalogError(f"{label} must be between 1 and {POSITION_LIMITS[field]}")
+    return number, str(number)
+
+
+def position_tag_matches(expected, current):
+    if expected is None:
+        return current is None
+    if current is None or current[0] != expected[0]:
+        return False
+    return expected[1] is None or current[1] == expected[1]
+
+
+def position_jellyfin_matches(expected, current):
+    if expected is None:
+        return current is None
+    return current is not None and current[0] == expected[0]
+
+
+def position_target_tag(current, target):
+    total = current[1] if current else None
+    return f"{target}/{total}" if total is not None else str(target)
 
 
 def metadata_issue(row):
@@ -912,7 +993,13 @@ def load_approved(path):
         if not re.fullmatch(r"[a-z0-9_]+", field):
             raise CatalogError(f"{label}.field must be a lowercase field name")
         field = "description" if field in ALBUM_DESCRIPTION_FIELDS else field
-        if scope == "album" and field == "description":
+        if scope == "track" and field in POSITION_FIELDS:
+            expected_parts, expected = position_expected(
+                correction.get("expected"), f"{label}.expected")
+            target, value = position_target(correction.get("value"), field, f"{label}.value")
+            if expected_parts is not None and expected_parts[0] == target:
+                raise CatalogError(f"{label} is a no-op correction")
+        elif scope == "album" and field == "description":
             expected = _description_expected(correction.get("expected"), f"{label}.expected")
             value = plain_description(correction.get("value"), f"{label}.value")
         else:
@@ -992,7 +1079,7 @@ def cover_key(candidate):
 
 
 def correction_key(correction):
-    value = "\0".join((correction["path"], correction["field"], correction["expected"], correction["value"]))
+    value = "\0".join(str(correction[key]) for key in ("path", "field", "expected", "value"))
     return "correction:" + digest_bytes(value.encode())[:20]
 
 
@@ -1511,17 +1598,284 @@ def _correction_result(correction, status, reason=None, **extra):
     return value
 
 
+def _artist_names(value):
+    return [part.strip() for part in value.split("\x1f") if part.strip()]
+
+
+def _artist_matches(observed, desired):
+    observed_text = "; ".join(observed).replace("\x1f", "; ")
+    desired_text = "; ".join(desired).replace("\x1f", "; ")
+    return observed == desired or observed_text == desired_text
+
+
+def _sync_audio_item(api, track_id, field, value):
+    """Apply only a field Jellyfin's non-replacing audio refresh cannot update.
+
+    Jellyfin 12.4 keeps non-empty Audio.Artists and non-null
+    IndexNumber/ParentIndexNumber when ReplaceAllMetadata is false. This sends
+    the full fetched DTO back through the supported item-update endpoint so
+    unrelated metadata, identity, NFOs and images remain untouched.
+    """
+    body = api.get(f"/Items/{track_id}")
+    if not isinstance(body, dict) or body.get("Id") != track_id:
+        raise CatalogError("jellyfin_item_unavailable")
+    if body.get("LockData") or body.get("IsLocked"):
+        raise CatalogError("jellyfin_item_locked")
+    locked = {str(value).casefold() for value in (body.get("LockedFields") or [])}
+    if field == "artist" and {"artists", "cast"} & locked:
+        raise CatalogError("jellyfin_artists_locked")
+    if field in POSITION_FIELDS and (
+            {"indexnumber", "tracknumber", "parentindexnumber"} & locked):
+        raise CatalogError("jellyfin_position_locked")
+    if field == "artist":
+        desired = _artist_names(value)
+        if not desired:
+            raise CatalogError("jellyfin_artist_empty")
+        body["Artists"] = desired
+        body["ArtistItems"] = [{"Name": name} for name in desired]
+        people = [person for person in (body.get("People") or [])
+                  if not (isinstance(person, dict) and person.get("Type") == "Artist")]
+        people.extend({"Name": name, "Type": "Artist"} for name in desired)
+        body["People"] = people
+    elif field in POSITION_FIELDS:
+        body[POSITION_JELLYFIN_KEYS[field]] = int(value)
+    else:
+        raise CatalogError(f"jellyfin_item_field_unsupported:{field}")
+    api.request(f"/Items/{track_id}", "POST", body=body)
+    row = api.get(f"/Items/{track_id}")
+    if field == "artist":
+        observed = names(row.get("Artists"))
+        items = names(row.get("ArtistItems"))
+        people = names([person for person in (row.get("People") or [])
+                        if isinstance(person, dict) and person.get("Type") == "Artist"])
+        if (not _artist_matches(observed, desired)
+                or (items and not _artist_matches(items, desired))
+                or (people and not _artist_matches(people, desired))):
+            raise CatalogError("jellyfin_artist_readback_failed")
+    else:
+        observed = position_parts(
+            row.get(POSITION_JELLYFIN_KEYS[field]) if POSITION_JELLYFIN_KEYS[field] in row
+            else row.get(field), f"Jellyfin {field}")
+        expected = position_parts(value, f"expected {field}")
+        if expected is None or observed is None or observed[0] != expected[0]:
+            raise CatalogError("jellyfin_position_readback_failed")
+    return True
+
+
 def refresh_track(api, track_id, field, value, *, sleep=time.sleep, timeout=60, interval=5):
+    # Jellyfin 12.4's non-replacing audio refresh keeps a non-empty Artists and
+    # a non-null IndexNumber/ParentIndexNumber. Use the supported item update
+    # endpoint for those fields instead of ReplaceAllMetadata.
+    if field == "artist" or field in POSITION_FIELDS:
+        return _sync_audio_item(api, track_id, field, value)
     api.request(f"/Items/{track_id}/Refresh", "POST",
                 metadataRefreshMode="FullRefresh", imageRefreshMode="None")
     deadline = time.monotonic() + max(0, timeout)
     while True:
-        row = api.get(f"/Items/{track_id}")
-        if track_value(row, field) == value:
+        if track_value(api.get(f"/Items/{track_id}"), field) == value:
             return True
         if time.monotonic() >= deadline:
             return False
         sleep(interval)
+
+
+def _finish_position(api, state, journal, key, entry, correction, track_id, target,
+                     backup, after_hash, *, sleep=time.sleep, timeout=60, interval=5):
+    field = correction["field"]
+    try:
+        current = position_parts(track_value(api.get(f"/Items/{track_id}"), field),
+                                 f"Jellyfin {field}")
+        if current is not None and current[0] == target:
+            journal_update(state, journal, key, entry, "verified",
+                           "Jellyfin position already current", jellyfin_position=position_text(current))
+            return _correction_result(correction, "verified", backup=backup,
+                                      after_sha256=after_hash,
+                                      jellyfin_position=position_text(current))
+        verified = refresh_track(api, track_id, field, str(target),
+                                 sleep=sleep, timeout=timeout, interval=interval)
+    except (HTTPError, OSError, URLError, CatalogError) as error:
+        journal_update(state, journal, key, entry, "refresh_pending",
+                       f"{type(error).__name__}: {error}")
+        return _correction_result(correction, "refresh_pending", f"{type(error).__name__}",
+                                  backup=backup, after_sha256=after_hash)
+    status = "verified" if verified else "refresh_pending"
+    journal_update(state, journal, key, entry, status,
+                   "Jellyfin position verified" if verified else "Jellyfin position not updated yet")
+    return _correction_result(correction, status, None if verified else "jellyfin_position_not_refreshed",
+                              backup=backup, after_sha256=after_hash)
+
+
+def apply_position_correction(api, state, media, correction, track_row, journal, *,
+                              tags=source_tags, hasher=audio_hash, rewriter=rewrite_tags,
+                              sleep=time.sleep, timeout=60, interval=5):
+    key = correction_key(correction)
+    entry = journal["operations"].get(key)
+    field = correction["field"]
+    relative, _ = library_parts(correction["path"])
+    path = host_path(media, relative)
+    library = (Path(media) / "music").resolve(strict=True)
+    if path.is_symlink() or not path.is_file():
+        return _correction_result(correction, "hold", "audio_file_missing_or_symlink")
+    try:
+        if path.resolve(strict=True) != path or library not in path.parents:
+            return _correction_result(correction, "hold", "audio_path_symlink_or_outside_library")
+    except OSError:
+        return _correction_result(correction, "hold", "audio_file_unreadable")
+    if not track_row or not track_row.get("id"):
+        return _correction_result(correction, "hold", "track_not_indexed")
+    container = container_path(media, path)
+    try:
+        current_tags = tags(container)
+    except (CatalogError, OSError, ValueError, subprocess.SubprocessError) as error:
+        return _correction_result(correction, "hold", f"source_tags_unreadable:{type(error).__name__}")
+    try:
+        tag_state = position_parts(current_tags.get(field), f"source {field}")
+    except CatalogError as error:
+        return _correction_result(correction, "hold", f"source_position_invalid:{error}")
+    if entry and "position_total" in entry and (
+            (tag_state[1] if tag_state else None) != entry["position_total"]):
+        return _correction_result(correction, "hold", "source_tag_total_changed",
+                                  source_tag=position_text(tag_state))
+    try:
+        expected_state = position_parts(correction["expected"], f"expected {field}")
+    except CatalogError as error:
+        return _correction_result(correction, "hold", f"expected_position_invalid:{error}")
+    try:
+        target = int(correction["value"])
+    except (TypeError, ValueError):
+        return _correction_result(correction, "hold", "target_position_invalid")
+    if not 1 <= target <= POSITION_LIMITS[field]:
+        return _correction_result(correction, "hold", "target_position_out_of_range")
+    try:
+        jellyfin_row = api.get(f"/Items/{track_row['id']}")
+        jelly_state = position_parts(track_value(jellyfin_row, field), f"Jellyfin {field}")
+    except (HTTPError, OSError, URLError, CatalogError) as error:
+        return _correction_result(correction, "hold", f"jellyfin_position_unreadable:{type(error).__name__}")
+
+    target_total = tag_state[1] if tag_state else (
+        expected_state[1] if expected_state else None)
+    target_tag = position_target_tag(tag_state, target) if tag_state else (
+        f"{target}/{target_total}" if target_total is not None else str(target))
+    target_state = (target, target_total)
+    tag_target = tag_state is not None and tag_state == target_state
+    tag_match = position_tag_matches(expected_state, tag_state)
+    jelly_target = jelly_state is not None and jelly_state[0] == target
+    jelly_match = position_jellyfin_matches(expected_state, jelly_state)
+    if expected_state is None:
+        expected_ok = tag_state is None and jelly_state is None
+    else:
+        # Either side may be empty for a backfill, but every present side must
+        # match; both sides empty cannot prove the requested current value.
+        expected_ok = ((tag_state is not None or jelly_state is not None)
+                       and (tag_state is None or tag_match)
+                       and (jelly_state is None or jelly_match))
+    jelly_ok = jelly_target or jelly_match or jelly_state is None
+
+    if entry and entry.get("status") == "verified":
+        if not entry.get("after_sha256") or digest_file(path) != entry["after_sha256"]:
+            return _correction_result(correction, "hold", "verified_audio_changed")
+        if not tag_target:
+            return _correction_result(correction, "hold", "verified_source_tag_changed")
+        if not jelly_ok:
+            return _correction_result(correction, "hold", "jellyfin_value_does_not_match_expected",
+                                      jellyfin_position=position_text(jelly_state))
+        return _finish_position(api, state, journal, key, entry, correction, track_row["id"],
+                                target, entry.get("backup"), entry["after_sha256"],
+                                sleep=sleep, timeout=timeout, interval=interval)
+
+    if tag_target:
+        if jelly_ok:
+            if not entry or not entry.get("before_sha256"):
+                return _correction_result(correction, "hold", "original_backup_missing")
+            if (not entry.get("backup") or not Path(entry["backup"]["path"]).exists()
+                    or digest_file(Path(entry["backup"]["path"])) != entry["before_sha256"]):
+                return _correction_result(correction, "hold", "original_backup_missing")
+            after_hash = entry.get("after_sha256") or digest_file(path)
+            journal_update(state, journal, key, entry, "rewritten",
+                           "Resumed existing position tag", after_sha256=after_hash)
+            return _finish_position(api, state, journal, key, entry, correction, track_row["id"],
+                                    target, entry.get("backup"), after_hash,
+                                    sleep=sleep, timeout=timeout, interval=interval)
+        return _correction_result(correction, "hold", "jellyfin_value_does_not_match_expected",
+                                  jellyfin_position=position_text(jelly_state))
+    if not expected_ok:
+        if tag_state is not None and not tag_match:
+            return _correction_result(correction, "hold", "source_tag_does_not_match_expected",
+                                      source_tag=position_text(tag_state))
+        if jelly_state is not None and not jelly_match:
+            return _correction_result(correction, "hold", "jellyfin_value_does_not_match_expected",
+                                      jellyfin_position=position_text(jelly_state))
+        return _correction_result(correction, "hold", "position_expected_not_present")
+    if target_total is not None and target > target_total:
+        return _correction_result(correction, "hold", "target_exceeds_source_total",
+                                  source_tag=position_text(tag_state))
+
+    if not entry:
+        entry = {
+            "kind": "correction", "path": correction["path"], "field": field,
+            "expected": correction["expected"], "value": correction["value"],
+            "position_total": target_total, "source_url": correction["source_url"],
+            "evidence": correction["evidence"], "created_at": now(), "attempts": 0,
+        }
+    entry["attempts"] = int(entry.get("attempts", 0)) + 1
+    before_hash = entry.get("before_sha256") or digest_file(path)
+    backup = entry.get("backup")
+    valid_backup = bool(backup and Path(backup["path"]).exists()
+                        and digest_file(Path(backup["path"])) == before_hash)
+    if not valid_backup:
+        try:
+            backup = backup_file(state, key, path)
+        except (CatalogError, OSError) as error:
+            return _correction_result(correction, "hold", f"backup_failed:{type(error).__name__}")
+        if backup["sha256"] != before_hash:
+            return _correction_result(correction, "hold", "backup_digest_mismatch")
+    journal_update(state, journal, key, entry, "prepared", "Audio backup verified",
+                   backup=backup, before_sha256=before_hash, position_total=target_total)
+
+    expected_tags = dict(current_tags)
+    expected_tags[field] = target_tag
+    excluded = {"encoder", "major_brand", "minor_version", "compatible_brands"}
+    options = [
+        argument for name, value in expected_tags.items()
+        if value is not None and name not in excluded
+        for argument in ("-metadata", f"{name}={value}")
+    ]
+    with tempfile.TemporaryDirectory(prefix=".catalog-review-", dir=media) as staging:
+        output = Path(staging) / ("track" + path.suffix)
+        output_container = container_path(media, output)
+        try:
+            rewriter(container, output_container, options)
+            updated = tags(output_container)
+            for name in ("title", "album", "artist"):
+                if expected_tags.get(name) and updated.get(name) != expected_tags[name]:
+                    raise CatalogError(f"source tag validation failed for {name}")
+            updated_tag = position_parts(updated.get(field), f"rewritten {field}")
+            if updated_tag != target_state:
+                total_key = "tracktotal" if field == "track" else "disctotal"
+                split_total = (updated.get(total_key) or "").strip()
+                if not (target_total is not None and updated_tag is not None
+                        and updated_tag[0] == target and updated_tag[1] is None
+                        and split_total == str(target_total)):
+                    raise CatalogError("source position validation failed")
+            if hasher(output_container) != hasher(container):
+                raise CatalogError("compressed audio hash changed during position correction")
+        except (CatalogError, OSError, ValueError, subprocess.SubprocessError) as error:
+            journal_update(state, journal, key, entry, "failed", f"{type(error).__name__}: {error}")
+            return _correction_result(correction, "failed", f"{type(error).__name__}: {error}",
+                                      backup=backup)
+        if digest_file(path) != before_hash:
+            journal_update(state, journal, key, entry, "failed", "Audio changed during correction")
+            return _correction_result(correction, "hold", "audio_changed_during_correction",
+                                      backup=backup)
+        output.chmod(stat.S_IMODE(path.stat().st_mode))
+        os.replace(output, path)
+        fsync_directory(path.parent)
+    after_hash = digest_file(path)
+    journal_update(state, journal, key, entry, "rewritten", "Source position corrected",
+                   after_sha256=after_hash, position_total=target_total)
+    return _finish_position(api, state, journal, key, entry, correction, track_row["id"],
+                            target, backup, after_hash, sleep=sleep, timeout=timeout,
+                            interval=interval)
 
 
 def apply_correction(api, state, media, correction, track_row, journal, *,
@@ -1533,6 +1887,10 @@ def apply_correction(api, state, media, correction, track_row, journal, *,
         return _correction_result(correction, "hold", "album_scope_requires_track_corrections")
     if correction["field"] not in FIELDS:
         return _correction_result(correction, "hold", "field_not_persistable")
+    if correction["field"] in POSITION_FIELDS:
+        return apply_position_correction(api, state, media, correction, track_row, journal,
+                                         tags=tags, hasher=hasher, rewriter=rewriter,
+                                         sleep=sleep, timeout=timeout, interval=interval)
     relative, _ = library_parts(correction["path"])
     path = host_path(media, relative)
     library = (Path(media) / "music").resolve(strict=True)
@@ -1650,7 +2008,7 @@ def apply_correction(api, state, media, correction, track_row, journal, *,
     try:
         verified = refresh_track(api, track_row["id"], correction["field"], correction["value"],
                                  sleep=sleep, timeout=timeout, interval=interval)
-    except (HTTPError, OSError, URLError) as error:
+    except (HTTPError, OSError, URLError, CatalogError) as error:
         journal_update(state, journal, key, entry, "refresh_pending", f"{type(error).__name__}: {error}")
         return _correction_result(correction, "refresh_pending", f"{type(error).__name__}",
                                   backup=backup, after_sha256=after_hash)
@@ -1744,6 +2102,22 @@ def review_approved(approved, report, journal=None):
             review["corrections"].append(_correction_result(correction, "hold", "field_not_persistable"))
         elif not track:
             review["corrections"].append(_correction_result(correction, "hold", "track_not_indexed"))
+        elif correction["field"] in POSITION_FIELDS:
+            try:
+                expected = position_parts(correction["expected"], f"expected {correction['field']}")
+                current = position_parts(track_value({
+                    "IndexNumber": track.get("track"), "ParentIndexNumber": track.get("disc"),
+                }, correction["field"]), f"Jellyfin {correction['field']}")
+            except CatalogError as error:
+                review["corrections"].append(_correction_result(
+                    correction, "hold", f"jellyfin_position_unreadable:{error}"))
+            else:
+                if not position_jellyfin_matches(expected, current):
+                    review["corrections"].append(_correction_result(
+                        correction, "hold", "jellyfin_value_does_not_match_expected",
+                        jellyfin_position=position_text(current)))
+                else:
+                    review["corrections"].append(_correction_result(correction, "ready"))
         elif track_value({"Name": track["title"], "Album": track["album"], "Artists": track["artists"]},
                          correction["field"]) != correction["expected"]:
             review["corrections"].append(_correction_result(correction, "hold", "jellyfin_value_does_not_match_expected"))

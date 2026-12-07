@@ -449,7 +449,11 @@ if no description exists. Record the edition and why it matches.
 Apply rechecks current tags and artwork, replaces only provenance-verified
 generated covers that are still the served Primary, and verifies each
 replacement through Jellyfin. Title, album and artist tag corrections
-preserve audio streams and are verified by hash. Verified, plain-text album
+and exact-release `track` or `disc` corrections preserve audio streams and
+are verified by hash. Jellyfin can retain old artist and numbering values
+on a normal metadata refresh. After checking the file tags, the repair
+updates those fields on the same track item and verifies the readback.
+Verified, plain-text album
 descriptions are saved to `album.nfo`, preserving unrelated NFO metadata, then
 re-read through Jellyfin after a targeted refresh. A description or cover that
 has not appeared in Jellyfin remains pending in the journal. The private

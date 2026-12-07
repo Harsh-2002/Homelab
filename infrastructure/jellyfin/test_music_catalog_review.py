@@ -51,7 +51,7 @@ class Api:
     def music(self, kind):
         return self.albums if kind == "MusicAlbum" else self.tracks
 
-    def request(self, path, method="GET", **query):
+    def request(self, path, method="GET", body=None, **query):
         self.requests.append((path, method, query))
         if path.endswith("/Images/Primary"):
             if self.primary is None:
@@ -59,6 +59,9 @@ class Api:
             return self.primary
         if path.endswith("/Refresh"):
             self.primary = JPEG
+            return b""
+        if method == "POST" and path.startswith("/Items/"):
+            self.items[path.rsplit("/", 1)[-1]] = body
             return b""
         raise AssertionError(path)
 
@@ -440,6 +443,274 @@ class CatalogReviewTests(unittest.TestCase):
         self.assertEqual(result["status"], "hold")
         self.assertEqual(result["reason"], "field_not_persistable")
         self.assertEqual(self.track.read_bytes(), b"audio fixture")
+
+    def position_correction(self, field="track", expected="3", value=4):
+        return {
+            "path": "/media/music/Release/Track.flac",
+            "field": field,
+            "expected": expected,
+            "value": value,
+            "source_url": "https://musicbrainz.org/release/example",
+            "evidence": {"release": "example"},
+        }
+
+    def test_artist_refresh_uses_narrow_full_item_update(self):
+        api = Api([self.album_row], [self.track_row])
+        api.items["track1"] = {
+            "Id": "track1", "Name": "Song", "Album": "Release",
+            "IndexNumber": 7, "ParentIndexNumber": 2,
+            "Artists": ["Old Artist"], "ArtistItems": [{"Name": "Old Artist"}],
+            "AlbumArtists": [{"Name": "Album Artist"}],
+            "People": [{"Name": "Old Artist", "Type": "Artist"},
+                       {"Name": "Composer", "Type": "Composer"}],
+            "ProviderIds": {"MusicBrainzTrackId": "track-id"},
+            "ImageTags": {"Primary": "cover-tag"}, "LockedFields": [],
+            "Path": "/media/music/Release/Track.flac",
+        }
+        source_tags = {"artist": "Old Artist", "title": "Song", "album": "Release"}
+        updated_tags = dict(source_tags, artist="New Artist")
+        nfo = self.album / "album.nfo"
+        nfo.write_bytes(b"<album><review>existing</review></album>")
+        (self.album / "cover.jpg").write_bytes(b"cover fixture")
+        posted = []
+
+        def tags(container):
+            path = self.media / Path(container).relative_to("/media")
+            return updated_tags if path.parent.name.startswith(".catalog-review-") else source_tags
+
+        def rewriter(source, output, options):
+            (self.media / Path(output).relative_to("/media")).write_bytes(b"artist audio")
+
+        def request(path, method="GET", body=None, **query):
+            api.requests.append((path, method, query))
+            if method == "POST" and path == "/Items/track1":
+                posted.append(body)
+                api.items["track1"] = body
+            return b""
+
+        api.request = request
+        correction = {
+            "path": "/media/music/Release/Track.flac", "field": "artist",
+            "expected": "Old Artist", "value": "New Artist",
+            "source_url": "https://musicbrainz.org/release/example",
+            "evidence": {"release": "example"},
+        }
+        result = catalog.apply_correction(
+            api, self.state, self.media, correction, {"id": "track1"},
+            catalog.load_journal(self.state), tags=tags,
+            hasher=lambda container: b"same", rewriter=rewriter,
+            sleep=lambda seconds: None, timeout=0, interval=0,
+        )
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(len(posted), 1)
+        body = posted[0]
+        self.assertEqual(body["Artists"], ["New Artist"])
+        self.assertEqual(body["ArtistItems"], [{"Name": "New Artist"}])
+        self.assertEqual(body["Name"], "Song")
+        self.assertEqual(body["Album"], "Release")
+        self.assertEqual(body["IndexNumber"], 7)
+        self.assertEqual(body["ParentIndexNumber"], 2)
+        self.assertEqual(body["AlbumArtists"], [{"Name": "Album Artist"}])
+        self.assertEqual(body["ProviderIds"], {"MusicBrainzTrackId": "track-id"})
+        self.assertEqual(body["ImageTags"], {"Primary": "cover-tag"})
+        self.assertIn({"Name": "Composer", "Type": "Composer"}, body["People"])
+        self.assertNotIn({"Name": "Old Artist", "Type": "Artist"}, body["People"])
+        self.assertEqual(body["Id"], "track1")
+        self.assertEqual(body["Path"], "/media/music/Release/Track.flac")
+        self.assertEqual(nfo.read_bytes(), b"<album><review>existing</review></album>")
+        self.assertEqual((self.album / "cover.jpg").read_bytes(), b"cover fixture")
+        self.assertFalse(any(item[0].endswith("/Images/Primary") for item in api.requests))
+        self.assertFalse(any(item[0].endswith("/Refresh") for item in api.requests))
+
+    def test_position_correction_preserves_total_and_verifies(self):
+        self.track_row["IndexNumber"] = 3
+        api = Api([self.album_row], [self.track_row])
+        source_tags = {"track": "3/12", "title": "Song", "album": "Release", "artist": "Artist"}
+        updated_tags = dict(source_tags, track="4/12")
+        captured = []
+
+        def tags(container):
+            path = self.media / Path(container).relative_to("/media")
+            return updated_tags if path.parent.name.startswith(".catalog-review-") else source_tags
+
+        def rewriter(source, output, options):
+            captured.append(options)
+            (self.media / Path(output).relative_to("/media")).write_bytes(b"rewritten audio")
+
+        original_request = api.request
+
+        def request(path, method="GET", **query):
+            if path == "/Items/track1/Refresh":
+                api.requests.append((path, method, query))
+                api.items["track1"]["IndexNumber"] = 4
+                return b""
+            return original_request(path, method, **query)
+
+        api.request = request
+        correction = self.position_correction()
+        result = catalog.apply_correction(
+            api, self.state, self.media, correction, {"id": "track1"},
+            catalog.load_journal(self.state), tags=tags,
+            hasher=lambda container: b"same audio", rewriter=rewriter,
+            sleep=lambda seconds: None, timeout=0, interval=0,
+        )
+        self.assertEqual(result["status"], "verified")
+        self.assertIn("track=4/12", captured[0])
+        self.assertEqual(self.track.read_bytes(), b"rewritten audio")
+        entry = catalog.load_journal(self.state)["operations"][catalog.correction_key(correction)]
+        self.assertEqual(entry["status"], "verified")
+        self.assertEqual(entry["position_total"], 12)
+        self.assertEqual(Path(entry["backup"]["path"]).read_bytes(), b"audio fixture")
+
+    def test_disc_backfill_accepts_empty_expected_and_keeps_audio(self):
+        self.track_row["ParentIndexNumber"] = None
+        api = Api([self.album_row], [self.track_row])
+        source_tags = {"disc": "", "title": "Song", "album": "Release", "artist": "Artist"}
+        updated_tags = dict(source_tags, disc="2")
+
+        def tags(container):
+            path = self.media / Path(container).relative_to("/media")
+            return updated_tags if path.parent.name.startswith(".catalog-review-") else source_tags
+
+        def request(path, method="GET", body=None, **query):
+            api.requests.append((path, method, query))
+            if method == "POST" and path == "/Items/track1":
+                api.items["track1"] = body
+            return b""
+
+        api.request = request
+        correction = self.position_correction(field="disc", expected="", value=2)
+        result = catalog.apply_correction(
+            api, self.state, self.media, correction, {"id": "track1"},
+            catalog.load_journal(self.state), tags=tags,
+            hasher=lambda container: b"same", rewriter=lambda source, output, options: (
+                self.media / Path(output).relative_to("/media")).write_bytes(b"disc audio"),
+            sleep=lambda seconds: None, timeout=0, interval=0,
+        )
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(self.track.read_bytes(), b"disc audio")
+        entry = catalog.load_journal(self.state)["operations"][catalog.correction_key(correction)]
+        self.assertEqual(entry["position_total"], None)
+        self.assertEqual(api.items["track1"]["ParentIndexNumber"], 2)
+
+    def test_position_jellyfin_mismatch_holds_and_verified_resume_skips_rewrite(self):
+        self.track_row["IndexNumber"] = 3
+        api = Api([self.album_row], [self.track_row])
+        source_tags = {"track": "3/12", "title": "Song", "album": "Release", "artist": "Artist"}
+
+        def tags(container):
+            path = self.media / Path(container).relative_to("/media")
+            if path == self.track:
+                return source_tags
+            return dict(source_tags, track="4/12")
+
+        def mismatch_request(path, method="GET", **query):
+            api.requests.append((path, method, query))
+            return b""
+
+        api.request = mismatch_request
+        correction = self.position_correction(expected="3", value=4)
+        self.track_row["IndexNumber"] = 5
+        api.items["track1"]["IndexNumber"] = 5
+        result = catalog.apply_correction(
+            api, self.state, self.media, correction, {"id": "track1"},
+            catalog.load_journal(self.state), tags=tags,
+            hasher=lambda container: b"same", rewriter=lambda *args: self.fail("must not rewrite"),
+            sleep=lambda seconds: None, timeout=0, interval=0,
+        )
+        self.assertEqual(result["reason"], "jellyfin_value_does_not_match_expected")
+        self.assertEqual(self.track.read_bytes(), b"audio fixture")
+
+        self.track_row["IndexNumber"] = 3
+        api.items["track1"]["IndexNumber"] = 3
+        writes = []
+
+        def rewriter(source, output, options):
+            writes.append(options)
+            (self.media / Path(output).relative_to("/media")).write_bytes(b"rewritten audio")
+
+        def request(path, method="GET", body=None, **query):
+            api.requests.append((path, method, query))
+            if method == "POST" and path == "/Items/track1":
+                api.items["track1"] = body
+            return b""
+
+        api.request = request
+        first = catalog.apply_correction(
+            api, self.state, self.media, correction, {"id": "track1"},
+            catalog.load_journal(self.state), tags=tags,
+            hasher=lambda container: b"same", rewriter=rewriter,
+            sleep=lambda seconds: None, timeout=0, interval=0,
+        )
+        self.assertEqual(first["status"], "verified")
+        source_tags["track"] = "4/12"
+        second = catalog.apply_correction(
+            api, self.state, self.media, correction, {"id": "track1"},
+            catalog.load_journal(self.state), tags=tags,
+            hasher=lambda container: b"same", rewriter=rewriter,
+            sleep=lambda seconds: None, timeout=0, interval=0,
+        )
+        self.assertEqual(second["status"], "verified")
+        self.assertEqual(len(writes), 1)
+
+    def test_position_mismatches_and_bounds_hold_before_rewrite(self):
+        self.track_row["IndexNumber"] = 3
+        api = Api([self.album_row], [self.track_row])
+        source_tags = {"track": "3/12", "title": "Song", "album": "Release", "artist": "Artist"}
+        calls = []
+
+        def rewriter(*args):
+            calls.append(args)
+
+        for expected, value, reason in (
+            ("3/13", 4, "source_tag_does_not_match_expected"),
+            ("3", 13, "target_exceeds_source_total"),
+        ):
+            result = catalog.apply_correction(
+                api, self.state, self.media,
+                self.position_correction(expected=expected, value=value),
+                {"id": "track1"}, catalog.load_journal(self.state),
+                tags=lambda container: source_tags,
+                hasher=lambda container: b"same", rewriter=rewriter,
+                sleep=lambda seconds: None, timeout=0, interval=0,
+            )
+            self.assertEqual(result["reason"], reason)
+            self.assertEqual(self.track.read_bytes(), b"audio fixture")
+            self.assertEqual(api.requests, [])
+        self.assertEqual(calls, [])
+
+    def test_position_schema_validation_and_review(self):
+        corrections = [
+            self.position_correction(expected="", value="4"),
+            self.position_correction(field="disc", expected="2/3", value=3),
+        ]
+        path = self.work / "approved.json"
+        path.write_text(json.dumps({"corrections": corrections}))
+        loaded = catalog.load_approved(path)["corrections"]
+        self.assertEqual(loaded[0]["expected"], "")
+        self.assertEqual(loaded[0]["value"], "4")
+        self.assertEqual(loaded[1]["expected"], "2/3")
+        for bad in (
+            self.position_correction(expected="3", value=3),
+            self.position_correction(expected="3", value=0),
+            self.position_correction(expected="3", value=1000),
+            self.position_correction(field="disc", expected="", value=100),
+            self.position_correction(expected="3/x", value=4),
+        ):
+            path.write_text(json.dumps({"corrections": [bad]}))
+            with self.assertRaises(catalog.CatalogError):
+                catalog.load_approved(path)
+
+        self.track_row["IndexNumber"] = 3
+        _, report, _ = self.audit()
+        path.write_text(json.dumps({"corrections": [self.position_correction()]}))
+        correction = catalog.load_approved(path)["corrections"][0]
+        review = catalog.review_approved({"candidates": [], "corrections": [correction]}, report)
+        self.assertEqual(review["corrections"][0]["status"], "ready")
+        self.track_row["IndexNumber"] = 4
+        _, report, _ = self.audit()
+        review = catalog.review_approved({"candidates": [], "corrections": [correction]}, report)
+        self.assertEqual(review["corrections"][0]["status"], "hold")
 
     def test_album_description_normalizes_and_creates_verified_album_nfo(self):
         self.album_row["Overview"] = ""
