@@ -268,6 +268,15 @@ def collect_spotify_candidates(args, decisions, tunnel):
         time.sleep(2)
 
 
+def merge_review_report(target, source):
+    for video in source["applied"]:
+        if video not in target["applied"]:
+            target["applied"].append(video)
+        target["skipped"].pop(video, None)
+    target["skipped"].update(source["skipped"])
+    target["sources"].update(source["sources"])
+
+
 def run(args, api):
     songs, playlists, spotify, videos, unclassified, invalid = read_exports(args)
     approved = json.loads(args.matches.read_text()) if args.matches else {}
@@ -275,6 +284,13 @@ def run(args, api):
     manifest = json.loads(manifest_file.read_text()) if manifest_file.exists() else {}
     audio = args.state / "audio"
     staged = {file.stem for file in audio.glob("*") if file.is_file() and file.suffix in {".webm", ".m4a"}}
+    reviewed_file = getattr(args, "reviewed_metadata", None)
+    reviewed = publisher.load_reviewed_metadata(reviewed_file) if reviewed_file else {}
+    reviewed_report = {"file": str(reviewed_file) if reviewed_file else None,
+                       "entries": len(reviewed), "applied": [], "skipped": {}, "sources": {}}
+    if reviewed:
+        merge_review_report(reviewed_report, publisher.apply_reviewed_metadata(
+            songs, reviewed, staged, set(manifest), known=videos | set(songs)))
     tracks = api.music("Audio")
     unavailable = set() if args.retry_unavailable else youtube.unavailable_videos(args.state)
     paths, decisions, metadata = plan_music(tracks, songs, spotify, videos, approved, manifest, staged, unavailable)
@@ -287,17 +303,29 @@ def run(args, api):
                                    args.ssh_proxy, args.ssh_known_hosts, args.cookies, args.js_runtimes)
     changed_paths = set()
     publish_errors = {}
+    artwork_report = {"status": "not_run", "reason": "dry_run", "ready": [], "holds": {}}
     if args.apply:
         pending = {row["video"] for source, row in decisions.items()
                    if source.startswith("youtube:") and row["status"] == "staged"}
         pending |= {video for video, status in outcomes.items() if status == "staged"}
+        if reviewed:
+            eligible = staged | pending
+            known = videos | set(songs)
+            publisher.apply_reviewed_metadata(songs, reviewed, eligible, set(manifest), known=known)
+            merge_review_report(reviewed_report, publisher.apply_reviewed_metadata(
+                metadata, reviewed, eligible, set(manifest), known=known))
         if pending:
             indexed_covers = {album["Path"] for album in api.music("MusicAlbum")
                               if album.get("Path") and album.get("ImageTags", {}).get("Primary")}
             updated = publisher.publish(args.state, args.media, metadata, pending, args.local_jobs,
-                                        publish_errors, indexed_covers=indexed_covers)
+                                        publish_errors, indexed_covers=indexed_covers,
+                                        official_limit=args.official_limit,
+                                        skip_artwork=args.skip_artwork,
+                                        artwork_report=artwork_report)
             changed_paths = {row["path"] for video, row in updated.items() if video not in manifest}
             manifest = updated
+        else:
+            artwork_report = {"status": "nothing_pending", "ready": [], "holds": {}}
         wanted_paths = {manifest[video]["path"] for video in videos | set(metadata) if video in manifest}
         tracks = indexed_after_publish(api, wanted_paths, tracks)
         staged.update(video for video, status in outcomes.items() if status == "staged")
@@ -306,19 +334,39 @@ def run(args, api):
     research_spotify(args, decisions)
     lists = playlist_report(api, args, playlists, paths, decisions)
     counts = dict(Counter(row["status"] for row in decisions.values()))
+    reviewed_report["applied"] = sorted(set(reviewed_report["applied"]))
     report = {"mode": "apply" if args.apply else "plan", "tracks": decisions, "playlists": lists,
               "unclassified_youtube_playlists": unclassified, "invalid_takeout_rows": invalid,
               "download_outcomes": outcomes, "youtube_paused": (args.state / "youtube-paused").exists(),
-              "published_paths_this_run": sorted(changed_paths), "publish_errors": publish_errors}
+              "published_paths_this_run": sorted(changed_paths), "publish_errors": publish_errors,
+              "artwork": artwork_report, "reviewed_metadata": reviewed_report}
     write_json(args.state / "monthly-report.json", report)
-    if args.apply and not args.skip_artwork:
-        touched = {row["path"] for row in decisions.values() if row["status"] == "matched"}
-        try:
-            report["artwork"] = fill_artwork(api, args.state, args.media, tracks, touched, metadata, args.official_limit)
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
-            report["artwork"] = {"error": str(error)}
+    if args.apply:
+        if args.skip_artwork:
+            report["library_artwork"] = {"status": "skipped", "reason": "--skip-artwork"}
+        else:
+            touched = {row["path"] for row in decisions.values() if row["status"] == "matched"}
+            if artwork_report.get("status") == "failed":
+                remaining = 0
+            else:
+                remaining = artwork_report.get("official_remaining")
+                if not isinstance(remaining, int) or isinstance(remaining, bool):
+                    used = artwork_report.get("official_lookups")
+                    used = used if isinstance(used, int) and not isinstance(used, bool) else 0
+                    remaining = max(0, args.official_limit - used)
+            try:
+                report["library_artwork"] = fill_artwork(
+                    api, args.state, args.media, tracks, touched, metadata, max(0, remaining))
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                report["library_artwork"] = {"error": str(error)}
         write_json(args.state / "monthly-report.json", report)
     print(f"{len(lists)} playlists; {counts}; YouTube {'paused' if report['youtube_paused'] else 'not paused'}")
+    if reviewed:
+        print(f"Reviewed metadata: {len(reviewed_report['applied'])} applied; "
+              f"{len(reviewed_report['skipped'])} not applied")
+    print(f"Artwork: {artwork_report.get('status')}; "
+          f"{len(artwork_report.get('ready', []))} ready, "
+          f"{len(artwork_report.get('holds', {}))} held")
     print(f"Report: {args.state / 'monthly-report.json'}")
     return tracks, metadata, report
 
@@ -328,6 +376,8 @@ def main():
     parser.add_argument("--takeout", type=Path, action="append", default=[])
     parser.add_argument("--spotify", type=Path, action="append", default=[])
     parser.add_argument("--matches", type=Path, help="JSON of explicitly approved local paths or source video IDs")
+    parser.add_argument("--reviewed-metadata", type=Path,
+                        help="Optional JSON evidence file: per-video HTTPS source and verified release metadata")
     parser.add_argument("--music-playlist", action="append", default=[], help="Also include this named YouTube playlist")
     parser.add_argument("--apply", action="store_true", help="Publish staged files and update managed playlists")
     parser.add_argument("--allow-partial", action="store_true", help="Explicitly allow an ordered playable subset")
