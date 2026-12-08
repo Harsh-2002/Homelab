@@ -235,13 +235,17 @@ input:focus-visible,
 
 .empty-title {
   margin: 0;
-  max-width: 12ch;
+  max-width: 18ch;
   font-size: clamp(2rem, 5.5vw, 3.25rem);
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.038em;
   text-wrap: balance;
   animation: intro 0.55s var(--ease) both;
+}
+
+.empty-title span {
+  display: block;
 }
 
 @keyframes intro {
@@ -255,8 +259,12 @@ input:focus-visible,
   }
 }
 
-.empty-title span {
-  display: block;
+.empty-title #empty-lead {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.empty-title #empty-follow {
   color: var(--muted);
   font-weight: 500;
 }
@@ -737,8 +745,56 @@ body[data-state="paused"] #pause {
   letter-spacing: -0.02em;
 }
 
+.sheet-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sheet-tab {
+  appearance: none;
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.sheet-tab[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.sheet-tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.sheet-panel:not([hidden]) {
+  animation: panel-in 0.2s var(--ease) both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .sheet-body {
-  max-height: calc(min(85dvh, 760px) - 64px);
+  max-height: calc(min(85dvh, 760px) - 108px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 20px max(18px, env(safe-area-inset-bottom));
@@ -1019,6 +1075,10 @@ body[data-state="paused"] #pause {
     background: var(--fill);
   }
 
+  .sheet-tab:hover {
+    color: var(--ink);
+  }
+
   .entry-menu button:hover {
     background: var(--fill);
   }
@@ -1116,7 +1176,7 @@ body[data-state="paused"] #pause {
   }
 
   .sheet-body {
-    max-height: calc(88dvh - 64px);
+    max-height: calc(88dvh - 108px);
     padding-left: 18px;
     padding-right: 18px;
     padding-bottom: max(24px, env(safe-area-inset-bottom));

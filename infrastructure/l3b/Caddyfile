@@ -59,6 +59,23 @@
 			}
 		}
 
+		# Public STT UI. This handler is deliberately before @outside and only
+		# exposes the UI/static paths. API paths on this host are not listed and
+		# therefore fall through to the private source gate.
+		@stt_public {
+			host stt.l3b.cc.cd
+			path / /index.html /api/* /app.css /app.js /theme.js /favicon.svg /inter.woff2 /og.png /OFL.txt
+		}
+		handle @stt_public {
+			request_body {
+				max_size 80MB
+			}
+			encode zstd gzip
+			reverse_proxy asr-ui:3000 {
+				header_up X-Real-IP {remote_host}
+			}
+		}
+
 		# Preserve source denial before host routing and forward-auth.
 		# oc.l3b.cc.cd is public but keeps its dedicated streaming handler
 		# below, so it is exempt from the source gate rather than imported
@@ -124,6 +141,8 @@
 			reverse_proxy n8n:5678
 		}
 
+		# Private API only. The public UI lives on stt.l3b.cc.cd; no UI paths
+		# are routed here.
 		@asr host asr.l3b.cc.cd
 		handle @asr {
 			request_body {
@@ -144,21 +163,9 @@
 			handle /load {
 				reverse_proxy asr:8080
 			}
-			handle /api/* {
-				reverse_proxy asr-ui:3000
-			}
 			handle {
-				reverse_proxy asr-ui:3000
+				respond 404
 			}
-		}
-
-		@stt host stt.l3b.cc.cd
-		handle @stt {
-			request_body {
-				max_size 80MB
-			}
-			encode zstd gzip
-			reverse_proxy asr-ui:3000
 		}
 
 		@downloads host downloads.l3b.cc.cd

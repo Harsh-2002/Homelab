@@ -22,7 +22,7 @@ PRIVATE_NAMES = [
 PUBLIC_NAMES = [
     'notes.l3b.cc.cd', 'pin.l3b.cc.cd', 'photos.l3b.cc.cd', 'drive.l3b.cc.cd',
     'cairn-s3.l3b.cc.cd', 'mdx.l3b.cc.cd', 'oc.l3b.cc.cd', 'theking.l3b.cc.cd', 'media.l3b.cc.cd',
-    'home.l3b.cc.cd', 'dev.l3b.cc.cd', 'radio.l3b.cc.cd',
+    'home.l3b.cc.cd', 'dev.l3b.cc.cd', 'radio.l3b.cc.cd', 'stt.l3b.cc.cd',
 ]
 DIRECT_NAMES = {
     'smb.l3b.cc.cd': '10.1.1.10',

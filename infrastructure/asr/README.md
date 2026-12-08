@@ -3,10 +3,10 @@
 Private CPU-only speech-to-text for internal tools. One Portainer stack, one model, no
 GPU dependency.
 
-- UI: `https://stt.l3b.cc.cd` (private staging; public cutover pending queue/rate limits) — also currently served at `https://asr.l3b.cc.cd/` during transition
-- API: `https://asr.l3b.cc.cd/v1/*` (LAN / WireGuard + Bearer key)
+- UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
+- API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.1.0` (`sha256:f3c73e5b909f7aab937b922977141cf7a5f9599ade679d47fdd229ad6cf60b9a`)
+- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.3.0` (`sha256:198da3bff1a626767b0a4e5c673f664360c5cbd8d043fd03c31a41a951a1bbb9`)
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -56,8 +56,8 @@ usable.
 
 ## Web UI
 
-`https://stt.l3b.cc.cd/` is the intended public voice-notes interface; it is **private
-staging today** and is also reachable at `https://asr.l3b.cc.cd/` during the transition.
+`https://stt.l3b.cc.cd/` is the public voice-notes interface. It has no login. The
+private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves the UI.
 
 - No site header, footer, brand bar, or persistent privacy line. One scrolling transcript
   feed and a bottom composer.
@@ -81,15 +81,18 @@ staging today** and is also reachable at `https://asr.l3b.cc.cd/` during the tra
 - UI assets are self-hosted (Inter variable font, hand-drawn SVG icons). No external
   fonts, scripts, analytics, or CDN requests.
 
-**Do not add public DNS for `stt` yet.** The UI's `/api/transcribe` is an unauthenticated
-transcription path by design; public launch requires the bounded queue, per-IP limits,
-normalized audio, and the `network_mode: none` single-container supervisor described in
-the public-launch plan. Until then, keep the Caddy private gate.
+**Public exposure is UI-only.** Caddy has a positive `stt` path allowlist for the UI and
+`/api/*`; `/v1/*`, `/health`, `/inference*`, `/backends`, and `/load` are not routed on
+`stt` and return 403 to public clients. `asr` remains behind the private source gate.
+The UI proxy applies one active request per IP, six requests/hour per IP, a six-deep
+queue, two upload slots, and one ASR worker. A malicious upload can still occupy the
+worker; the remaining hardening is normalized duration enforcement inside the future
+single-container supervisor.
 
 Build and deploy the UI:
 
 ```bash
-docker build --network host -t l3b/asr-ui:1.1.0 infrastructure/asr/ui
+docker build --network host -t l3b/asr-ui:1.3.0 infrastructure/asr/ui
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
@@ -100,7 +103,8 @@ uses no network. `infrastructure/asr/ui/build.sh` is available for local binary 
 If the ASR key is rotated, update both `/data/apps/asr/runtime.env` and
 `/data/apps/asr/ui.env`, then redeploy the stack. The UI image is 11 MB, read-only,
 non-root, 512 MB memory limit and 256 MB `/tmp` for 64 MB upload staging; the ASR engine
-remains the 1.5 GB component.
+remains the 1.5 GB component. The public UI adds 64 MB/10-minute upload limits, one
+active request per IP, six requests/hour per IP, a six-deep queue, and one worker.
 
 ## API
 
@@ -111,13 +115,13 @@ and relies on the private source gate; `asr-ui` inserts the key server-side.
 
 | Path | Auth | Purpose |
 |---|---|---|
-| `GET /` | none (private) | web UI |
-| `POST /api/transcribe` | none (private) | UI proxy → ASR, key injected server-side |
-| `GET /api/health` | none | UI + ASR health |
-| `GET /health` | none | ASR engine health |
-| `POST /v1/audio/transcriptions` | Bearer | OpenAI-compatible API |
-| `GET /v1/models`, `/backends` | Bearer | engine metadata |
-| `POST /inference`, `/load` | Bearer | native API / model hot-swap |
+| `GET /` on `stt` | none (public) | web UI |
+| `POST /api/transcribe` on `stt` | none (public, queued/rate-limited) | UI proxy → ASR, key injected server-side |
+| `GET /api/health` on `stt` | none (public) | UI + ASR health |
+| `GET /health` on `asr` | none (private network) | ASR engine health |
+| `POST /v1/audio/transcriptions` on `asr` | Bearer + private network | OpenAI-compatible API |
+| `GET /v1/models`, `/backends` on `asr` | Bearer + private network | engine metadata |
+| `POST /inference`, `/load` on `asr` | Bearer + private network | native API / model hot-swap |
 
 ```bash
 curl -s https://asr.l3b.cc.cd/health
@@ -136,8 +140,8 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
 
 ### Limits and behavior
 
-- The UI caps uploads at 64 MB / 10 minutes; direct API calls remain capped at 200 MB by
-  Caddy. The ASR container `/tmp` is a 512 MB tmpfs; ffmpeg temp files are removed after
+- The public UI caps uploads at 64 MB / 10 minutes; direct API calls remain capped at
+  200 MB by Caddy. The ASR container `/tmp` is a 512 MB tmpfs; ffmpeg temp files are removed after
   each request. The UI proxy stages at most 70 MB while normalizing the multipart body.
 - ASR container 1.5 GB memory, observed RSS ~440–600 MB; UI container 512 MB. Pids 256 /
   64; all capabilities dropped; read-only roots; non-root UID 10001.
@@ -147,8 +151,9 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
 - No native streaming and no speaker diarization. Word timestamps are supported by the
   model/runtime; this deployment returns text/segment timestamps, not per-word karaoke.
 - CPU-only by design; do not add a GPU device to this stack.
-- The UI has no authentication. Keep `asr.l3b.cc.cd` private; do not add a public DNS
-  record or public Caddy route.
+- The public UI has no login by design. Caddy exposes only UI/static and `/api/*` on
+  `stt`; `/v1/*` is not routed there. Keep `asr` and its API behind the private source
+  gate, and never move `/v1/*` onto the public UI host.
 
 ## Files
 

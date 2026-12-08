@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -181,6 +182,84 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
+func clientIP(r *http.Request) string {
+	if forwarded := strings.TrimSpace(r.Header.Get("X-Real-IP")); forwarded != "" && net.ParseIP(forwarded) != nil {
+		return forwarded
+	}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+func acquire(ctx context.Context, slots chan struct{}, wait time.Duration) bool {
+	select {
+	case slots <- struct{}{}:
+		return true
+	default:
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case slots <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return false
+	}
+}
+
+func release(slots chan struct{}) {
+	select {
+	case <-slots:
+	default:
+	}
+}
+
+type ipState struct {
+	active int
+	hits   []time.Time
+}
+
+func admitIP(states map[string]*ipState, mu *sync.Mutex, ip string) (bool, int) {
+	mu.Lock()
+	defer mu.Unlock()
+	now := time.Now()
+	cutoff := now.Add(-time.Hour)
+	state := states[ip]
+	if state == nil {
+		state = &ipState{}
+		states[ip] = state
+	}
+	kept := state.hits[:0]
+	for _, hit := range state.hits {
+		if hit.After(cutoff) {
+			kept = append(kept, hit)
+		}
+	}
+	state.hits = kept
+	if state.active > 0 || len(state.hits) >= 6 {
+		return false, 60
+	}
+	state.active++
+	state.hits = append(state.hits, now)
+	return true, 0
+}
+
+func releaseIP(states map[string]*ipState, mu *sync.Mutex, ip string) {
+	mu.Lock()
+	defer mu.Unlock()
+	if state := states[ip]; state != nil {
+		if state.active > 0 {
+			state.active--
+		}
+		if state.active == 0 && len(state.hits) == 0 {
+			delete(states, ip)
+		}
+	}
+}
+
 func cleanupFiles(files ...*os.File) {
 	for _, file := range files {
 		if file == nil {
@@ -243,6 +322,12 @@ func newServer(asrURL, apiKey string) *http.Server {
 		},
 	}
 
+	uploadSlots := make(chan struct{}, 2)
+	workerSlot := make(chan struct{}, 1)
+	queueSlots := make(chan struct{}, 6)
+	var ipMu sync.Mutex
+	ipStates := make(map[string]*ipState)
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
@@ -292,6 +377,34 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
 			return
 		}
+		ip := clientIP(r)
+		if allowed, retry := admitIP(ipStates, &ipMu, ip); !allowed {
+			w.Header().Set("Retry-After", strconv.Itoa(retry))
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests; try again later"})
+			return
+		}
+		defer releaseIP(ipStates, &ipMu, ip)
+
+		select {
+		case queueSlots <- struct{}{}:
+			defer release(queueSlots)
+		default:
+			w.Header().Set("Retry-After", "30")
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the queue is full; try again"})
+			return
+		}
+		if !acquire(r.Context(), uploadSlots, 30*time.Second) {
+			w.Header().Set("Retry-After", "30")
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the service is busy; try again"})
+			return
+		}
+		uploadHeld := true
+		defer func() {
+			if uploadHeld {
+				release(uploadSlots)
+			}
+		}()
+
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
 			var tooLarge *http.MaxBytesError
@@ -381,6 +494,15 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
 			return
 		}
+
+		release(uploadSlots)
+		uploadHeld = false
+		if !acquire(r.Context(), workerSlot, 8*time.Minute) {
+			w.Header().Set("Retry-After", "60")
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the queue is full; try again"})
+			return
+		}
+		defer release(workerSlot)
 
 		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", forward)
 		if err != nil {

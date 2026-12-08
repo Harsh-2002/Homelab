@@ -105,8 +105,8 @@
       </div>
 
       <div class="empty" id="empty">
-        <h1 class="empty-title">Speak. <span>It becomes text.</span></h1>
-        <p class="empty-copy">Record a note or upload audio. It is transcribed on this server, then the audio is deleted. Transcripts stay in this browser. We never use your audio or text to train or improve any model.</p>
+        <h1 class="empty-title"><span id="empty-lead">Speak.</span><span id="empty-follow">It becomes text.</span></h1>
+        <p class="empty-copy">Record or upload. Audio is transcribed on this server, then deleted. Transcripts stay in this browser; never used to train any model.</p>
       </div>
 
       <section class="history" id="history" aria-labelledby="history-title" hidden>
@@ -140,7 +140,7 @@
           <button class="icon-button" id="search-quick" type="button" aria-label="Search notes" hidden>
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           </button>
-          <button class="icon-button" id="upload" type="button" aria-label="Transcribe an audio file">
+          <button class="icon-button" id="upload" type="button" aria-label="Transcribe an audio file (WebM, M4A, MP3, WAV, OGG, FLAC)" title="Upload WebM, M4A, MP3, WAV, OGG, or FLAC">
             <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
           </button>
           <button class="icon-button" id="settings" type="button" aria-label="Settings and privacy">
@@ -168,56 +168,66 @@
         <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
       </button>
     </div>
-    <div class="sheet-body">
-      <section class="sheet-section">
-        <h3>Transcription</h3>
-        <div class="row row-top">
-          <span class="row-label">Language</span>
-          <div class="chips" id="lang-chips"></div>
-        </div>
-        <div class="row">
-          <span class="row-label">Remove silence<small>Trims pauses before transcription.</small></span>
-          <button class="switch" id="vad" type="button" role="switch" aria-checked="true" aria-label="Remove silence">
-            <span></span>
+    <div class="sheet-tabs" role="tablist" aria-label="Settings sections">
+      <button class="sheet-tab" id="tab-prefs" type="button" role="tab" aria-selected="true" aria-controls="panel-prefs" tabindex="0">Preferences</button>
+      <button class="sheet-tab" id="tab-history" type="button" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1">History</button>
+      <button class="sheet-tab" id="tab-about" type="button" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1">About</button>
+    </div>
+    <div class="sheet-body" id="sheet-body">
+      <section class="sheet-panel" id="panel-prefs" role="tabpanel" aria-labelledby="tab-prefs">
+        <section class="sheet-section">
+          <h3>Transcription</h3>
+          <div class="row row-top">
+            <span class="row-label">Language</span>
+            <div class="chips" id="lang-chips"></div>
+          </div>
+          <div class="row">
+            <span class="row-label">Remove silence<small>Trims pauses before transcription.</small></span>
+            <button class="switch" id="vad" type="button" role="switch" aria-checked="true" aria-label="Remove silence">
+              <span></span>
+            </button>
+          </div>
+        </section>
+
+        <section class="sheet-section">
+          <h3>Appearance</h3>
+          <div class="chips" id="theme-chips"></div>
+        </section>
+      </section>
+
+      <section class="sheet-panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <section class="sheet-section">
+          <button class="row-link" id="search-open" type="button">
+            <span>Search notes</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           </button>
-        </div>
+          <button class="row-link" id="export-json" type="button">
+            <span>Export JSON</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          </button>
+          <button class="row-link" id="export-text" type="button">
+            <span>Export text</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          </button>
+          <button class="row-link" id="import-open" type="button">
+            <span>Import JSON</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
+          </button>
+          <button class="row-link" id="clear-open" type="button">
+            <span>Clear all notes</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
+          </button>
+          <p class="sheet-note" id="storage-note"></p>
+        </section>
       </section>
 
-      <section class="sheet-section">
-        <h3>Appearance</h3>
-        <div class="chips" id="theme-chips"></div>
-      </section>
-
-      <section class="sheet-section">
-        <h3>History</h3>
-        <button class="row-link" id="search-open" type="button">
-          <span>Search notes</span>
-          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-        </button>
-        <button class="row-link" id="export-json" type="button">
-          <span>Export JSON</span>
-          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-        </button>
-        <button class="row-link" id="export-text" type="button">
-          <span>Export text</span>
-          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-        </button>
-        <button class="row-link" id="import-open" type="button">
-          <span>Import JSON</span>
-          <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
-        </button>
-        <button class="row-link" id="clear-open" type="button">
-          <span>Clear all notes</span>
-          <svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>
-        </button>
-        <p class="sheet-note" id="storage-note"></p>
-      </section>
-
-      <section class="sheet-section">
-        <h3>About</h3>
-        <p>Audio is uploaded to this server, transcribed, and deleted after processing. We never store it or use it to train or improve any model. Transcripts are stored only in this browser, for this address. Browser storage is not encrypted at rest.</p>
-        <p>Free and shared: one note is transcribed at a time, so there may be a wait. Up to 10 minutes and 64 MB per note. 14 languages; Hindi is not supported. Keep this screen open while recording.</p>
-        <p class="service" id="service-status">Checking service…</p>
+      <section class="sheet-panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+        <section class="sheet-section">
+          <p>Audio is uploaded to this server, transcribed, and deleted after processing. We never store it or use it to train any model. Transcripts stay in this browser; storage is not encrypted at rest.</p>
+          <p>Free and shared · up to 10 minutes and 64 MB per note · 14 languages, no Hindi · keep this screen open while recording.</p>
+          <p>Uploads: WebM, M4A/MP4, MP3, WAV, OGG, FLAC.</p>
+          <p class="service" id="service-status">Checking service…</p>
+        </section>
       </section>
     </div>
   </dialog>
@@ -236,7 +246,7 @@
     <button class="text-button" id="toast-action" type="button" hidden>Undo</button>
   </div>
 
-  <input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.flac" hidden>
+  <input id="file" type="file" accept=".webm,.m4a,.mp4,.mp3,.wav,.ogg,.flac,audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/ogg,audio/flac" hidden>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="sr-only" id="live" aria-live="polite"></div>
   <noscript><p class="noscript">This page needs JavaScript to record and transcribe audio.</p></noscript>

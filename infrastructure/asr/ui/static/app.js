@@ -29,6 +29,16 @@
     ["light", "Light"],
     ["dark", "Dark"],
   ];
+  const EMPTY_VARIANTS = [
+    ["Speak.", "It becomes text."],
+    ["Talk.", "It becomes notes."],
+    ["Say it.", "Keep the words."],
+    ["Record.", "Read it back."],
+    ["Voice in.", "Plain text out."],
+    ["Speak.", "It stays with you."],
+    ["Talk.", "It becomes text."],
+    ["Say it.", "It becomes text."],
+  ];
   const ALLOWED_EXTENSIONS = [".webm", ".m4a", ".mp4", ".mp3", ".wav", ".ogg", ".flac"];
 
   const els = {
@@ -43,6 +53,8 @@
     searchClose: $("search-close"),
     searchQuick: $("search-quick"),
     empty: $("empty"),
+    emptyLead: $("empty-lead"),
+    emptyFollow: $("empty-follow"),
     history: $("history"),
     entries: $("entries"),
     noResults: $("no-results"),
@@ -64,6 +76,8 @@
     errorAction: $("error-action"),
     sheet: $("sheet"),
     sheetClose: $("sheet-close"),
+    sheetBody: $("sheet-body"),
+    sheetTabs: Array.from(document.querySelectorAll(".sheet-tab")),
     langChips: $("lang-chips"),
     vad: $("vad"),
     themeChips: $("theme-chips"),
@@ -731,6 +745,45 @@
     if (els.sheet.open) els.sheet.close();
   }
 
+  function rotateEmpty() {
+    let last = -1;
+    let seen = false;
+    try {
+      seen = localStorage.getItem("asr-empty-seen") === "1";
+      const stored = Number(localStorage.getItem("asr-empty-variant"));
+      if (Number.isInteger(stored)) last = stored;
+    } catch (error) {
+      /* Random is fine. */
+    }
+    let index = 0;
+    if (seen) {
+      index = Math.floor(Math.random() * EMPTY_VARIANTS.length);
+      if (EMPTY_VARIANTS.length > 1 && index === last) {
+        index = (index + 1) % EMPTY_VARIANTS.length;
+      }
+    }
+    try {
+      localStorage.setItem("asr-empty-seen", "1");
+      localStorage.setItem("asr-empty-variant", String(index));
+    } catch (error) {
+      /* Optional. */
+    }
+    const [lead, follow] = EMPTY_VARIANTS[index];
+    els.emptyLead.textContent = lead;
+    els.emptyFollow.textContent = follow;
+  }
+
+  function selectTab(tabId) {
+    for (const tab of els.sheetTabs) {
+      const selected = tab.id === tabId;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !selected;
+    }
+    if (els.sheetBody) els.sheetBody.scrollTop = 0;
+  }
+
   function applyTheme(pref) {
     settings.theme = pref;
     try {
@@ -1132,7 +1185,7 @@
     if (status === 413) return "That recording is over 64 MB. Try a shorter clip.";
     if (status === 415) return "That audio format isn’t supported.";
     if (status === 401 || status === 403) return "The transcription service rejected the request.";
-    if (status === 429) return "The service is busy. Try again in a moment.";
+    if (status === 429 || status === 503) return "The service is busy. Try again in a moment.";
     if (status >= 500) {
       setOnline(false);
       return "The transcription engine is unavailable. Try again.";
@@ -1170,6 +1223,10 @@
       return;
     }
     getAudioDuration(file).then((durationMs) => {
+      if (durationMs > MAX_RECORD_MS) {
+        showError("That file is longer than 10 minutes. Try a shorter clip.", false);
+        return;
+      }
       transcribe(file, durationMs, file.name, null);
     });
   }
@@ -1235,6 +1292,21 @@
     els.upload.addEventListener("click", () => els.file.click());
     els.settings.addEventListener("click", openSheet);
     els.sheetClose.addEventListener("click", closeSheet);
+    for (const [index, tab] of els.sheetTabs.entries()) {
+      tab.addEventListener("click", () => selectTab(tab.id));
+      tab.addEventListener("keydown", (event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        let next = index;
+        if (event.key === "ArrowLeft") next = (index - 1 + els.sheetTabs.length) % els.sheetTabs.length;
+        if (event.key === "ArrowRight") next = (index + 1) % els.sheetTabs.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = els.sheetTabs.length - 1;
+        const target = els.sheetTabs[next];
+        target.focus();
+        selectTab(target.id);
+      });
+    }
     els.searchClose.addEventListener("click", closeSearch);
     els.searchQuick.addEventListener("click", openSearch);
     els.searchOpen.addEventListener("click", openSearch);
@@ -1344,6 +1416,7 @@
 
   function init() {
     bind();
+    rotateEmpty();
     loadSettings();
     setState("idle");
     loadHistory();

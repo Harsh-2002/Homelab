@@ -1,7 +1,7 @@
 {
   "verifiedOn": "2026-10-31",
   "currentDeployment": {
-    "verifiedOn": "2026-11-08",
+    "verifiedOn": "2026-12-08",
     "platform": "single-node-docker",
     "host": {
       "name": "l3b",
@@ -54,9 +54,9 @@
       },
       {
         "id": "asr",
-        "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano + web UI",
+        "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano + public web UI",
         "stack": "asr",
-        "state": "Portainer stack with ASR API and private browser UI; CPU-only; Q4_K, VAD, 35 s chunks; history in browser"
+        "state": "Portainer stack with engine and UI containers; public HTTPS UI at stt.l3b.cc.cd; asr.l3b.cc.cd private API only; CPU-only; Q4_K, VAD, 35 s chunks; public queue/rate limits; browser history"
       },
       {
         "id": "pocketid",
