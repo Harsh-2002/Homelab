@@ -586,8 +586,8 @@ body[data-state="paused"] .status-main {
   min-width: 2px;
   height: 100%;
   border-radius: 999px;
-  background: var(--muted);
-  opacity: 0.62;
+  background: var(--ink);
+  opacity: 0.6;
   transform: scaleY(0.16);
   transform-origin: center;
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
@@ -595,7 +595,7 @@ body[data-state="paused"] .status-main {
 }
 
 body[data-state="paused"] .wave span {
-  opacity: 0.3;
+  opacity: 0.28;
 }
 
 .composer-actions {
