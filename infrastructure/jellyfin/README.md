@@ -542,6 +542,20 @@ pause. **1,371 staged tracks are not yet published** and still need
 identification, exact-release matching and artwork. They remain out of
 Jellyfin until those checks pass.
 
+The 1,371 were then identified with metadata-only lookups and reviewed in four
+batches with exact-release research, duplicate checks against the live library,
+duration validation and official artwork:
+**A 309**, **B 340**, **C+D 490** and a final upgrade pass **50**.
+The final library is **2,325 tracks across 1,919 albums**. Every indexed track
+has a title, artist and album; every album has a Primary image. Artwork is
+**1,491 local covers, 174 provider images and 254 clearly marked generated
+fallbacks** for releases without a verified official match.
+
+**185 staged files remain unpublished:** 143 are duplicates of recordings
+already in Jellyfin, and 42 are unresolved (8 high-confidence held by album or
+duration checks, 15 medium and 19 unverified). They stay in private staging;
+none were deleted or published on a guess.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
