@@ -249,10 +249,32 @@
     }
   }
 
+  const REFRESH_MS = 5000;
+
+  function startRefresh() {
+    if (!refreshTimer) refreshTimer = window.setInterval(load, REFRESH_MS);
+  }
+
+  function stopRefresh() {
+    window.clearInterval(refreshTimer);
+    refreshTimer = 0;
+  }
+
   $("refresh").addEventListener("click", load);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopRefresh();
+    } else {
+      load();
+      startRefresh();
+    }
+  });
+  window.addEventListener("online", load);
+  window.addEventListener("pageshow", () => {
+    load();
+    startRefresh();
+  });
+  window.addEventListener("pagehide", stopRefresh);
   load();
-  refreshTimer = window.setInterval(() => {
-    if (!document.hidden) load();
-  }, 5000);
-  window.addEventListener("pagehide", () => window.clearInterval(refreshTimer));
+  startRefresh();
 })();
