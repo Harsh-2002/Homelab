@@ -52,9 +52,10 @@ OpenCode Go and Codex are explicitly disabled in Hermes runtime configuration,
 and the bundled Codex image-generation plugin is disabled. Upstream bundled
 provider code remains intact for update compatibility; it is not a live login.
 The GitHub tool credential was retained. Web search now uses Tavily instead of
-Codex-backed OpenAI Native; Groq transcription and OpenViking memory are
-unchanged. The gateway restarted on the new release, and OpenViking memory
-reported available. OpenCode's accounts and model policy were not changed.
+Codex-backed OpenAI Native; incoming voice transcription now uses the private
+ASR service, and OpenViking memory is unchanged. The gateway restarted on the
+new release, and OpenViking memory reported available. OpenCode's accounts and
+model policy were not changed.
 
 The external migration backup remains protected credential material and was
 left unchanged. The local November pre-update archive and snapshot are retired.
@@ -103,7 +104,9 @@ Hermes Agent runs under the existing `dev` Linux account on `dev`, not a separat
 
 Cloudflare CLI access was verified on 2026-10-08: the owner's separately installed `cf` (`1.0.0-beta.13`) is OAuth-authenticated under `dev`. The active Hermes gateway has `HOME=/home/dev` and `/usr/local/bin` on PATH, so it can reuse `cf` and its mode-0600 `/home/dev/.config/cloudflare/config/default.json` without another secret in `.hermes/.env`. Never display or copy that credential file into memory, prompts, or Git. Check `cf auth whoami` before operations, since authentication can expire. `cfdns` remains the independent minimal DNS helper; do not confuse the two. Other hosts/users need their own authentication. See [Cloudflare CLI access for agents](../proxy/README.md#cloudflare-cli-access-for-agents).
 
-The primary model provider is now `opencode-go` with `deepseek-v4.1-flash`; `openai-codex` / `gpt-6-luna` is the automatic fallback. `agent.reasoning_effort: medium` is preserved. See the 2026-10-25 update below. Previously the primary was Codex. The existing Codex CLI login was imported into Hermes' own protected auth store via `hermes model`; a one-shot CLI model call succeeded. Groq is used **only** for incoming Telegram voice transcription (`stt.provider: groq`, `whisper-large-v3-turbo`, language auto-detect), not for chat inference. A real audio-file call to Groq's transcription API succeeded. The live `/home/dev/.hermes/.env` is mode 0600 and contains additional Photon and Home Assistant settings beyond this directory's bootstrap `.env.template`; never re-inject the template over the live file or those settings and `GITHUB_TOKEN` will be lost. Never put resolved keys in Git, chat, or command output. The `Groq API Key` vault item remains the source of truth. Hermes reads `stt.provider` and `agent.reasoning_effort` despite its `config set/get` schema warning for those keys; verify runtime behavior on upgrade.
+The primary model provider is now `opencode-go` with `deepseek-v4.1-flash`; `openai-codex` / `gpt-6-luna` is the automatic fallback. `agent.reasoning_effort: medium` is preserved. See the 2026-10-25 update below. Previously the primary was Codex. The existing Codex CLI login was imported into Hermes' own protected auth store via `hermes model`; a one-shot CLI model call succeeded.
+
+Incoming voice transcription uses the private [ASR service](../asr/README.md), not Groq. The live `stt` config selects `provider: openai`, `stt.openai.base_url: https://asr.l3b.cc.cd/v1`, `model: whisper-1` (the ASR endpoint ignores the model name and accepts both `whisper-1` and its native name), and a 120-second timeout. Its Bearer key is the ASR key from `/data/apps/asr/runtime.env`, stored only in the mode-0600 Hermes config; the ASR endpoint remains private to LAN/WireGuard. Hermes' `config set/get` schema warns that `stt.openai.base_url` is unrecognized, but the STT runtime reads it; verify after upgrades. A real Hermes transcriber call against a Jellyfin audio file returned `success: true` with 1,010 transcript characters. The live `/home/dev/.hermes/.env` is mode 0600 and contains additional Photon and Home Assistant settings beyond this directory's bootstrap `.env.template`; never re-inject the template over the live file or those settings and `GITHUB_TOKEN` will be lost. Never put resolved keys in Git, chat, or command output. The `Groq API Key` vault item remains but is no longer used for STT.
 
 Hermes' built-in OpenViking memory provider connects to `https://memory.l3b.cc.cd` with the same account-scoped agent key as Codex, injected from the `OpenViking` HomeLab vault item. The root API key is not used by Hermes. `hermes memory status` reports the plugin installed, active, and available. The provider's OpenViking search/read/remember tools are available to Hermes; ordinary built-in memory additions are mirrored by the provider, while replace/remove are not automatically mirrored.
 

@@ -5,6 +5,8 @@ Portainer stack, one model, no GPU dependency.
 
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
+- Consumers: Hermes inbound/Telegram voice transcription uses this keyed API;
+  the public `stt` UI remains independent.
 - Stack: `asr` (Portainer ID 185, endpoint 2) · one supervised container `asr-ui` running the engine and UI
 - Image: `l3b/stt:1.5.8` (`sha256:2d6724cdbc3d81243c45bab54ef6b0962dee310e28bc6a6990e55f4bf7f20d8d`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
