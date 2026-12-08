@@ -31,6 +31,10 @@ Hermes uses the direct Anthropic API with `claude-sonnet-5-5`,
 `agent.reasoning_effort: medium`, and no model fallback. This is separate
 from OpenCode's Claude Agent provider and model policy.
 
+The former Origon qwen provider and its `ORIGON_API_KEY` were removed from
+Hermes, its protected `.env` and its config backups on 9 December 2026. The
+gateway was restarted to apply the removal.
+
 Upgraded from v0.23.3 to stable **v0.23.6** (`a6d60eda2aa6`).
 The updater restarted the gateway and verified its running commit.
 The Anthropic API accepted adaptive thinking at medium effort, and a live
@@ -45,8 +49,10 @@ Its sole configured chat provider is the direct Anthropic API, with
 The Anthropic Models API confirmed Haiku 5.5 supports adaptive thinking and
 high effort; a direct API call and a Hermes chat smoke test passed.
 
-The key source is HomeLab → **Anthropic API Key** → `credential`, installed only
-in the protected Hermes `.env`. The Hermes-only OpenCode Go key and cached login,
+The key source is HomeLab → **Anthropic API Key** → `credential`, installed in
+the protected Hermes `.env`. OpenViking's VLM uses the same key from its own
+protected `/data/apps/openviking/runtime.env`; neither copy is in Git. The
+Hermes-only OpenCode Go key and cached login,
 Codex login and fallback, and inactive Copilot inference pool entry were removed.
 OpenCode Go and Codex are explicitly disabled in Hermes runtime configuration,
 and the bundled Codex image-generation plugin is disabled. Upstream bundled
