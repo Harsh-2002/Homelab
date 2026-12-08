@@ -551,10 +551,13 @@ has a title, artist and album; every album has a Primary image. Artwork is
 **1,491 local covers, 174 provider images and 254 clearly marked generated
 fallbacks** for releases without a verified official match.
 
-**185 staged files remain unpublished:** 143 are duplicates of recordings
-already in Jellyfin, and 42 are unresolved (8 high-confidence held by album or
-duration checks, 15 medium and 19 unverified). They stay in private staging;
-none were deleted or published on a guess.
+**185 staged files remained unpublished.** A compressed-audio hash comparison
+proved only **14** were exact duplicate streams; those were removed and
+recorded in `/data/apps/music/duplicate-removals.jsonl`. The other 129
+metadata-level matches were different recordings and were kept. That leaves
+**171 staged files**: 129 metadata collisions that are not audio duplicates
+and 42 unresolved (8 high-confidence held by album or duration checks, 15
+medium and 19 unverified). None were published on a guess.
 
 ## Transcoding
 
