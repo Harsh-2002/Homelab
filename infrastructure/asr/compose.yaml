@@ -36,7 +36,7 @@ services:
       com.centurylinklabs.watchtower.enable: "false"
 
   ui:
-    image: l3b/asr-ui:1.0.0
+    image: l3b/asr-ui:1.1.0
     pull_policy: never
     container_name: asr-ui
     restart: unless-stopped
@@ -48,12 +48,12 @@ services:
       - /data/apps/asr/ui.env
     environment:
       ASR_URL: http://asr:8080
-      MAX_UPLOAD_MB: "200"
-    mem_limit: 128m
-    memswap_limit: 128m
+      MAX_UPLOAD_MB: "70"
+    mem_limit: 512m
+    memswap_limit: 512m
     pids_limit: 64
     tmpfs:
-      - /tmp:size=16m
+      - /tmp:size=256m
     networks:
       - l3b
     depends_on:

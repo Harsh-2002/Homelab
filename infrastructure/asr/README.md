@@ -3,9 +3,10 @@
 Private CPU-only speech-to-text for internal tools. One Portainer stack, one model, no
 GPU dependency.
 
-- URL: `https://asr.l3b.cc.cd` (LAN / WireGuard only) — `/` serves the web UI; `/v1/*` remains the API
+- UI: `https://stt.l3b.cc.cd` (private staging; public cutover pending queue/rate limits) — also currently served at `https://asr.l3b.cc.cd/` during transition
+- API: `https://asr.l3b.cc.cd/v1/*` (LAN / WireGuard + Bearer key)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.0.0` (`sha256:48f2ea3c7acf86291a5d694e29a293a076401391d08a80b14f9e3fcc4d899375`)
+- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.1.0` (`sha256:f3c73e5b909f7aab937b922977141cf7a5f9599ade679d47fdd229ad6cf60b9a`)
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -55,27 +56,40 @@ usable.
 
 ## Web UI
 
-`https://asr.l3b.cc.cd/` is a small, monochrome voice-notes interface:
+`https://stt.l3b.cc.cd/` is the intended public voice-notes interface; it is **private
+staging today** and is also reachable at `https://asr.l3b.cc.cd/` during the transition.
 
-- Large mic button: tap to record, tap to stop; live timer and level waveform.
-- Automatic transcription; copy, delete, and clear history; light/dark monochrome theme.
-- Audio-file upload is available from the paperclip icon.
+- No site header, footer, brand bar, or persistent privacy line. One scrolling transcript
+  feed and a bottom composer.
+- Large mic button, live timer/waveform, pause/resume, upload, and per-note copy,
+  download, and delete with undo.
+- Search, export/import JSON, text export, settings (language, silence removal,
+  System/Light/Dark), and storage management live in the gear sheet.
 - History is stored **only** in the browser (IndexedDB). There is no server-side
-  transcript store, account, or sync. Clearing site data clears history.
-- The UI has **no login** by owner request. It is protected only by the Caddy private
-  source gate (LAN / WireGuard). Never publish this hostname or add a public DNS record:
-  `/api/transcribe` would then be an unauthenticated transcription relay.
+  transcript store, account, or sync. Browser storage is origin-isolated but not
+  encrypted at rest; clearing site data clears history.
 - The browser never receives the ASR key. `asr-ui` injects it server-side for
   `POST /api/transcribe`; direct calls to `/v1/*` still require the Bearer key.
-- Browser recordings are WebM/Opus (Chrome/Firefox) or M4A/AAC (Safari). The ASR image
-  includes ffmpeg for those formats; WAV, MP3, FLAC and OGG are native.
+- The proxy now rebuilds multipart uploads with only `file`, an allowlisted `language`,
+  and `vad`; `response_format` is fixed to JSON and the upstream filename is fixed.
+  Same-origin checks include scheme and port.
+- Public upload limit is 64 MB / 10 minutes. Browser recordings are WebM/Opus
+  (Chrome/Firefox) or M4A/AAC (Safari); the ASR image includes ffmpeg. WAV, MP3, FLAC
+  and OGG are native.
+- No PWA, service worker, install prompt, or manifest. It is a web app; the only icon is
+  `favicon.svg`, plus `og.png` for link previews.
 - UI assets are self-hosted (Inter variable font, hand-drawn SVG icons). No external
   fonts, scripts, analytics, or CDN requests.
+
+**Do not add public DNS for `stt` yet.** The UI's `/api/transcribe` is an unauthenticated
+transcription path by design; public launch requires the bounded queue, per-IP limits,
+normalized audio, and the `network_mode: none` single-container supervisor described in
+the public-launch plan. Until then, keep the Caddy private gate.
 
 Build and deploy the UI:
 
 ```bash
-docker build --network host -t l3b/asr-ui:1.0.0 infrastructure/asr/ui
+docker build --network host -t l3b/asr-ui:1.1.0 infrastructure/asr/ui
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
@@ -85,7 +99,8 @@ uses no network. `infrastructure/asr/ui/build.sh` is available for local binary 
 
 If the ASR key is rotated, update both `/data/apps/asr/runtime.env` and
 `/data/apps/asr/ui.env`, then redeploy the stack. The UI image is 11 MB, read-only,
-non-root, 128 MB memory limit; the ASR engine remains the 1.5 GB component.
+non-root, 512 MB memory limit and 256 MB `/tmp` for 64 MB upload staging; the ASR engine
+remains the 1.5 GB component.
 
 ## API
 
@@ -121,10 +136,10 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
 
 ### Limits and behavior
 
-- Request body capped at 200 MB by Caddy and `asr-ui`; long audio should be compressed
-  (mp3/m4a) or split. The ASR container `/tmp` is a 512 MB tmpfs; ffmpeg temp files are
-  removed after each request.
-- ASR container 1.5 GB memory, observed RSS ~440–600 MB; UI container 128 MB. Pids 256 /
+- The UI caps uploads at 64 MB / 10 minutes; direct API calls remain capped at 200 MB by
+  Caddy. The ASR container `/tmp` is a 512 MB tmpfs; ffmpeg temp files are removed after
+  each request. The UI proxy stages at most 70 MB while normalizing the multipart body.
+- ASR container 1.5 GB memory, observed RSS ~440–600 MB; UI container 512 MB. Pids 256 /
   64; all capabilities dropped; read-only roots; non-root UID 10001.
 - 14 languages: English, French, German, Italian, Spanish, Portuguese, Greek, Dutch,
   Polish, Mandarin, Japanese, Korean, Vietnamese, Arabic. **No Hindi or other Indian

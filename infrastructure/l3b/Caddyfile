@@ -152,6 +152,15 @@
 			}
 		}
 
+		@stt host stt.l3b.cc.cd
+		handle @stt {
+			request_body {
+				max_size 80MB
+			}
+			encode zstd gzip
+			reverse_proxy asr-ui:3000
+		}
+
 		@downloads host downloads.l3b.cc.cd
 		handle @downloads {
 			@mdxp path /mdxp /mdxp/*

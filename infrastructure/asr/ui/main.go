@@ -4,12 +4,17 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"log"
+	"mime/multipart"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -24,8 +29,25 @@ var contentTypes = map[string]string{
 	".js":    "text/javascript; charset=utf-8",
 	".json":  "application/json; charset=utf-8",
 	".svg":   "image/svg+xml",
+	".png":   "image/png",
 	".woff2": "font/woff2",
 	".txt":   "text/plain; charset=utf-8",
+}
+
+var allowedExtensions = map[string]bool{
+	".webm": true,
+	".m4a":  true,
+	".mp4":  true,
+	".mp3":  true,
+	".wav":  true,
+	".ogg":  true,
+	".flac": true,
+}
+
+var allowedLanguages = map[string]bool{
+	"en": true, "fr": true, "de": true, "it": true, "es": true, "pt": true,
+	"el": true, "nl": true, "pl": true, "zh": true, "ja": true, "ko": true,
+	"vi": true, "ar": true,
 }
 
 type statusWriter struct {
@@ -57,9 +79,9 @@ func port() string {
 }
 
 func maxUploadBytes() int64 {
-	mb, err := strconv.Atoi(env("MAX_UPLOAD_MB", "200"))
+	mb, err := strconv.Atoi(env("MAX_UPLOAD_MB", "70"))
 	if err != nil || mb < 1 {
-		mb = 200
+		mb = 70
 	}
 	return int64(mb) << 20
 }
@@ -69,12 +91,14 @@ func securityHeaders(next http.Handler) http.Handler {
 		w.Header().Set("Content-Security-Policy",
 			"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "+
 				"font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; "+
-				"base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+				"base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Permissions-Policy", "microphone=(self)")
+		w.Header().Set("Permissions-Policy", "microphone=(self), camera=(), geolocation=(), payment=()")
+		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		next.ServeHTTP(w, r)
 	})
 }
@@ -92,22 +116,80 @@ func accessLog(next http.Handler) http.Handler {
 	})
 }
 
-func sameOrigin(r *http.Request) bool {
-	if origin := r.Header.Get("Origin"); origin != "" {
-		if origin != "https://"+r.Host && origin != "http://"+r.Host {
-			return false
-		}
+func requestHostname(r *http.Request) string {
+	host := r.Host
+	if parsed, _, err := net.SplitHostPort(host); err == nil {
+		host = parsed
 	}
+	return strings.TrimSuffix(strings.ToLower(host), ".")
+}
+
+func requestScheme(r *http.Request) string {
+	if r.TLS != nil {
+		return "https"
+	}
+	proto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])
+	if strings.EqualFold(proto, "https") {
+		return "https"
+	}
+	return "http"
+}
+
+func defaultPort(scheme string) string {
+	if scheme == "https" {
+		return "443"
+	}
+	return "80"
+}
+
+func requestPort(r *http.Request) string {
+	if _, port, err := net.SplitHostPort(r.Host); err == nil {
+		return port
+	}
+	return defaultPort(requestScheme(r))
+}
+
+func sameOrigin(r *http.Request) bool {
 	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
 		return false
 	}
-	return true
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	parsed, err := url.Parse(origin)
+	if err != nil || parsed.Host == "" || parsed.Scheme == "null" {
+		return false
+	}
+	scheme := requestScheme(r)
+	if parsed.Scheme != scheme {
+		return false
+	}
+	if !strings.EqualFold(strings.TrimSuffix(parsed.Hostname(), "."), requestHostname(r)) {
+		return false
+	}
+	originPort := parsed.Port()
+	if originPort == "" {
+		originPort = defaultPort(parsed.Scheme)
+	}
+	return originPort == requestPort(r)
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func cleanupFiles(files ...*os.File) {
+	for _, file := range files {
+		if file == nil {
+			continue
+		}
+		name := file.Name()
+		_ = file.Close()
+		_ = os.Remove(name)
+	}
 }
 
 func staticHandler(w http.ResponseWriter, r *http.Request) {
@@ -139,13 +221,13 @@ func staticHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", contentType)
-	switch {
-	case extension == ".html":
-		w.Header().Set("Cache-Control", "no-cache")
-	case extension == ".woff2":
+	switch extension {
+	case ".woff2":
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	case ".png":
+		w.Header().Set("Cache-Control", "public, max-age=86400")
 	default:
-		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("Cache-Control", "no-cache")
 	}
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
@@ -204,21 +286,110 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "multipart/form-data required"})
 			return
 		}
+
 		limit := maxUploadBytes()
 		if r.ContentLength > limit {
 			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		if err := r.ParseMultipartForm(8 << 20); err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
+				return
+			}
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid upload"})
+			return
+		}
+		defer r.MultipartForm.RemoveAll()
 
-		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", r.Body)
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "audio file is required"})
+			return
+		}
+		defer file.Close()
+
+		extension := strings.ToLower(filepath.Ext(header.Filename))
+		if !allowedExtensions[extension] {
+			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "unsupported audio format"})
+			return
+		}
+
+		vad := true
+		if raw := strings.TrimSpace(r.FormValue("vad")); raw != "" {
+			parsed, err := strconv.ParseBool(raw)
+			if err != nil {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid vad value"})
+				return
+			}
+			vad = parsed
+		}
+
+		language := strings.TrimSpace(r.FormValue("language"))
+		if language != "" && language != "auto" && !allowedLanguages[language] {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported language"})
+			return
+		}
+
+		incoming, err := os.CreateTemp("/tmp", "asr-in-*")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
+			return
+		}
+		forward, _ := os.CreateTemp("/tmp", "asr-forward-*")
+		defer cleanupFiles(incoming, forward)
+		if _, err := io.Copy(incoming, file); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not read audio"})
+			return
+		}
+		if _, err := incoming.Seek(0, io.SeekStart); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
+			return
+		}
+		if forward == nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
+			return
+		}
+
+		writer := multipart.NewWriter(forward)
+		part, err := writer.CreateFormFile("file", "audio"+extension)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
+			return
+		}
+		if _, err := io.Copy(part, incoming); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "could not read audio"})
+			return
+		}
+		_ = writer.WriteField("vad", strconv.FormatBool(vad))
+		if language != "" && language != "auto" {
+			_ = writer.WriteField("language", language)
+		}
+		_ = writer.WriteField("response_format", "json")
+		if err := writer.Close(); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
+			return
+		}
+		if _, err := forward.Seek(0, io.SeekStart); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
+			return
+		}
+		info, err := forward.Stat()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
+			return
+		}
+
+		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", forward)
 		if err != nil {
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "upstream request failed"})
 			return
 		}
-		request.Header.Set("Content-Type", r.Header.Get("Content-Type"))
+		request.Header.Set("Content-Type", writer.FormDataContentType())
 		request.Header.Set("Authorization", "Bearer "+apiKey)
-		request.ContentLength = r.ContentLength
+		request.ContentLength = info.Size()
 
 		response, err := client.Do(request)
 		if err != nil {

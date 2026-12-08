@@ -5,32 +5,84 @@
   const DB_NAME = "asr-history";
   const DB_VERSION = 1;
   const STORE = "entries";
-  const MAX_ENTRIES = 120;
-  const MAX_UPLOAD = 200 * 1024 * 1024;
+  const MAX_UPLOAD = 64 * 1024 * 1024;
+  const MAX_RECORD_MS = 10 * 60 * 1000;
+  const LANGUAGE_OPTIONS = [
+    ["auto", "Auto"],
+    ["en", "English"],
+    ["fr", "French"],
+    ["de", "German"],
+    ["it", "Italian"],
+    ["es", "Spanish"],
+    ["pt", "Portuguese"],
+    ["el", "Greek"],
+    ["nl", "Dutch"],
+    ["pl", "Polish"],
+    ["zh", "Chinese"],
+    ["ja", "Japanese"],
+    ["ko", "Korean"],
+    ["vi", "Vietnamese"],
+    ["ar", "Arabic"],
+  ];
+  const THEME_OPTIONS = [
+    ["system", "System"],
+    ["light", "Light"],
+    ["dark", "Dark"],
+  ];
+  const ALLOWED_EXTENSIONS = [".webm", ".m4a", ".mp4", ".mp3", ".wav", ".ogg", ".flac"];
 
   const els = {
-    status: $("status"),
-    statusText: $("status-text"),
-    themeToggle: $("theme-toggle"),
-    themeIcon: $("theme-icon"),
+    app: $("app"),
+    feed: $("feed"),
+    banner: $("banner"),
+    bannerText: $("banner-text"),
+    bannerAction: $("banner-action"),
+    searchbar: $("searchbar"),
+    searchInput: $("search-input"),
+    searchCount: $("search-count"),
+    searchClose: $("search-close"),
+    searchQuick: $("search-quick"),
     empty: $("empty"),
     history: $("history"),
-    count: $("count"),
-    clear: $("clear"),
     entries: $("entries"),
+    noResults: $("no-results"),
+    composer: $("composer"),
     mic: $("mic"),
     micIcon: $("mic-icon"),
-    composerTitle: $("composer-title"),
-    composerSub: $("composer-sub"),
+    statusMain: $("status-main"),
+    statusSub: $("status-sub"),
     wave: $("wave"),
+    pause: $("pause"),
+    pauseIcon: $("pause-icon"),
     upload: $("upload"),
+    settings: $("settings"),
     cancel: $("cancel"),
     progress: $("progress"),
+    progressFill: $("progress-fill"),
     error: $("error"),
     errorText: $("error-text"),
     errorAction: $("error-action"),
-    privacyText: $("privacy-text"),
+    sheet: $("sheet"),
+    sheetClose: $("sheet-close"),
+    langChips: $("lang-chips"),
+    vad: $("vad"),
+    themeChips: $("theme-chips"),
+    searchOpen: $("search-open"),
+    exportJson: $("export-json"),
+    exportText: $("export-text"),
+    importOpen: $("import-open"),
+    clearOpen: $("clear-open"),
+    storageNote: $("storage-note"),
+    serviceStatus: $("service-status"),
+    confirm: $("confirm"),
+    confirmText: $("confirm-text"),
+    confirmCancel: $("confirm-cancel"),
+    confirmDelete: $("confirm-delete"),
+    toast: $("toast"),
+    toastText: $("toast-text"),
+    toastAction: $("toast-action"),
     file: $("file"),
+    importFile: $("import-file"),
     live: $("live"),
   };
 
@@ -38,20 +90,36 @@
   let dbFailed = false;
   let entries = [];
   let state = "idle";
+  let recording = false;
+  let finalizing = false;
+  let interrupted = false;
+  let limitHit = false;
   let recorder = null;
   let chunks = [];
   let stream = null;
   let startedAt = 0;
+  let pausedAt = 0;
+  let pausedTotal = 0;
   let timerId = 0;
+  let maxTimer = 0;
   let audioCtx = null;
   let analyser = null;
   let waveRaf = 0;
   let wakeLock = null;
-  let transcribeAbort = null;
+  let transcribeXhr = null;
   let transcribeTimer = 0;
   let transcribeStart = 0;
   let lastAttempt = null;
-  let clearTimer = 0;
+  let serviceOnline = null;
+  let activeMenu = null;
+  let menuCleanup = null;
+  let toastTimer = 0;
+  let toastAction = null;
+  let pendingDelete = null;
+  let deleteTimer = 0;
+  let query = "";
+  let searching = false;
+  let settings = { language: "auto", vad: true, theme: "system" };
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -59,18 +127,22 @@
     if (el) el.setAttribute("href", id);
   }
 
-  function iconButton(label, icon) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "icon-button";
-    button.setAttribute("aria-label", label);
+  function icon(button, name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "icon");
     svg.setAttribute("aria-hidden", "true");
     const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", icon);
+    use.setAttribute("href", name);
     svg.appendChild(use);
     button.appendChild(svg);
+    return button;
+  }
+
+  function makeButton(label, iconName) {
+    const button = document.createElement("button");
+    button.type = "button";
+    icon(button, iconName);
+    button.append(document.createTextNode(label));
     return button;
   }
 
@@ -83,68 +155,141 @@
     return `${m}:${String(s).padStart(2, "0")}`;
   }
 
-  function fmtWhen(iso) {
+  function fmtTime(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function dateKey(d) {
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  }
+
+  function groupLabel(d) {
     const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const diff = Math.round((start - day) / 86400000);
-    const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    if (diff === 0) return `Today ${time}`;
-    if (diff === 1) return `Yesterday ${time}`;
-    const date = d.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: d.getFullYear() === now.getFullYear() ? undefined : "numeric",
-    });
-    return `${date} ${time}`;
+    const diff = Math.round((today - day) / 86400000);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Yesterday";
+    if (d.getFullYear() === now.getFullYear()) {
+      return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    }
+    return d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  }
+
+  function setStatus(main, sub) {
+    els.statusMain.textContent = main;
+    els.statusSub.textContent = sub;
+  }
+
+  function idleStatus() {
+    if (serviceOnline === false) {
+      setStatus(entries.length ? "Record another note" : "Tap to record", "Offline · transcription needs a connection.");
+      return;
+    }
+    setStatus(entries.length ? "Record another note" : "Tap to record", "Audio is deleted after transcription.");
   }
 
   function setState(next) {
     state = next;
     document.body.dataset.state = next;
-    const recording = next === "recording";
-    const transcribing = next === "transcribing";
+    const busy = next === "transcribing" || next === "uploading" || next === "finalizing";
+    const active = next === "recording" || next === "paused";
 
-    els.mic.disabled = transcribing;
-    els.mic.setAttribute("aria-pressed", String(recording));
-    els.mic.setAttribute("aria-label", recording ? "Stop recording" : transcribing ? "Transcribing" : "Start recording");
-    setUse(els.micIcon, recording ? "#i-stop" : "#i-mic");
-    els.wave.hidden = !recording;
-    els.progress.hidden = !transcribing;
-    els.cancel.hidden = !transcribing;
-    els.upload.disabled = recording || transcribing;
+    els.mic.setAttribute("aria-disabled", busy ? "true" : "false");
+    els.mic.setAttribute("aria-pressed", active ? "true" : "false");
+    els.mic.setAttribute("aria-label", active ? "Stop recording" : busy ? "Transcribing" : "Start recording");
+    setUse(els.micIcon, active ? "#i-stop" : "#i-mic");
+    els.pause.hidden = !active;
+    els.cancel.hidden = !busy;
+    els.progress.hidden = !(next === "uploading" || next === "transcribing");
+    els.wave.hidden = !active;
 
-    if (recording) {
-      els.composerTitle.textContent = "0:00";
-      els.composerSub.textContent = "Recording";
-    } else if (transcribing) {
-      els.composerTitle.textContent = "Transcribing";
-      els.composerSub.textContent = "Preparing audio";
+    if (next === "permission") setStatus("Waiting for microphone", "Allow access in your browser.");
+    else if (next === "recording") {
+      els.pause.setAttribute("aria-label", "Pause recording");
+      setUse(els.pauseIcon, "#i-pause");
+      setStatus(fmtDuration(elapsedMs()), "Recording · tap to stop");
+    } else if (next === "paused") {
+      els.pause.setAttribute("aria-label", "Resume recording");
+      setUse(els.pauseIcon, "#i-play");
+      setStatus(fmtDuration(elapsedMs()), "Paused · tap play to resume");
+    } else if (next === "finalizing") {
+      setStatus("Finishing recording", "A moment.");
+    } else if (next === "uploading") {
+      setStatus("Uploading 0%", "Keep this screen open.");
+    } else if (next === "transcribing") {
+      setStatus("Transcribing", "0:00 elapsed");
     } else {
-      els.composerTitle.textContent = entries.length ? "Record another note" : "Tap to record";
-      els.composerSub.textContent = "Private, on l3b";
+      idleStatus();
     }
   }
 
-  function setStatus(ok, label) {
-    els.status.classList.toggle("is-offline", !ok);
-    els.statusText.textContent = label || (ok ? "local" : "offline");
-    els.status.title = ok ? "Private service on l3b" : "Transcription service is offline";
+  function elapsedMs() {
+    if (!startedAt) return 0;
+    const paused = pausedAt ? Date.now() - pausedAt : 0;
+    return Math.max(0, Date.now() - startedAt - pausedTotal - paused);
+  }
+
+  function startTimer() {
+    stopTimer();
+    timerId = window.setInterval(() => {
+      if (state === "recording" || state === "paused") {
+        els.statusMain.textContent = fmtDuration(elapsedMs());
+      }
+    }, 500);
+  }
+
+  function stopTimer() {
+    if (timerId) window.clearInterval(timerId);
+    timerId = 0;
+  }
+
+  function setProgress(value, indeterminate) {
+    els.progress.hidden = false;
+    els.progress.classList.toggle("is-indeterminate", Boolean(indeterminate));
+    els.progressFill.style.width = indeterminate ? "" : `${Math.max(0, Math.min(100, value))}%`;
+  }
+
+  function hideProgress() {
+    els.progress.hidden = true;
+    els.progress.classList.remove("is-indeterminate");
+    els.progressFill.style.width = "0";
+  }
+
+  function showError(message, retryable) {
+    els.error.hidden = false;
+    els.errorText.textContent = message;
+    els.errorAction.hidden = !retryable;
+    els.errorAction.textContent = retryable ? "Retry" : "Dismiss";
+    if (!retryable) lastAttempt = null;
+    setStatus("Couldn’t transcribe", retryable ? "Try again." : "Dismiss to continue.");
+  }
+
+  function hideError() {
+    els.error.hidden = true;
+    els.errorText.textContent = "";
+    els.errorAction.hidden = true;
+  }
+
+  function setOnline(online) {
+    serviceOnline = online;
+    els.serviceStatus.textContent = online ? "Available" : "Offline";
+    if (state === "idle" && els.error.hidden) idleStatus();
   }
 
   async function checkHealth() {
     try {
       const response = await fetch("/api/health", { cache: "no-store" });
-      setStatus(response.ok);
+      setOnline(response.ok);
     } catch (error) {
-      setStatus(false);
+      setOnline(false);
     }
   }
 
-  async function openDb() {
-    if (!("indexedDB" in window)) throw new Error("no indexeddb");
+  function openDb() {
+    if (!("indexedDB" in window)) return Promise.reject(new Error("no indexeddb"));
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
@@ -168,8 +313,7 @@
 
   async function readEntries() {
     if (!db) return [];
-    const request = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
-    const all = await requestResult(request);
+    const all = await requestResult(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
     return all.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   }
 
@@ -181,10 +325,9 @@
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-    await trimEntries();
   }
 
-  async function deleteEntry(id) {
+  async function removeEntryFromDb(id) {
     if (!db) return;
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
@@ -194,19 +337,7 @@
     });
   }
 
-  async function trimEntries() {
-    if (!db) return;
-    const all = await readEntries();
-    if (all.length <= MAX_ENTRIES) return;
-    const tx = db.transaction(STORE, "readwrite");
-    for (const entry of all.slice(MAX_ENTRIES)) tx.objectStore(STORE).delete(entry.id);
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function clearEntries() {
+  async function clearDb() {
     if (!db) return;
     await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, "readwrite");
@@ -216,109 +347,208 @@
     });
   }
 
-  function createEntry(entry, isNew) {
+  function showBanner(text) {
+    els.banner.hidden = false;
+    els.bannerText.textContent = text;
+  }
+
+  function hideBanner() {
+    els.banner.hidden = true;
+    els.bannerText.textContent = "";
+  }
+
+  function visibleEntries() {
+    if (!query) return entries;
+    return entries.filter((entry) => {
+      const haystack = `${entry.text} ${entry.source || ""}`.toLowerCase();
+      return haystack.includes(query);
+    });
+  }
+
+  function makeEntry(entry, animate) {
     const article = document.createElement("article");
-    article.className = "entry" + (isNew ? " is-new" : "");
+    article.className = "entry" + (animate ? " is-new" : "");
     article.dataset.id = entry.id;
 
-    const meta = document.createElement("div");
-    meta.className = "entry-meta";
+    const head = document.createElement("div");
+    head.className = "entry-head";
+
     const time = document.createElement("time");
     time.dateTime = entry.createdAt;
-    time.textContent = fmtWhen(entry.createdAt);
-    meta.appendChild(time);
-    if (entry.durationMs > 0) {
-      const duration = document.createElement("span");
-      duration.className = "duration";
-      duration.textContent = fmtDuration(entry.durationMs);
-      meta.appendChild(duration);
+    time.textContent = fmtTime(entry.createdAt);
+    time.className = "entry-time";
+
+    const duration = document.createElement("span");
+    duration.className = "entry-duration";
+    duration.textContent = fmtDuration(entry.durationMs || 0);
+
+    head.append(time, duration);
+    if (entry.source === "upload") {
+      const source = document.createElement("span");
+      source.className = "entry-source";
+      source.textContent = "Uploaded";
+      head.appendChild(source);
     }
+
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "icon-button more";
+    more.setAttribute("aria-label", `Actions for note at ${fmtTime(entry.createdAt)}`);
+    more.setAttribute("aria-haspopup", "menu");
+    icon(more, "#i-more");
+    more.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openMenu(more, entry);
+    });
+    head.appendChild(more);
 
     const text = document.createElement("p");
     text.className = "entry-text";
     text.textContent = entry.text;
 
-    const actions = document.createElement("div");
-    actions.className = "entry-actions";
-    const copy = iconButton("Copy transcript", "#i-copy");
-    copy.addEventListener("click", () => copyText(entry.text, copy));
-    const remove = iconButton("Delete transcript", "#i-trash");
-    remove.addEventListener("click", () => removeEntry(entry.id));
-    actions.append(copy, remove);
-
-    article.append(meta, text, actions);
-    if (isNew) {
-      window.setTimeout(() => article.classList.remove("is-new"), 500);
-    }
+    article.append(head, text);
     return article;
   }
 
-  function syncVisibility() {
-    const has = entries.length > 0;
-    els.empty.hidden = has;
-    els.history.hidden = !has;
-    els.count.textContent = has ? `${entries.length} ${entries.length === 1 ? "note" : "notes"}` : "";
-    els.clear.hidden = !has;
-    if (state === "idle") {
-      els.composerTitle.textContent = has ? "Record another note" : "Tap to record";
+  function render(animateId) {
+    const visible = visibleEntries();
+    els.entries.replaceChildren();
+    const groups = new Map();
+    for (const entry of visible) {
+      const date = new Date(entry.createdAt);
+      const key = Number.isNaN(date.getTime()) ? "unknown" : dateKey(date);
+      if (!groups.has(key)) groups.set(key, { date, entries: [] });
+      groups.get(key).entries.push(entry);
     }
+
+    for (const group of groups.values()) {
+      const section = document.createElement("section");
+      section.className = "group";
+      const title = document.createElement("h2");
+      title.className = "group-title";
+      title.textContent = group.date && !Number.isNaN(group.date.getTime()) ? groupLabel(group.date) : "Earlier";
+      section.appendChild(title);
+      for (const entry of group.entries) {
+        section.appendChild(makeEntry(entry, entry.id === animateId));
+      }
+      els.entries.appendChild(section);
+    }
+
+    const hasEntries = entries.length > 0;
+    const hasVisible = visible.length > 0;
+    els.empty.hidden = hasEntries || searching;
+    els.history.hidden = !hasEntries && !searching;
+    els.searchbar.hidden = !searching;
+    els.noResults.hidden = !(searching && !hasVisible);
+    els.searchCount.textContent = searching ? `${visible.length} of ${entries.length}` : "";
+    if (searching && !hasVisible) {
+      els.noResults.textContent = query ? `No notes match “${els.searchInput.value.trim()}”.` : "Start typing to search.";
+    }
+    els.searchOpen.disabled = !hasEntries;
+    els.searchQuick.hidden = !hasEntries;
+    els.exportJson.disabled = !hasEntries;
+    els.exportText.disabled = !hasEntries;
+    els.clearOpen.disabled = !hasEntries;
+    updateStorageNote();
+    if (state === "idle") idleStatus();
   }
 
-  function renderAll() {
-    els.entries.replaceChildren(...entries.map((entry) => createEntry(entry, false)));
-    syncVisibility();
-  }
-
-  async function loadHistory() {
-    try {
-      db = await openDb();
-      entries = await readEntries();
-    } catch (error) {
-      dbFailed = true;
-      entries = [];
-      els.privacyText.textContent = "History can’t be saved in this browser.";
-    }
-    renderAll();
+  function updateStorageNote() {
+    if (!els.storageNote) return;
+    const count = entries.length;
+    const bytes = entries.reduce((sum, entry) => sum + (entry.text ? entry.text.length : 0), 0);
+    const size = bytes > 1024 ? `${Math.round(bytes / 1024)} KB` : `${bytes} B`;
+    els.storageNote.textContent = count
+      ? `${count} ${count === 1 ? "note" : "notes"} · about ${size} of text, stored in this browser.`
+      : "Notes are stored in this browser only.";
   }
 
   async function saveEntry(entry) {
     entries.unshift(entry);
-    els.entries.prepend(createEntry(entry, true));
-    syncVisibility();
+    entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    render(entry.id);
     if (!db) return;
     try {
       await putEntry(entry);
     } catch (error) {
       dbFailed = true;
-      els.privacyText.textContent = "History can’t be saved in this browser.";
+      showBanner("This browser can’t save history. Notes will disappear when you close this tab.");
     }
   }
 
-  async function removeEntry(id) {
-    const node = document.querySelector(`.entry[data-id="${CSS.escape(id)}"]`);
-    entries = entries.filter((entry) => entry.id !== id);
-    if (node) node.remove();
-    syncVisibility();
-    try {
-      await deleteEntry(id);
-    } catch (error) {
-      /* The in-memory list is the visible truth if storage fails. */
-    }
-  }
+  function openMenu(button, entry) {
+    closeMenu();
+    const menu = document.createElement("div");
+    menu.className = "entry-menu";
+    menu.setAttribute("role", "menu");
 
-  function copyText(text, button) {
-    const done = () => {
-      button.classList.add("is-done");
-      button.setAttribute("aria-label", "Copied");
-      const use = button.querySelector("use");
-      setUse(use, "#i-check");
-      window.setTimeout(() => {
-        button.classList.remove("is-done");
-        button.setAttribute("aria-label", "Copy transcript");
-        setUse(use, "#i-copy");
-      }, 1600);
+    const copy = makeButton("Copy text", "#i-copy");
+    copy.setAttribute("role", "menuitem");
+    copy.addEventListener("click", () => {
+      copyText(entry.text);
+      closeMenu();
+    });
+
+    const download = makeButton("Download .txt", "#i-download");
+    download.setAttribute("role", "menuitem");
+    download.addEventListener("click", () => {
+      downloadText(`voice-note-${entry.createdAt.slice(0, 10)}.txt`, `${entry.text}\n`);
+      closeMenu();
+    });
+
+    const remove = makeButton("Delete", "#i-trash");
+    remove.setAttribute("role", "menuitem");
+    remove.addEventListener("click", () => {
+      closeMenu();
+      deleteEntry(entry);
+    });
+
+    menu.append(copy, download, remove);
+    document.body.appendChild(menu);
+    activeMenu = menu;
+
+    const rect = button.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    let top = rect.bottom + 6;
+    if (top + menuRect.height > window.innerHeight - 8) top = rect.top - menuRect.height - 6;
+    let left = rect.right - menuRect.width;
+    left = Math.max(8, Math.min(left, window.innerWidth - menuRect.width - 8));
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+    copy.focus();
+
+    const onPointer = (event) => {
+      if (!menu.contains(event.target) && event.target !== button) closeMenu();
     };
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+        button.focus();
+      }
+    };
+    const onScroll = () => closeMenu();
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onScroll);
+    els.feed.addEventListener("scroll", onScroll, { passive: true });
+    menuCleanup = () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onScroll);
+      els.feed.removeEventListener("scroll", onScroll);
+    };
+  }
 
+  function closeMenu() {
+    if (menuCleanup) menuCleanup();
+    menuCleanup = null;
+    if (activeMenu) activeMenu.remove();
+    activeMenu = null;
+  }
+
+  function copyText(text) {
+    const done = () => showToast("Copied to clipboard.");
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
     } else {
@@ -338,58 +568,261 @@
       document.execCommand("copy");
       done();
     } catch (error) {
-      /* Clipboard is optional; do not claim success. */
+      showToast("Couldn’t copy. Select the text and copy manually.");
     } finally {
       area.remove();
     }
   }
 
-  function showError(message, retryable) {
-    els.error.hidden = false;
-    els.errorText.textContent = message;
-    els.errorAction.hidden = false;
-    els.errorAction.textContent = retryable ? "Retry" : "Dismiss";
-    if (!retryable) lastAttempt = null;
+  function downloadText(filename, text, type = "text/plain") {
+    const blob = new Blob([text], { type: `${type};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  function hideError() {
-    els.error.hidden = true;
-    els.errorText.textContent = "";
-    els.errorAction.hidden = true;
+  function showToast(text, actionLabel, action, duration = 3000) {
+    window.clearTimeout(toastTimer);
+    toastAction = action || null;
+    els.toastText.textContent = text;
+    els.toast.hidden = false;
+    els.toastAction.hidden = !actionLabel;
+    els.toastAction.textContent = actionLabel || "";
+    if (actionLabel) els.toastAction.focus({ preventScroll: true });
+    toastTimer = window.setTimeout(hideToast, duration);
   }
 
-  function updateTimer() {
-    if (state !== "recording" || !startedAt) return;
-    els.composerTitle.textContent = fmtDuration(performance.now() - startedAt);
+  function hideToast() {
+    window.clearTimeout(toastTimer);
+    toastTimer = 0;
+    toastAction = null;
+    els.toast.hidden = true;
+    els.toastAction.hidden = true;
   }
 
-  function startTimer() {
-    updateTimer();
-    timerId = window.setInterval(updateTimer, 200);
+  function deleteEntry(entry) {
+    if (pendingDelete) finalizePendingDelete();
+    entries = entries.filter((item) => item.id !== entry.id);
+    render();
+    removeEntryFromDb(entry.id).catch(() => {
+      showBanner("This browser couldn’t update history.");
+    });
+    pendingDelete = entry;
+    showToast("Note deleted.", "Undo", () => {
+      if (!pendingDelete) return;
+      const restored = pendingDelete;
+      pendingDelete = null;
+      window.clearTimeout(deleteTimer);
+      entries.push(restored);
+      entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      render(restored.id);
+      putEntry(restored).catch(() => showBanner("This browser couldn’t restore the note."));
+      hideToast();
+    }, 8000);
+    window.clearTimeout(deleteTimer);
+    deleteTimer = window.setTimeout(finalizePendingDelete, 8000);
   }
 
-  function stopTimer() {
-    if (timerId) window.clearInterval(timerId);
-    timerId = 0;
+  function finalizePendingDelete() {
+    pendingDelete = null;
+    window.clearTimeout(deleteTimer);
+  }
+
+  function exportJson() {
+    if (!entries.length) return;
+    downloadText(
+      `voice-notes-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify({ app: "voice-notes", version: 1, exportedAt: new Date().toISOString(), entries }, null, 2),
+      "application/json"
+    );
+    showToast("Export created in this browser.");
+  }
+
+  function exportText() {
+    if (!entries.length) return;
+    const body = entries
+      .map((entry) => {
+        const date = new Date(entry.createdAt);
+        const when = Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+        return `${when} · ${fmtDuration(entry.durationMs || 0)}\n${entry.text}`;
+      })
+      .join("\n\n---\n\n");
+    downloadText(`voice-notes-${new Date().toISOString().slice(0, 10)}.txt`, `${body}\n`);
+    showToast("Export created in this browser.");
+  }
+
+  async function importJson(file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("That import file is too large.");
+      return;
+    }
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.entries)) throw new Error("bad shape");
+      let added = 0;
+      let skipped = 0;
+      const existing = new Set(entries.map((entry) => entry.id));
+      for (const item of data.entries) {
+        if (!item || typeof item.text !== "string" || !item.text.trim()) {
+          skipped += 1;
+          continue;
+        }
+        const id = typeof item.id === "string" && item.id ? item.id : newId();
+        if (existing.has(id)) {
+          skipped += 1;
+          continue;
+        }
+        const createdAt = Number.isNaN(new Date(item.createdAt).getTime())
+          ? new Date().toISOString()
+          : new Date(item.createdAt).toISOString();
+        const next = {
+          id,
+          text: item.text,
+          createdAt,
+          durationMs: Number.isFinite(item.durationMs) ? Math.max(0, item.durationMs) : 0,
+          source: item.source === "upload" ? "upload" : "microphone",
+        };
+        existing.add(id);
+        entries.push(next);
+        if (db) await putEntry(next);
+        added += 1;
+      }
+      entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      render();
+      showToast(`${added} imported${skipped ? `, ${skipped} skipped` : ""}.`);
+    } catch (error) {
+      showToast("That file isn’t a valid voice-notes export.");
+    }
+  }
+
+  function openSearch() {
+    if (!entries.length) return;
+    closeSheet();
+    searching = true;
+    query = "";
+    els.searchInput.value = "";
+    els.searchbar.hidden = false;
+    render();
+    els.searchInput.focus();
+    els.feed.scrollTop = 0;
+  }
+
+  function closeSearch() {
+    searching = false;
+    query = "";
+    els.searchInput.value = "";
+    els.searchbar.hidden = true;
+    render();
+  }
+
+  function openSheet() {
+    els.sheet.showModal();
+    updateStorageNote();
+    checkHealth();
+  }
+
+  function closeSheet() {
+    if (els.sheet.open) els.sheet.close();
+  }
+
+  function applyTheme(pref) {
+    settings.theme = pref;
+    try {
+      localStorage.setItem("asr-theme", pref);
+    } catch (error) {
+      /* Preferences are optional. */
+    }
+    const dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.themePref = pref;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0b0b0a" : "#f7f7f4");
+    for (const chip of els.themeChips.querySelectorAll(".chip")) {
+      chip.setAttribute("aria-pressed", String(chip.dataset.value === pref));
+    }
+  }
+
+  function buildChips(container, options, current, onSelect) {
+    container.replaceChildren(
+      ...options.map(([value, label]) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.dataset.value = value;
+        chip.textContent = label;
+        chip.setAttribute("aria-pressed", String(value === current));
+        chip.addEventListener("click", () => onSelect(value));
+        return chip;
+      })
+    );
+  }
+
+  function setLanguage(value) {
+    settings.language = value;
+    try {
+      localStorage.setItem("asr-language", value);
+    } catch (error) {
+      /* Optional. */
+    }
+    for (const chip of els.langChips.querySelectorAll(".chip")) {
+      chip.setAttribute("aria-pressed", String(chip.dataset.value === value));
+    }
+  }
+
+  function setVad(value) {
+    settings.vad = Boolean(value);
+    try {
+      localStorage.setItem("asr-vad", settings.vad ? "1" : "0");
+    } catch (error) {
+      /* Optional. */
+    }
+    els.vad.setAttribute("aria-checked", String(settings.vad));
+  }
+
+  function loadSettings() {
+    try {
+      const theme = localStorage.getItem("asr-theme");
+      if (theme === "light" || theme === "dark" || theme === "system") settings.theme = theme;
+      const language = localStorage.getItem("asr-language");
+      if (language && LANGUAGE_OPTIONS.some(([value]) => value === language)) settings.language = language;
+      const vad = localStorage.getItem("asr-vad");
+      if (vad === "0" || vad === "1") settings.vad = vad === "1";
+    } catch (error) {
+      /* Defaults. */
+    }
+    buildChips(els.langChips, LANGUAGE_OPTIONS, settings.language, setLanguage);
+    buildChips(els.themeChips, THEME_OPTIONS, settings.theme, applyTheme);
+    setVad(settings.vad);
+    applyTheme(settings.theme);
   }
 
   function pickMime() {
-    const types = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"];
-    for (const type of types) {
-      if (window.MediaRecorder && MediaRecorder.isTypeSupported(type)) return type;
-    }
-    return "";
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    const types = [
+      "audio/webm;codecs=opus",
+      "audio/mp4;codecs=mp4a.40.2",
+      "audio/mp4",
+      "audio/ogg;codecs=opus",
+    ];
+    return types.find((type) => MediaRecorder.isTypeSupported(type)) || "";
   }
 
   function startWave(input) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     try {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume().catch(() => {});
       const source = audioCtx.createMediaStreamSource(input);
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.82;
       source.connect(analyser);
-      audioCtx.resume().catch(() => {});
       const data = new Uint8Array(analyser.fftSize);
       const bars = Array.from(els.wave.querySelectorAll("span"));
       const draw = () => {
@@ -401,10 +834,9 @@
           sum += value * value;
         }
         const level = Math.min(1, Math.sqrt(sum / data.length) * 5);
-        const now = performance.now();
         bars.forEach((bar, index) => {
-          const wobble = 0.72 + 0.28 * Math.sin(now / 180 + index * 0.8);
-          bar.style.height = `${(6 + level * 19 * wobble).toFixed(1)}px`;
+          const wobble = 0.72 + 0.28 * Math.sin(performance.now() / 180 + index * 0.8);
+          bar.style.transform = `scaleY(${(0.2 + level * wobble).toFixed(3)})`;
         });
         waveRaf = window.requestAnimationFrame(draw);
       };
@@ -416,6 +848,8 @@
 
   function cleanupCapture() {
     stopTimer();
+    if (maxTimer) window.clearTimeout(maxTimer);
+    maxTimer = 0;
     if (waveRaf) window.cancelAnimationFrame(waveRaf);
     waveRaf = 0;
     analyser = null;
@@ -432,7 +866,7 @@
       wakeLock = null;
     }
     els.wave.querySelectorAll("span").forEach((bar) => {
-      bar.style.height = "6px";
+      bar.style.transform = "scaleY(1)";
     });
   }
 
@@ -445,12 +879,20 @@
   }
 
   async function startRecording() {
+    if (state === "transcribing" || state === "uploading" || state === "finalizing") return;
     hideError();
-    if (state === "transcribing") return;
+    closeMenu();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
-      showError("This browser does not support microphone recording.", false);
+      showError("This browser doesn’t support microphone recording.", false);
       return;
     }
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
+    } catch (error) {
+      audioCtx = null;
+    }
+    setState("permission");
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -461,111 +903,178 @@
         },
       });
     } catch (error) {
-      const message = error && error.name === "NotAllowedError"
-        ? "Microphone access was denied. Allow it in your browser settings, then try again."
-        : "No microphone is available.";
-      showError(message, false);
+      if (audioCtx) audioCtx.close().catch(() => {});
+      audioCtx = null;
+      setState("idle");
+      showError(
+        error && error.name === "NotAllowedError"
+          ? "Microphone access is blocked. Allow it in your browser settings, then try again."
+          : "No microphone is available.",
+        false
+      );
       return;
     }
 
     const mime = pickMime();
     try {
-      recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
     } catch (error) {
       cleanupCapture();
-      showError("Recording could not start in this browser.", false);
+      setState("idle");
+      showError("Recording couldn’t start in this browser.", false);
       return;
     }
 
     chunks = [];
+    finalizing = false;
+    interrupted = false;
+    limitHit = false;
     recorder.ondataavailable = (event) => {
       if (event.data && event.data.size) chunks.push(event.data);
     };
-    recorder.onerror = () => {
-      cleanupCapture();
-      recorder = null;
-      setState("idle");
-      showError("Recording stopped unexpectedly. Try again.", false);
-    };
     recorder.onstop = finishRecording;
+    recorder.onerror = handleRecorderError;
+    if (recorder.stream) {
+      recorder.stream.getAudioTracks().forEach((track) => {
+        track.onended = handleRecorderError;
+      });
+    }
     recorder.start(1000);
-    startedAt = performance.now();
+    startedAt = Date.now();
+    pausedAt = 0;
+    pausedTotal = 0;
     setState("recording");
     startTimer();
     startWave(stream);
     requestWakeLock();
+    maxTimer = window.setTimeout(stopAtLimit, MAX_RECORD_MS + 20);
+  }
+
+  function stopAtLimit() {
+    if (state !== "recording" && state !== "paused") return;
+    limitHit = true;
+    stopRecording();
   }
 
   function stopRecording() {
-    if (recorder && recorder.state !== "inactive") recorder.stop();
+    if (finalizing) return;
+    if (!recorder || recorder.state === "inactive") {
+      finishRecording();
+      return;
+    }
+    finalizing = true;
+    setState("finalizing");
+    try {
+      recorder.stop();
+    } catch (error) {
+      finishRecording();
+    }
   }
 
-  async function finishRecording() {
-    const durationMs = performance.now() - startedAt;
+  function handleRecorderError() {
+    if (finalizing) return;
+    if (chunks.length) {
+      interrupted = true;
+      finalizing = true;
+      setStatus("Recording interrupted", "Kept what was captured.");
+      try {
+        if (recorder && recorder.state !== "inactive") recorder.stop();
+        else finishRecording();
+      } catch (error) {
+        finishRecording();
+      }
+      return;
+    }
+    cleanupCapture();
+    recorder = null;
+    setState("idle");
+    showError("Recording stopped unexpectedly. Try again.", false);
+  }
+
+  function finishRecording() {
+    if (!startedAt && !chunks.length) return;
+    const durationMs = elapsedMs();
     const type = (recorder && recorder.mimeType) || "audio/webm";
     const blob = new Blob(chunks, { type });
     chunks = [];
     cleanupCapture();
     recorder = null;
     startedAt = 0;
+    pausedAt = 0;
+    pausedTotal = 0;
+    finalizing = false;
 
-    if (blob.size < 1200) {
+    if (blob.size < 900 || durationMs < 400) {
       setState("idle");
       showError("That recording was too short. Tap the mic and try again.", false);
       return;
     }
     const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-    await transcribe(blob, durationMs, `recording.${extension}`);
+    const note = interrupted ? "Recording interrupted — transcribing what was captured." : null;
+    transcribe(blob, durationMs, `recording.${extension}`, note);
+    interrupted = false;
+    if (limitHit) {
+      limitHit = false;
+      showToast("Stopped at the 10-minute limit.");
+    }
   }
 
-  function startTranscribeTimer() {
-    transcribeStart = performance.now();
-    const tick = () => {
-      if (state !== "transcribing") return;
-      els.composerSub.textContent = `${fmtDuration(performance.now() - transcribeStart)} elapsed`;
-    };
-    tick();
-    transcribeTimer = window.setInterval(tick, 250);
+  function pauseRecording() {
+    if (state === "recording" && recorder && recorder.state === "recording") {
+      recorder.pause();
+      pausedAt = Date.now();
+      setState("paused");
+      startTimer();
+    } else if (state === "paused" && recorder && recorder.state === "paused") {
+      recorder.resume();
+      pausedTotal += Date.now() - pausedAt;
+      pausedAt = 0;
+      setState("recording");
+    }
   }
 
-  function stopTranscribeTimer() {
-    if (transcribeTimer) window.clearInterval(transcribeTimer);
-    transcribeTimer = 0;
-  }
-
-  async function transcribe(blob, durationMs, name) {
+  function transcribe(blob, durationMs, name, note) {
     hideError();
-    lastAttempt = { blob, durationMs, name };
-    transcribeAbort = new AbortController();
-    setState("transcribing");
-    startTranscribeTimer();
-
+    lastAttempt = { blob, durationMs, name, note };
     const form = new FormData();
     form.append("file", blob, name);
-    form.append("vad", "true");
+    form.append("vad", settings.vad ? "true" : "false");
+    if (settings.language !== "auto") form.append("language", settings.language);
 
-    try {
-      const response = await fetch("/api/transcribe", {
-        method: "POST",
-        body: form,
-        signal: transcribeAbort.signal,
-      });
-      let data = null;
-      try {
-        data = await response.json();
-      } catch (error) {
-        data = null;
-      }
-      if (!response.ok) {
-        const error = new Error("request failed");
-        error.status = response.status;
-        throw error;
+    setState("uploading");
+    startUploadProgress();
+    transcribeStart = Date.now();
+    const xhr = new XMLHttpRequest();
+    transcribeXhr = xhr;
+    xhr.open("POST", "/api/transcribe");
+    xhr.responseType = "json";
+    xhr.timeout = 15 * 60 * 1000;
+
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable) return;
+      const percent = Math.round((event.loaded / event.total) * 100);
+      setProgress(percent, false);
+      setStatus(`Uploading ${percent}%`, "Keep this screen open.");
+    };
+    xhr.upload.onload = () => {
+      if (state !== "uploading") return;
+      setState("transcribing");
+      setProgress(0, true);
+      startTranscribeTimer();
+    };
+    xhr.onload = () => {
+      const data = xhr.response && typeof xhr.response === "object" ? xhr.response : null;
+      if (xhr.status < 200 || xhr.status >= 300) {
+        failTranscription(mapError(xhr.status, data));
+        return;
       }
       const text = data && typeof data.text === "string" ? data.text.trim() : "";
       if (!text) {
-        throw new Error("empty");
+        failTranscription("No speech was detected. Try again closer to the microphone.");
+        return;
       }
-
+      stopTranscribeTimer();
+      hideProgress();
       const entry = {
         id: newId(),
         text,
@@ -573,53 +1082,106 @@
         durationMs: Math.max(0, Math.round(durationMs || 0)),
         source: name.startsWith("recording.") ? "microphone" : "upload",
       };
-      await saveEntry(entry);
-      lastAttempt = null;
+      saveEntry(entry).then(() => {
+        lastAttempt = null;
+        setState("idle");
+        setOnline(true);
+        hideError();
+        if (note) showToast(note);
+        if (els.feed.scrollTop < 120) els.feed.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+        els.live.textContent = "Transcript saved.";
+      });
+    };
+    xhr.onerror = () => failTranscription("Connection lost. Your recording is still here — try again.");
+    xhr.ontimeout = () => failTranscription("The transcription timed out. Try again.");
+    xhr.onabort = () => {
       stopTranscribeTimer();
+      hideProgress();
+      transcribeXhr = null;
+      lastAttempt = null;
       setState("idle");
       hideError();
-      setStatus(true);
-      els.live.textContent = "Transcript saved.";
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (error) {
-      stopTranscribeTimer();
-      setState("idle");
-      if (error && error.name === "AbortError") {
-        showError("Transcription cancelled.", false);
-        return;
-      }
-      if (error && error.status === 413) {
-        showError("That recording is too large. Try a shorter clip.", false);
-      } else if (error && error.status === 415) {
-        showError("That audio format is not supported.", false);
-      } else if (error && (error.status === 401 || error.status === 403)) {
-        showError("The local transcription service rejected the request.", false);
-      } else if (error && error.status >= 500) {
-        setStatus(false);
-        showError("The local transcription service is unavailable. Try again.", true);
-      } else if (error && error.message === "empty") {
-        showError("No speech was detected. Try again closer to the microphone.", true);
-      } else {
-        setStatus(false);
-        showError("Transcription failed. Check your connection and try again.", true);
-      }
-    } finally {
-      transcribeAbort = null;
+      showToast("Transcription cancelled.");
+    };
+    xhr.send(form);
+  }
+
+  function startUploadProgress() {
+    setProgress(0, false);
+  }
+
+  function startTranscribeTimer() {
+    stopTranscribeTimer();
+    transcribeStart = Date.now();
+    transcribeTimer = window.setInterval(() => {
+      if (state !== "transcribing") return;
+      els.statusSub.textContent = `${fmtDuration(Date.now() - transcribeStart)} elapsed`;
+    }, 500);
+  }
+
+  function stopTranscribeTimer() {
+    if (transcribeTimer) window.clearInterval(transcribeTimer);
+    transcribeTimer = 0;
+  }
+
+  function reduceMotion() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function mapError(status, data) {
+    if (status === 413) return "That recording is over 64 MB. Try a shorter clip.";
+    if (status === 415) return "That audio format isn’t supported.";
+    if (status === 401 || status === 403) return "The transcription service rejected the request.";
+    if (status === 429) return "The service is busy. Try again in a moment.";
+    if (status >= 500) {
+      setOnline(false);
+      return "The transcription engine is unavailable. Try again.";
     }
+    return (data && data.error && typeof data.error === "string" && data.error) || "Transcription failed. Try again.";
+  }
+
+  function failTranscription(message) {
+    stopTranscribeTimer();
+    hideProgress();
+    transcribeXhr = null;
+    setState("idle");
+    showError(message, true);
+    if (message.includes("unavailable") || message.includes("Connection")) setOnline(false);
   }
 
   function cancelTranscription() {
-    if (transcribeAbort) transcribeAbort.abort();
+    if (transcribeXhr) transcribeXhr.abort();
   }
 
-  async function getAudioDuration(file) {
+  function handleFile(file) {
+    if (!file) return;
+    hideError();
+    const lower = file.name.toLowerCase();
+    if (!ALLOWED_EXTENSIONS.some((extension) => lower.endsWith(extension))) {
+      showError("That file type isn’t supported. Try MP3, M4A, WAV, OGG, FLAC, or WebM.", false);
+      return;
+    }
+    if (file.size > MAX_UPLOAD) {
+      showError("That file is over 64 MB. Try a shorter clip.", false);
+      return;
+    }
+    if (file.size < 100) {
+      showError("That file is empty.", false);
+      return;
+    }
+    getAudioDuration(file).then((durationMs) => {
+      transcribe(file, durationMs, file.name, null);
+    });
+  }
+
+  function getAudioDuration(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
       const audio = new Audio();
-      let settled = false;
+      let done = false;
       const finish = (value) => {
-        if (settled) return;
-        settled = true;
+        if (done) return;
+        done = true;
         URL.revokeObjectURL(url);
         resolve(value);
       };
@@ -631,116 +1193,160 @@
     });
   }
 
-  async function handleFile(file) {
-    if (!file) return;
-    hideError();
-    if (file.size > MAX_UPLOAD) {
-      showError("That file is larger than 200 MB.", false);
-      return;
-    }
-    if (file.size < 100) {
-      showError("That file is empty.", false);
-      return;
-    }
-    const durationMs = await getAudioDuration(file);
-    await transcribe(file, durationMs, file.name || "audio");
+  function clearAll() {
+    if (!entries.length) return;
+    els.confirmText.textContent = `This removes ${entries.length} ${entries.length === 1 ? "transcript" : "transcripts"} from this browser. It can’t be undone.`;
+    els.confirmDelete.textContent = `Delete ${entries.length === 1 ? "note" : `${entries.length} notes`}`;
+    els.confirm.showModal();
   }
 
-  function clearHistory() {
-    if (!entries.length) return;
-    if (!els.clear.classList.contains("is-armed")) {
-      els.clear.classList.add("is-armed");
-      els.clear.textContent = "Confirm clear";
-      window.clearTimeout(clearTimer);
-      clearTimer = window.setTimeout(() => {
-        els.clear.classList.remove("is-armed");
-        els.clear.textContent = "Clear all";
-      }, 4000);
-      return;
-    }
-    window.clearTimeout(clearTimer);
-    els.clear.classList.remove("is-armed");
-    els.clear.textContent = "Clear all";
+  async function doClearAll() {
+    els.confirm.close();
     entries = [];
-    renderAll();
-    clearEntries().catch(() => {
-      els.privacyText.textContent = "History can’t be saved in this browser.";
-    });
-    els.live.textContent = "History cleared.";
+    render();
+    try {
+      await clearDb();
+      hideBanner();
+    } catch (error) {
+      showBanner("This browser couldn’t clear history.");
+    }
+    showToast("All notes deleted.");
+  }
+
+  async function loadHistory() {
+    try {
+      db = await openDb();
+      entries = await readEntries();
+    } catch (error) {
+      dbFailed = true;
+      entries = [];
+      showBanner("This browser can’t save history. Notes will disappear when you close this tab.");
+    }
+    render();
   }
 
   function bind() {
-    els.themeToggle.addEventListener("click", () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try {
-        localStorage.setItem("asr-theme", next);
-      } catch (error) {
-        /* Preference is optional. */
-      }
-      syncTheme();
-    });
-
     els.mic.addEventListener("click", () => {
-      if (state === "recording") stopRecording();
+      if (state === "recording" || state === "paused") stopRecording();
       else if (state === "idle") startRecording();
     });
-
+    els.pause.addEventListener("click", pauseRecording);
     els.cancel.addEventListener("click", cancelTranscription);
     els.upload.addEventListener("click", () => els.file.click());
+    els.settings.addEventListener("click", openSheet);
+    els.sheetClose.addEventListener("click", closeSheet);
+    els.searchClose.addEventListener("click", closeSearch);
+    els.searchQuick.addEventListener("click", openSearch);
+    els.searchOpen.addEventListener("click", openSearch);
+    els.exportJson.addEventListener("click", exportJson);
+    els.exportText.addEventListener("click", exportText);
+    els.importOpen.addEventListener("click", () => els.importFile.click());
+    els.clearOpen.addEventListener("click", () => {
+      closeSheet();
+      clearAll();
+    });
+    els.confirmCancel.addEventListener("click", () => els.confirm.close());
+    els.confirmDelete.addEventListener("click", doClearAll);
+    els.errorAction.addEventListener("click", () => {
+      if (els.errorAction.textContent === "Retry" && lastAttempt) {
+        const attempt = lastAttempt;
+        hideError();
+        transcribe(attempt.blob, attempt.durationMs, attempt.name, attempt.note);
+      } else {
+        hideError();
+        setState("idle");
+      }
+    });
+    els.toastAction.addEventListener("click", () => {
+      if (toastAction) toastAction();
+    });
+
     els.file.addEventListener("change", () => {
       const file = els.file.files && els.file.files[0];
       els.file.value = "";
       handleFile(file);
     });
-    els.clear.addEventListener("click", clearHistory);
-    els.errorAction.addEventListener("click", () => {
-      if (els.errorAction.textContent === "Retry" && lastAttempt) {
-        const attempt = lastAttempt;
-        hideError();
-        transcribe(attempt.blob, attempt.durationMs, attempt.name);
-      } else {
-        hideError();
-      }
+    els.importFile.addEventListener("change", () => {
+      const file = els.importFile.files && els.importFile.files[0];
+      els.importFile.value = "";
+      closeSheet();
+      importJson(file);
+    });
+
+    els.searchInput.addEventListener("input", () => {
+      query = els.searchInput.value.trim().toLowerCase();
+      render();
+    });
+
+    els.vad.addEventListener("click", () => setVad(!settings.vad));
+
+    els.sheet.addEventListener("click", (event) => {
+      if (event.target === els.sheet) closeSheet();
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") return;
-      if (state === "recording") stopRecording();
-      else if (state === "transcribing") cancelTranscription();
+      if (event.key === "Escape") {
+        if (activeMenu) {
+          closeMenu();
+          return;
+        }
+        if (els.confirm.open) {
+          els.confirm.close();
+          return;
+        }
+        if (els.sheet.open) {
+          closeSheet();
+          return;
+        }
+        if (searching) {
+          closeSearch();
+          return;
+        }
+        if (state === "recording" || state === "paused") {
+          stopRecording();
+          return;
+        }
+        if (state === "transcribing" || state === "uploading") {
+          cancelTranscription();
+        }
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openSearch();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        checkHealth();
+        if ((state === "recording" || state === "paused") && recorder && recorder.state === "inactive" && chunks.length) {
+          finishRecording();
+        }
+      }
     });
 
     window.addEventListener("beforeunload", (event) => {
-      if (state === "recording" || state === "transcribing") {
+      if (state === "recording" || state === "paused" || state === "uploading" || state === "transcribing") {
         event.preventDefault();
         event.returnValue = "";
       }
     });
 
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (event) => {
-      try {
-        if (localStorage.getItem("asr-theme")) return;
-      } catch (error) {
-        return;
-      }
-      document.documentElement.dataset.theme = event.matches ? "dark" : "light";
-      syncTheme();
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener?.("change", () => {
+      if (settings.theme === "system") applyTheme("system");
     });
+
+    window.setInterval(() => {
+      if (!document.hidden) checkHealth();
+    }, 30000);
   }
 
-  function syncTheme() {
-    const dark = document.documentElement.dataset.theme === "dark";
-    setUse(els.themeIcon, dark ? "#i-sun" : "#i-moon");
-    els.themeToggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#0a0a09" : "#f5f5f2");
-  }
-
-  async function init() {
+  function init() {
     bind();
-    syncTheme();
+    loadSettings();
     setState("idle");
-    await loadHistory();
+    loadHistory();
     checkHealth();
   }
 
