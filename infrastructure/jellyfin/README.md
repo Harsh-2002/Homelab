@@ -558,6 +558,9 @@ metadata-level matches were different recordings. On the owner's instruction,
 the remaining **171 files (1,021 MB)** were discarded rather than guessed
 into the library; the list is in `/data/apps/music/discarded-staging.jsonl`
 and the inventory marks them `discarded`. No unpublished staging remains.
+The quarantined review audio (2.0 GB) and old move-originals audio (89 MB)
+were then cleared as residual; their JSON move/withdrawal records remain.
+The 8.1 GB of source originals for published tracks is retained.
 
 ## Transcoding
 
