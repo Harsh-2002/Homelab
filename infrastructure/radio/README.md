@@ -8,7 +8,7 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `8814445` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `d059cd4` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 
 The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
@@ -17,9 +17,9 @@ authenticated admin. The former native dev station is disabled and its public
 proxy route was removed. Its separate data directory is retained.
 
 - Production image:
+  `registry.l3b.cc.cd/radio@sha256:fdff1840829ae7000a5289e71be837f1ad683f806fe47e09eec852ea104eca6e`.
+- Production rollback image (`8814445`):
   `registry.l3b.cc.cd/radio@sha256:e02f7c01a37f7d9d27a8b6eebdafa007db6825b215d7b652f79c2e767bce313b`.
-- Production rollback image (`4a1b50b`):
-  `registry.l3b.cc.cd/radio@sha256:a65e28d03cd22f2e5cb6bf3a030818b686ce5fbce4ec202fc6477d4ed61e9d3d`.
 - Production runs non-root as UID 65532 in a shell-less, read-only image.
   `/data/apps/radio-production/jellyfin.key` is mounted read-only and points
   to a private credential.
