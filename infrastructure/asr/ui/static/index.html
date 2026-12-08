@@ -112,15 +112,6 @@
     </section>
 
     <section class="composer" id="composer" aria-label="Recorder">
-      <div class="wave-strip" aria-hidden="true">
-        <div class="wave" id="wave">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-      </div>
-
       <div class="composer-main">
         <button class="mic-button" id="mic" type="button" aria-label="Start recording" aria-pressed="false">
           <svg class="icon" aria-hidden="true"><use id="mic-icon" href="#i-mic"/></svg>
@@ -130,6 +121,11 @@
         <div class="status">
           <div class="status-main" id="status-main">Tap to record</div>
           <div class="status-sub" id="status-sub">Audio is deleted after transcription.</div>
+        </div>
+
+        <div class="wave" id="wave" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
         </div>
 
         <div class="composer-actions">

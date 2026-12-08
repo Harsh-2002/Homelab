@@ -823,7 +823,7 @@
     const bars = Array.from(els.wave.querySelectorAll("span"));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       bars.forEach((bar, index) => {
-        bar.style.transform = `scaleY(${(0.16 + 0.34 * Math.abs(Math.sin(index * 0.68))).toFixed(3)})`;
+        bar.style.transform = `scaleY(${(0.18 + 0.2 * Math.abs(Math.sin(index * 0.7))).toFixed(3)})`;
       });
       return;
     }
@@ -832,32 +832,36 @@
       audioCtx.resume().catch(() => {});
       const source = audioCtx.createMediaStreamSource(input);
       analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.7;
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.75;
       source.connect(analyser);
       const data = new Uint8Array(analyser.fftSize);
       const bucket = Math.floor(data.length / bars.length);
       const levels = new Array(bars.length).fill(0);
-      const draw = () => {
+      let last = 0;
+      const draw = (now) => {
         if (!analyser) return;
-        analyser.getByteTimeDomainData(data);
-        const paused = state === "paused";
-        for (let bar = 0; bar < bars.length; bar += 1) {
-          let sum = 0;
-          const start = bar * bucket;
-          for (let index = start; index < start + bucket; index += 1) {
-            const value = (data[index] - 128) / 128;
-            sum += value * value;
+        if (now - last > 110) {
+          last = now;
+          analyser.getByteTimeDomainData(data);
+          const paused = state === "paused";
+          for (let bar = 0; bar < bars.length; bar += 1) {
+            let sum = 0;
+            const start = bar * bucket;
+            for (let index = start; index < start + bucket; index += 1) {
+              const value = (data[index] - 128) / 128;
+              sum += value * value;
+            }
+            const rms = Math.sqrt(sum / bucket);
+            const target = paused || rms < 0.007 ? 0 : Math.min(1, Math.sqrt(rms) * 4.6);
+            levels[bar] += (target - levels[bar]) * (target > levels[bar] ? 0.32 : 0.18);
+            const height = 0.14 + levels[bar] * 0.8;
+            bars[bar].style.transform = `scaleY(${height.toFixed(3)})`;
           }
-          const rms = Math.sqrt(sum / bucket);
-          const target = paused || rms < 0.006 ? 0 : Math.min(1, Math.sqrt(rms) * 4.2);
-          levels[bar] = target > levels[bar] ? target : levels[bar] * 0.8;
-          const height = 0.06 + levels[bar] * 0.94;
-          bars[bar].style.transform = `scaleY(${height.toFixed(3)})`;
         }
         waveRaf = window.requestAnimationFrame(draw);
       };
-      draw();
+      draw(0);
     } catch (error) {
       analyser = null;
     }
@@ -883,7 +887,7 @@
       wakeLock = null;
     }
     els.wave.querySelectorAll("span").forEach((bar) => {
-      bar.style.transform = "scaleY(0.06)";
+      bar.style.transform = "scaleY(0.16)";
     });
   }
 

@@ -571,30 +571,14 @@ body[data-state="paused"] .status-main {
   text-overflow: ellipsis;
 }
 
-.wave-strip {
-  max-height: 0;
-  margin-bottom: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: max-height 0.3s var(--ease), opacity 0.2s var(--ease),
-    margin 0.3s var(--ease);
-}
-
-body[data-state="recording"] .wave-strip,
-body[data-state="paused"] .wave-strip {
-  max-height: 64px;
-  margin-bottom: 8px;
-  opacity: 1;
-}
-
 .wave {
   display: flex;
   align-items: center;
-  gap: 3px;
-  width: 100%;
-  height: 56px;
-  padding: 0 12px;
-  overflow: hidden;
+  gap: 2px;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 20px;
+  margin-right: 2px;
 }
 
 .wave span {
@@ -602,14 +586,16 @@ body[data-state="paused"] .wave-strip {
   min-width: 2px;
   height: 100%;
   border-radius: 999px;
-  background: var(--ink);
-  transform: scaleY(0.06);
+  background: var(--muted);
+  opacity: 0.62;
+  transform: scaleY(0.16);
   transform-origin: center;
-  opacity: 0.9;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s var(--ease);
 }
 
 body[data-state="paused"] .wave span {
-  opacity: 0.55;
+  opacity: 0.3;
 }
 
 .composer-actions {
@@ -1162,12 +1148,6 @@ body[data-state="paused"] #pause {
     font-size: 11px;
   }
 
-  .wave {
-    height: 52px;
-    gap: 2px;
-    padding: 0 6px;
-  }
-
   .entry-action {
     width: 42px;
     height: 42px;
@@ -1223,9 +1203,6 @@ body[data-state="paused"] #pause {
     display: none !important;
   }
 
-  .wave {
-    height: 46px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

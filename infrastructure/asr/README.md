@@ -6,7 +6,7 @@ GPU dependency.
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.3.7` (`sha256:dade8392238bab0187122332d61d4b3e4196effc6ef343d388934a4d63cbb62e`)
+- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/stt-ui:1.4.1` (`sha256:eba7c72534b1dc8b9d12583efe2fdf57294c1cc53e510f139f50e5926a2a52ad`)
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -61,9 +61,9 @@ private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves 
 
 - No site header, footer, brand bar, or persistent privacy line. One scrolling transcript
   feed and a bottom composer.
-- Large mic button, live timer and full-width 56-bar waveform, pause/resume, upload,
-  and direct per-note copy (with check feedback), download, and delete with undo. No
-  overflow menu.
+- Large mic button, live timer and a compact inline 10-bar waveform with slow,
+  smoothed movement, pause/resume, upload, and direct per-note copy (with check
+  feedback), download, and delete with undo. No overflow menu.
 - Search, export/import JSON, text export, settings (language, silence removal,
   Automatic/Light/Dark), and storage management live in the tabbed gear sheet.
 - History is stored **only** in the browser (IndexedDB). There is no server-side
@@ -95,7 +95,7 @@ single-container supervisor.
 Build and deploy the UI:
 
 ```bash
-docker build --network host -t l3b/asr-ui:1.3.7 infrastructure/asr/ui
+docker build --network host -t l3b/stt-ui:1.4.1 infrastructure/asr/ui
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
@@ -192,7 +192,7 @@ Runtime update:
 UI update:
 
 1. Edit `infrastructure/asr/ui/static/` and rebuild the image:
-   `docker build --network host -t l3b/asr-ui:<version> infrastructure/asr/ui`.
+   `docker build --network host -t l3b/stt-ui:<version> infrastructure/asr/ui`.
 2. Update the `ui.image` tag in `compose.yaml`, then redeploy the stack as above.
 3. Verify `/`, mic recording, upload, copy/delete/clear, and history persistence in a
    browser.
