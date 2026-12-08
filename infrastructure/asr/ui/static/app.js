@@ -133,6 +133,7 @@
   let deleteTimer = 0;
   let query = "";
   let searching = false;
+  let pinnedToLatest = true;
   let settings = { language: "auto", vad: true, theme: "system" };
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -319,7 +320,7 @@
   async function readEntries() {
     if (!db) return [];
     const all = await requestResult(db.transaction(STORE, "readonly").objectStore(STORE).getAll());
-    return all.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return all.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   }
 
   async function putEntry(entry) {
@@ -490,9 +491,10 @@
   }
 
   async function saveEntry(entry) {
-    entries.unshift(entry);
-    entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    entries.push(entry);
+    entries.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     render(entry.id);
+    scrollToLatest("smooth");
     if (!db) return;
     try {
       await putEntry(entry);
@@ -585,7 +587,7 @@
       pendingDelete = null;
       window.clearTimeout(deleteTimer);
       entries.push(restored);
-      entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      entries.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
       render(restored.id);
       putEntry(restored).catch(() => showBanner("This browser couldn’t restore the note."));
       hideToast();
@@ -659,8 +661,9 @@
         if (db) await putEntry(next);
         added += 1;
       }
-      entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      entries.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
       render();
+      scrollToLatest("auto");
       showToast(`${added} imported${skipped ? `, ${skipped} skipped` : ""}.`);
     } catch (error) {
       showToast("That file isn’t a valid voice-notes export.");
@@ -685,6 +688,7 @@
     els.searchInput.value = "";
     els.searchbar.hidden = true;
     render();
+    scrollToLatest("auto");
   }
 
   function openSheet() {
@@ -1112,7 +1116,6 @@
         setOnline(true);
         hideError();
         if (note) showToast(note);
-        if (els.feed.scrollTop < 120) els.feed.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
         els.live.textContent = "Transcript saved.";
       });
     };
@@ -1184,6 +1187,14 @@
 
   function reduceMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function scrollToLatest(behavior = "auto") {
+    pinnedToLatest = true;
+    els.feed.scrollTo({
+      top: els.feed.scrollHeight,
+      behavior: behavior === "smooth" && !reduceMotion() ? "smooth" : "auto",
+    });
   }
 
   function mapError(status, data) {
@@ -1287,6 +1298,7 @@
       showBanner("This browser can’t save history. Notes will disappear when you close this tab.");
     }
     render();
+    window.requestAnimationFrame(() => scrollToLatest("auto"));
   }
 
   function bind() {
@@ -1338,6 +1350,14 @@
     });
     els.toastAction.addEventListener("click", () => {
       if (toastAction) toastAction();
+    });
+
+    els.feed.addEventListener("scroll", () => {
+      pinnedToLatest = els.feed.scrollHeight - els.feed.clientHeight - els.feed.scrollTop < 32;
+    }, { passive: true });
+
+    window.addEventListener("resize", () => {
+      if (pinnedToLatest && !searching) scrollToLatest("auto");
     });
 
     els.file.addEventListener("change", () => {

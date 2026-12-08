@@ -6,7 +6,7 @@ GPU dependency.
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/stt-ui:1.4.5` (`sha256:72cec08f05bfef04df3f824fc053d0793599690dc7f0cbcfc076e15363dd37aa`)
+- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/stt-ui:1.4.6` (`sha256:6e15040239837c2434a7de64c9150d217bda2d375ff265b10575991d5ed70a07`)
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -66,9 +66,12 @@ private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves 
   feedback), download, and delete with undo. No overflow menu.
 - Search, export/import JSON, text export, settings (language, silence removal,
   Automatic/Light/Dark), and storage management live in the tabbed gear sheet.
-- History is stored **only** in the browser (IndexedDB). There is no server-side
-  transcript store, account, or sync. Browser storage is origin-isolated but not
-  encrypted at rest; clearing site data clears history.
+- History is stored **only** in the browser (IndexedDB). It reads chronologically:
+  oldest at the top, newest at the bottom. The feed opens at the latest note, keeps
+  new transcripts in view, and preserves the reader's position when they scroll up
+  and resize. There is no server-side transcript store, account, or sync. Browser
+  storage is origin-isolated but not encrypted at rest; clearing site data clears
+  history.
 - The browser never receives the ASR key. `asr-ui` injects it server-side for
   `POST /api/transcribe`; direct calls to `/v1/*` still require the Bearer key.
 - The proxy now rebuilds multipart uploads with only `file`, an allowlisted `language`,
@@ -95,7 +98,7 @@ single-container supervisor.
 Build and deploy the UI:
 
 ```bash
-docker build --network host -t l3b/stt-ui:1.4.5 infrastructure/asr/ui
+docker build --network host -t l3b/stt-ui:1.4.6 infrastructure/asr/ui
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
