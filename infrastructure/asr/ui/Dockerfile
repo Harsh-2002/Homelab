@@ -6,10 +6,12 @@ COPY main.go ./
 COPY static ./static
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /asr-ui .
 
-FROM scratch
+FROM alpine:3.22
 
+RUN apk add --no-cache ffmpeg
 COPY --from=build /asr-ui /asr-ui
 
+ENV HOME=/tmp
 USER 10001:10001
 EXPOSE 3000
 

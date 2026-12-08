@@ -87,7 +87,7 @@ function layout(inv, addresses = {}) {
   edge(1,'flow-caddy','flow-homepage');
   add(1,'flow-memory',1790,870,'OpenViking / Ollama',['Native OpenCode recall and capture','API key; Studio additionally SSO']);
   edge(1,'flow-homepage','flow-memory');
-  add(1,'flow-asr',1790,1630,'stt / public voice UI + asr API',['Public UI; private keyed API','Queue/rate limit; history in browser']);
+  add(1,'flow-asr',1790,1630,'stt / public voice UI + asr API',['One supervised container; public UI','Private keyed API; duration/global limits']);
   edge(1,'flow-caddy','flow-asr');
   add(1,'flow-opencode',1790,1060,'OpenCode / native',['Official plugin / automatic memory',inv.opencodeRemote?.state==='verified'?'Private HTTPS / browser verified':'Private HTTPS / handover pending']);
   edge(1,'flow-opencode','flow-memory');

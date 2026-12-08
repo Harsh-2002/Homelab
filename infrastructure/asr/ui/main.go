@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"embed"
 	"encoding/json"
@@ -8,16 +9,19 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"math"
 	"mime/multipart"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -85,6 +89,112 @@ func maxUploadBytes() int64 {
 		mb = 70
 	}
 	return int64(mb) << 20
+}
+
+func envInt(key string, fallback, minimum int) int {
+	value, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key)))
+	if err != nil || value < minimum {
+		return fallback
+	}
+	return value
+}
+
+func maxAudioSeconds() int {
+	return envInt("MAX_AUDIO_SECONDS", 600, 1)
+}
+
+func globalRequestsPerHour() int {
+	return envInt("GLOBAL_REQUESTS_PER_HOUR", 60, 1)
+}
+
+func ffprobeNumber(path string, args ...string) (float64, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	command := exec.CommandContext(ctx, "ffprobe", args...)
+	command.Stderr = io.Discard
+	output, err := command.Output()
+	if err != nil {
+		return 0, err
+	}
+	value, err := strconv.ParseFloat(strings.TrimSpace(string(output)), 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || value <= 0 {
+		return 0, errors.New("invalid audio duration")
+	}
+	return value, nil
+}
+
+func probePacketEnd(path string) (float64, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	command := exec.CommandContext(ctx, "ffprobe",
+		"-v", "error",
+		"-select_streams", "a:0",
+		"-show_entries", "packet=pts_time,duration_time",
+		"-of", "csv=p=0",
+		path,
+	)
+	command.Stderr = io.Discard
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		return 0, err
+	}
+	if err := command.Start(); err != nil {
+		return 0, err
+	}
+	end := 0.0
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		fields := strings.Split(scanner.Text(), ",")
+		if len(fields) == 0 {
+			continue
+		}
+		pts, err := strconv.ParseFloat(strings.TrimSpace(fields[0]), 64)
+		if err != nil {
+			continue
+		}
+		stop := pts
+		if len(fields) > 1 {
+			if duration, err := strconv.ParseFloat(strings.TrimSpace(fields[1]), 64); err == nil && duration > 0 {
+				stop += duration
+			}
+		}
+		if stop > end {
+			end = stop
+		}
+	}
+	scanErr := scanner.Err()
+	waitErr := command.Wait()
+	if waitErr != nil {
+		return 0, waitErr
+	}
+	if scanErr != nil {
+		return 0, scanErr
+	}
+	if math.IsNaN(end) || math.IsInf(end, 0) || end <= 0 {
+		return 0, errors.New("no audio packets")
+	}
+	return end, nil
+}
+
+func probeDuration(path string) (float64, error) {
+	if duration, err := ffprobeNumber(path,
+		"-v", "error",
+		"-show_entries", "format=duration",
+		"-of", "default=noprint_wrappers=1:nokey=1",
+		path,
+	); err == nil {
+		return duration, nil
+	}
+	if duration, err := ffprobeNumber(path,
+		"-v", "error",
+		"-select_streams", "a:0",
+		"-show_entries", "stream=duration",
+		"-of", "default=noprint_wrappers=1:nokey=1",
+		path,
+	); err == nil {
+		return duration, nil
+	}
+	return probePacketEnd(path)
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -222,6 +332,48 @@ type ipState struct {
 	hits   []time.Time
 }
 
+type globalLimiter struct {
+	mu    sync.Mutex
+	hits  []time.Time
+	limit int
+}
+
+func (g *globalLimiter) admit(now time.Time) (bool, int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	cutoff := now.Add(-time.Hour)
+	kept := g.hits[:0]
+	for _, hit := range g.hits {
+		if hit.After(cutoff) {
+			kept = append(kept, hit)
+		}
+	}
+	g.hits = kept
+	if len(g.hits) >= g.limit {
+		retry := int(g.hits[0].Add(time.Hour).Sub(now).Seconds()) + 1
+		if retry < 1 {
+			retry = 1
+		}
+		return false, retry
+	}
+	g.hits = append(g.hits, now)
+	return true, 0
+}
+
+func (g *globalLimiter) current(now time.Time) int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	cutoff := now.Add(-time.Hour)
+	kept := g.hits[:0]
+	for _, hit := range g.hits {
+		if hit.After(cutoff) {
+			kept = append(kept, hit)
+		}
+	}
+	g.hits = kept
+	return len(g.hits)
+}
+
 type queueTracker struct {
 	mu      sync.Mutex
 	waiting []string
@@ -255,6 +407,12 @@ func (q *queueTracker) start(id string) {
 		}
 	}
 	q.active = id
+}
+
+func (q *queueTracker) snapshot() (bool, int) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.active != "", len(q.waiting)
 }
 
 func (q *queueTracker) finish(id string) {
@@ -401,6 +559,19 @@ func newServer(asrURL, apiKey string) *http.Server {
 	var ipMu sync.Mutex
 	ipStates := make(map[string]*ipState)
 	tracker := &queueTracker{}
+	global := &globalLimiter{limit: globalRequestsPerHour()}
+	started := time.Now()
+	var stats struct {
+		requests         atomic.Int64
+		accepted         atomic.Int64
+		completed        atomic.Int64
+		rejectedIP       atomic.Int64
+		rejectedGlobal   atomic.Int64
+		rejectedQueue    atomic.Int64
+		rejectedDuration atomic.Int64
+		probeFailures    atomic.Int64
+		upstreamErrors   atomic.Int64
+	}
 
 	mux := http.NewServeMux()
 
@@ -429,6 +600,43 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	mux.HandleFunc("/internal/stats", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
+		}
+		active, waiting := tracker.snapshot()
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, map[string]any{
+			"uptime_seconds":        int(time.Since(started).Seconds()),
+			"global_used_last_hour": global.current(time.Now()),
+			"queue": map[string]any{
+				"active":  active,
+				"waiting": waiting,
+			},
+			"requests": map[string]int64{
+				"total":             stats.requests.Load(),
+				"accepted":          stats.accepted.Load(),
+				"completed":         stats.completed.Load(),
+				"rejected_ip":       stats.rejectedIP.Load(),
+				"rejected_global":   stats.rejectedGlobal.Load(),
+				"rejected_queue":    stats.rejectedQueue.Load(),
+				"rejected_duration": stats.rejectedDuration.Load(),
+				"probe_failures":    stats.probeFailures.Load(),
+				"upstream_errors":   stats.upstreamErrors.Load(),
+			},
+			"limits": map[string]int{
+				"max_upload_mb":     int(maxUploadBytes() >> 20),
+				"max_audio_seconds": maxAudioSeconds(),
+				"global_per_hour":   global.limit,
+				"ip_per_hour":       6,
+				"queue_slots":       cap(queueSlots),
+				"worker_slots":      cap(workerSlot),
+			},
+		})
 	})
 
 	mux.HandleFunc("/api/queue/", func(w http.ResponseWriter, r *http.Request) {
@@ -468,14 +676,23 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "multipart/form-data required"})
 			return
 		}
+		stats.requests.Add(1)
 
 		limit := maxUploadBytes()
 		if r.ContentLength > limit {
 			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
 			return
 		}
+		if allowed, retry := global.admit(time.Now()); !allowed {
+			stats.rejectedGlobal.Add(1)
+			w.Header().Set("Retry-After", strconv.Itoa(retry))
+			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "the hourly service limit has been reached; try again later"})
+			return
+		}
+
 		ip := clientIP(r)
 		if allowed, retry := admitIP(ipStates, &ipMu, ip); !allowed {
+			stats.rejectedIP.Add(1)
 			w.Header().Set("Retry-After", strconv.Itoa(retry))
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests; try again later"})
 			return
@@ -486,6 +703,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 		case queueSlots <- struct{}{}:
 			defer release(queueSlots)
 		default:
+			stats.rejectedQueue.Add(1)
 			w.Header().Set("Retry-After", "30")
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the queue is full; try again"})
 			return
@@ -558,6 +776,23 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
 			return
 		}
+		duration, err := probeDuration(incoming.Name())
+		if err != nil {
+			stats.probeFailures.Add(1)
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "could not read the audio duration"})
+			return
+		}
+		maxSeconds := maxAudioSeconds()
+		if duration > float64(maxSeconds)+5 {
+			stats.rejectedDuration.Add(1)
+			log.Printf("duration rejected: %.1fs (limit %ds)", duration, maxSeconds)
+			w.Header().Set("X-Max-Audio-Seconds", strconv.Itoa(maxSeconds))
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
+				"error":       "audio exceeds the " + strconv.Itoa(maxSeconds/60) + " minute limit",
+				"max_seconds": maxSeconds,
+			})
+			return
+		}
 		if forward == nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
 			return
@@ -598,6 +833,9 @@ func newServer(asrURL, apiKey string) *http.Server {
 		}
 		tracker.enqueue(jobID)
 		defer tracker.finish(jobID)
+		if _, waiting := tracker.snapshot(); waiting >= 5 {
+			log.Printf("queue pressure: %d waiting", waiting)
+		}
 
 		release(uploadSlots)
 		uploadHeld = false
@@ -607,6 +845,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 		tracker.start(jobID)
+		stats.accepted.Add(1)
 		defer release(workerSlot)
 
 		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", forward)
@@ -620,11 +859,18 @@ func newServer(asrURL, apiKey string) *http.Server {
 
 		response, err := client.Do(request)
 		if err != nil {
+			stats.upstreamErrors.Add(1)
 			log.Printf("transcription upstream error: %T", err)
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "transcription service unavailable"})
 			return
 		}
 		defer response.Body.Close()
+		if response.StatusCode >= 500 {
+			stats.upstreamErrors.Add(1)
+		}
+		if response.StatusCode >= 200 && response.StatusCode < 300 {
+			stats.completed.Add(1)
+		}
 
 		w.Header().Set("Content-Type", response.Header.Get("Content-Type"))
 		w.Header().Set("Cache-Control", "no-store")
@@ -668,7 +914,7 @@ func main() {
 	if apiKey == "" {
 		log.Fatal("ASR_API_KEY is required")
 	}
-	asrURL := strings.TrimRight(env("ASR_URL", "http://asr:8080"), "/")
+	asrURL := strings.TrimRight(env("ASR_URL", "http://127.0.0.1:8080"), "/")
 
 	server := newServer(asrURL, apiKey)
 	log.Printf("asr-ui listening on %s with backend %s", server.Addr, asrURL)

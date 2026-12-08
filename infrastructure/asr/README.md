@@ -1,12 +1,12 @@
 # ASR — Cohere Transcribe 2 Nano
 
-Private CPU-only speech-to-text for internal tools. One Portainer stack, one model, no
-GPU dependency.
+CPU-only speech-to-text with a public voice-notes UI and a private keyed API. One
+Portainer stack, one model, no GPU dependency.
 
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
-- Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/stt-ui:1.4.6` (`sha256:6e15040239837c2434a7de64c9150d217bda2d375ff265b10575991d5ed70a07`)
+- Stack: `asr` (Portainer ID 185, endpoint 2) · one supervised container `asr-ui` running the engine and UI
+- Image: `l3b/stt:1.5.3` (`sha256:96903723162d3db8dd7d1ce02fdd079a0b97303057a343a1728c206971ff2ab0`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -57,7 +57,8 @@ usable.
 ## Web UI
 
 `https://stt.l3b.cc.cd/` is the public voice-notes interface. It has no login. The
-private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves the UI.
+private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; the `asr` host does not serve
+the UI.
 
 - No site header, footer, brand bar, or persistent privacy line. One scrolling transcript
   feed and a bottom composer.
@@ -81,7 +82,11 @@ private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves 
   (Chrome/Firefox) or M4A/AAC (Safari); the ASR image includes ffmpeg. WAV, MP3, FLAC
   and OGG are native.
 - Queued uploads poll `GET /api/queue/{job}` and show `Waiting in queue` with the number
-  of requests ahead and elapsed time. No transcript or audio is stored server-side.
+  of requests ahead and elapsed time. State changes are announced once through a separate
+  polite live region; the per-second timer is not announced.
+- When reading older notes, a `Latest` pill returns to the bottom of the chronological
+  feed. It hides while a toast is showing and returns after the toast clears.
+- No transcript or audio is stored server-side.
 - No PWA, service worker, install prompt, or manifest. It is a web app; the only icon is
   `favicon.svg`, plus `og.png` for link previews.
 - UI assets are self-hosted (Inter variable font, hand-drawn SVG icons). No external
@@ -90,27 +95,35 @@ private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves 
 **Public exposure is UI-only.** Caddy has a positive `stt` path allowlist for the UI and
 `/api/*`; `/v1/*`, `/health`, `/inference*`, `/backends`, and `/load` are not routed on
 `stt` and return 403 to public clients. `asr` remains behind the private source gate.
-The UI proxy applies one active request per IP, six requests/hour per IP, a six-deep
-queue, two upload slots, and one ASR worker. A malicious upload can still occupy the
-worker; the remaining hardening is normalized duration enforcement inside the future
-single-container supervisor.
+The UI proxy applies one active request per IP, six requests/hour per IP, a
+sixty-request/hour global budget, a six-deep queue, two upload slots, and one ASR
+worker. Before a job enters the queue it decodes the staged file with `ffprobe` and
+rejects anything over 600 seconds, so the ten-minute limit cannot be bypassed by a
+direct upload. `GET /internal/stats` on the private `asr` host exposes queue depth,
+limits, and rejection counters for monitoring; it is not routed on the public `stt`
+host.
 
-Build and deploy the UI:
+Build and deploy the supervised container:
 
 ```bash
-docker build --network host -t l3b/stt-ui:1.4.6 infrastructure/asr/ui
+docker build --network host -t l3b/stt:1.5.3 -f infrastructure/asr/Dockerfile.single infrastructure/asr
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
-The Dockerfile is self-contained (Alpine Go build stage → scratch). `--network host` is
-only because this host intentionally has no default Docker bridge; the Go build itself
-uses no network. `infrastructure/asr/ui/build.sh` is available for local binary builds.
+`Dockerfile.single` builds the Go UI in Alpine, then copies it into the existing
+`l3b/asr:0.8.57-2` engine image. The engine image must exist locally first. The
+supervisor starts the engine on `0.0.0.0:8080` (Docker network only, never published),
+waits for `/health`, then starts the UI on `0.0.0.0:3000`; if either process exits, the
+other is stopped and Docker's restart policy applies. The standalone `l3b/stt-ui`
+image remains available for UI-only development.
 
 If the ASR key is rotated, update both `/data/apps/asr/runtime.env` and
-`/data/apps/asr/ui.env`, then redeploy the stack. The UI image is 11 MB, read-only,
-non-root, 512 MB memory limit and 256 MB `/tmp` for 64 MB upload staging; the ASR engine
-remains the 1.5 GB component. The public UI adds 64 MB/10-minute upload limits, one
-active request per IP, six requests/hour per IP, a six-deep queue, and one worker.
+`/data/apps/asr/ui.env`, then redeploy the stack. The supervisor removes
+`CRISPASR_API_KEYS` from the UI process environment, so the UI only receives
+`ASR_API_KEY`. The combined container is read-only, non-root, 2 GB memory, 768 MB
+`/tmp`, and 320 pids; the engine is the 1.5 GB component. The public UI keeps the
+64 MB/ten-minute upload cap, one active request per IP, six requests/hour per IP,
+a sixty-request/hour global budget, a six-deep queue, and one worker.
 
 ## API
 
@@ -126,6 +139,7 @@ the key server-side.
 | `POST /api/transcribe` on `stt` | none (public, queued/rate-limited) | UI proxy → ASR, key injected server-side |
 | `GET /api/health` on `stt` | none (public) | UI + ASR health |
 | `GET /api/queue/{job}` on `stt` | none (public) | queue position only; `X-Job-Id` is sent by the UI |
+| `GET /internal/stats` on `asr` | none (private network) | queue depth, limits, and rejection counters |
 | `GET /health` on `asr` | none (private network) | ASR engine health |
 | `POST /v1/audio/transcriptions` on `asr` | Bearer + private network | OpenAI-compatible API |
 | `GET /v1/models`, `/backends` on `asr` | Bearer + private network | engine metadata |
@@ -148,11 +162,13 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
 
 ### Limits and behavior
 
-- The public UI caps uploads at 64 MB / 10 minutes; direct API calls remain capped at
-  200 MB by Caddy. The ASR container `/tmp` is a 512 MB tmpfs; ffmpeg temp files are removed after
-  each request. The UI proxy stages at most 70 MB while normalizing the multipart body.
-- ASR container 1.5 GB memory, observed RSS ~440–600 MB; UI container 512 MB. Pids 256 /
-  64; all capabilities dropped; read-only roots; non-root UID 10001.
+- The public UI caps uploads at 64 MB / 10 minutes. The proxy probes duration with
+  `ffprobe` before queueing; direct API calls remain capped at 200 MB by Caddy but still
+  benefit from the engine's own limits. The combined `/tmp` is a 768 MB tmpfs; ffmpeg
+  temp files are removed after each request. The UI stages at most 70 MB while
+  normalizing the multipart body.
+- Combined container 2 GB memory, observed RSS ~377 MB at idle; 320 pids; all
+  capabilities dropped; read-only root; non-root UID 10001.
 - 14 languages: English, French, German, Italian, Spanish, Portuguese, Greek, Dutch,
   Polish, Mandarin, Japanese, Korean, Vietnamese, Arabic. **No Hindi or other Indian
   languages.**
@@ -166,11 +182,13 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
 ## Files
 
 - `infrastructure/asr/Dockerfile` — Debian slim + CrispASR CPU binary + ffmpeg
-- `infrastructure/asr/compose.yaml` — Portainer stack (engine + UI)
-- `infrastructure/asr/ui/main.go` — static server and key-injecting proxy
+- `infrastructure/asr/Dockerfile.single` — combined engine + UI image
+- `infrastructure/asr/single/run.sh` — two-process supervisor
+- `infrastructure/asr/compose.yaml` — one-container Portainer stack
+- `infrastructure/asr/ui/main.go` — static server, duration probe, and key-injecting proxy
 - `infrastructure/asr/ui/static/` — HTML, CSS, JS, self-hosted Inter font, SVG icons
-- `infrastructure/asr/ui/Dockerfile` — scratch image for the 11 MB UI server
-- `infrastructure/l3b/Caddyfile` — private route split (`/` UI, `/v1/*` API)
+- `infrastructure/asr/ui/Dockerfile` — standalone Alpine UI image for development
+- `infrastructure/l3b/Caddyfile` — public UI plus private API route split
 - Live Caddyfile backups: `/data/apps/caddy/Caddyfile.bak.asr`,
   `/data/apps/caddy/Caddyfile.bak.asr-ui`
 
@@ -181,24 +199,24 @@ Model update:
 1. Download the replacement GGUF from `cstr/cohere-transcribe-2.0-nano-GGUF` (or the
    upstream Cohere repo), verify its SHA-256 against the Hugging Face LFS OID, and place
    it at `/data/apps/asr/models/nano-q4.gguf` (`root:root`, `0644`).
-2. `docker restart asr`; check `/health` and one transcription. No image rebuild needed.
+2. `docker restart asr-ui`; check `/health` and one transcription. No image rebuild needed.
 
 Runtime update:
 
 1. Download the new CrispASR CPU release, extract it under `/data/apps/asr/build/`,
-   and update the image tag/digest in `Dockerfile`/`compose.yaml`.
+   and update the image tag/digest in `Dockerfile`/`Dockerfile.single`.
 2. `docker build --network host -t l3b/asr:<version> -f infrastructure/asr/Dockerfile /data/apps/asr/build`
-3. `python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml`
-4. Verify `/health`, one 30 s clip, and `docker stats asr`; keep the previous image until
-   the new one passes.
+3. `docker build --network host -t l3b/stt:<version> -f infrastructure/asr/Dockerfile.single infrastructure/asr`
+4. Update the `asr-ui.image` tag, deploy the stack, and verify `/health`, one 30 s clip,
+   the keyed API, and `docker stats asr-ui`; keep the previous image until it passes.
 
 UI update:
 
-1. Edit `infrastructure/asr/ui/static/` and rebuild the image:
-   `docker build --network host -t l3b/stt-ui:<version> infrastructure/asr/ui`.
-2. Update the `ui.image` tag in `compose.yaml`, then redeploy the stack as above.
-3. Verify `/`, mic recording, upload, copy/delete/clear, and history persistence in a
-   browser.
+1. Edit `infrastructure/asr/ui/` and rebuild the combined image:
+   `docker build --network host -t l3b/stt:<version> -f infrastructure/asr/Dockerfile.single infrastructure/asr`.
+2. Update the `asr-ui.image` tag in `compose.yaml`, then redeploy the stack as above.
+3. Verify `/`, mic recording, upload, copy/delete/clear, queue feedback, the `Latest`
+   pill, and history persistence in a browser.
 
 ## Checksums
 

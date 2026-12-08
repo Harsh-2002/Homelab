@@ -681,6 +681,44 @@ body[data-state="paused"] #pause {
   flex: 1;
 }
 
+.jump-latest {
+  appearance: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 6;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  animation: jump-in 0.2s var(--ease) both;
+}
+
+.jump-latest .icon {
+  width: 14px;
+  height: 14px;
+}
+
+@keyframes jump-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 .text-button {
   appearance: none;
   padding: 0;
@@ -1088,6 +1126,11 @@ body[data-state="paused"] #pause {
   .icon-button:hover {
     color: var(--ink);
     background: var(--fill-hover);
+  }
+
+  .jump-latest:hover {
+    border-color: var(--ink);
+    background: var(--fill);
   }
 
   .mic-button:hover {

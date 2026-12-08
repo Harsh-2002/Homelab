@@ -95,8 +95,9 @@
 </g>
 <g data-node="true"><rect x="1790" y="1630" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="1657" font-size="19" fill="#18252c">stt / public voice UI + asr API</text>
-<text x="1804" y="1682" font-size="16" fill="#18252c">Public UI; private keyed API</text>
-<text x="1804" y="1707" font-size="16" fill="#18252c">Queue/rate limit; history in browser</text>
+<text x="1804" y="1682" font-size="16" fill="#18252c">One supervised container; public UI</text>
+<text x="1804" y="1707" font-size="16" fill="#18252c">Private keyed API; duration/global</text>
+<text x="1804" y="1732" font-size="16" fill="#18252c">limits</text>
 </g>
 <g data-node="true"><rect x="1790" y="1060" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="1087" font-size="19" fill="#18252c">OpenCode / native</text>

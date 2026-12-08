@@ -56,7 +56,7 @@
         "id": "asr",
         "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano + public web UI",
         "stack": "asr",
-        "state": "Portainer stack with engine and UI containers; public HTTPS UI at stt.l3b.cc.cd; asr.l3b.cc.cd private API only; CPU-only; Q4_K, VAD, 35 s chunks; public queue/rate limits; browser history"
+        "state": "Portainer stack with one supervised asr-ui container (engine + UI); public HTTPS UI at stt.l3b.cc.cd; asr.l3b.cc.cd private API only; CPU-only; Q4_K, VAD, 35 s chunks; server-side 600 s duration check, global/per-IP limits, queue feedback; browser history"
       },
       {
         "id": "pocketid",

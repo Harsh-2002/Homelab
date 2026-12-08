@@ -94,6 +94,8 @@
     toast: $("toast"),
     toastText: $("toast-text"),
     toastAction: $("toast-action"),
+    jumpLatest: $("jump-latest"),
+    queueLive: $("queue-live"),
     file: $("file"),
     importFile: $("import-file"),
     live: $("live"),
@@ -134,6 +136,7 @@
   let query = "";
   let searching = false;
   let pinnedToLatest = true;
+  let latestScrollUntil = 0;
   let settings = { language: "auto", vad: true, theme: "system" };
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -231,6 +234,7 @@
     } else {
       idleStatus();
     }
+    updateJumpLatest();
   }
 
   function elapsedMs() {
@@ -478,6 +482,7 @@
     els.clearOpen.disabled = !hasEntries;
     updateStorageNote();
     if (state === "idle") idleStatus();
+    updateJumpLatest();
   }
 
   function updateStorageNote() {
@@ -562,6 +567,7 @@
     els.toastAction.hidden = !actionLabel;
     els.toastAction.textContent = actionLabel || "";
     if (actionLabel) els.toastAction.focus({ preventScroll: true });
+    updateJumpLatest();
     toastTimer = window.setTimeout(hideToast, duration);
   }
 
@@ -571,6 +577,7 @@
     toastAction = null;
     els.toast.hidden = true;
     els.toastAction.hidden = true;
+    updateJumpLatest();
   }
 
   function deleteEntry(entry) {
@@ -696,10 +703,12 @@
     els.sheet.focus({ preventScroll: true });
     updateStorageNote();
     checkHealth();
+    updateJumpLatest();
   }
 
   function closeSheet() {
     if (els.sheet.open) els.sheet.close();
+    updateJumpLatest();
   }
 
   function rotateEmpty() {
@@ -1150,13 +1159,18 @@
   function startQueueWatch(jobId) {
     stopQueueWatch();
     queueJob = jobId;
+    els.queueLive.textContent = "";
     const tick = async () => {
       if (queueJob !== jobId || state !== "transcribing") return;
       try {
         const response = await fetch(`/api/queue/${encodeURIComponent(jobId)}`, { cache: "no-store" });
         if (response.ok && queueJob === jobId && state === "transcribing") {
           const data = await response.json();
-          queueState = data.state;
+          if (data.state !== queueState) {
+            queueState = data.state;
+            if (data.state === "queued") els.queueLive.textContent = "Waiting in queue.";
+            else if (data.state === "processing") els.queueLive.textContent = "Transcribing now.";
+          }
           const elapsed = fmtDuration(Date.now() - transcribeStart);
           if (data.state === "queued") {
             const ahead = Number(data.position) || 0;
@@ -1178,6 +1192,7 @@
     queueTimer = 0;
     queueJob = "";
     queueState = "";
+    els.queueLive.textContent = "";
   }
 
   function stopTranscribeTimer() {
@@ -1190,11 +1205,20 @@
   }
 
   function scrollToLatest(behavior = "auto") {
+    const smooth = behavior === "smooth" && !reduceMotion();
     pinnedToLatest = true;
+    if (smooth) latestScrollUntil = performance.now() + 900;
+    updateJumpLatest();
     els.feed.scrollTo({
       top: els.feed.scrollHeight,
-      behavior: behavior === "smooth" && !reduceMotion() ? "smooth" : "auto",
+      behavior: smooth ? "smooth" : "auto",
     });
+  }
+
+  function updateJumpLatest() {
+    const visible = entries.length > 0 && !searching && !pinnedToLatest &&
+      state === "idle" && els.toast.hidden && !els.sheet.open;
+    els.jumpLatest.hidden = !visible;
   }
 
   function mapError(status, data) {
@@ -1353,8 +1377,18 @@
     });
 
     els.feed.addEventListener("scroll", () => {
+      if (performance.now() < latestScrollUntil) {
+        pinnedToLatest = true;
+        updateJumpLatest();
+        return;
+      }
       pinnedToLatest = els.feed.scrollHeight - els.feed.clientHeight - els.feed.scrollTop < 32;
+      updateJumpLatest();
     }, { passive: true });
+
+    els.jumpLatest.addEventListener("click", () => {
+      scrollToLatest("smooth");
+    });
 
     window.addEventListener("resize", () => {
       if (pinnedToLatest && !searching) scrollToLatest("auto");

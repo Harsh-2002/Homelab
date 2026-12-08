@@ -81,6 +81,10 @@
     <symbol id="i-check" viewBox="0 0 24 24">
       <path d="m5 12.5 4.5 4.5L19 7"/>
     </symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24">
+      <path d="M12 5v14"/>
+      <path d="m6 13 6 6 6-6"/>
+    </symbol>
   </svg>
 
   <main class="app" id="app">
@@ -153,6 +157,11 @@
         <span id="error-text"></span>
         <button class="text-button" id="error-action" type="button" hidden>Retry</button>
       </div>
+
+      <button class="jump-latest" id="jump-latest" type="button" aria-label="Jump to the latest transcript" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+        <span>Latest</span>
+      </button>
     </section>
   </main>
 
@@ -243,6 +252,7 @@
   <input id="file" type="file" accept=".webm,.m4a,.mp4,.mp3,.wav,.ogg,.flac,audio/webm,audio/mp4,audio/mpeg,audio/wav,audio/ogg,audio/flac" hidden>
   <input id="import-file" type="file" accept=".json,application/json" hidden>
   <div class="sr-only" id="live" aria-live="polite"></div>
+  <div class="sr-only" id="queue-live" aria-live="polite"></div>
   <noscript><p class="noscript">This page needs JavaScript to record and transcribe audio.</p></noscript>
 </body>
 </html>

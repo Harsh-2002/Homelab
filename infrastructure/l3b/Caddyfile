@@ -149,19 +149,22 @@
 				max_size 200MB
 			}
 			handle /v1/* {
-				reverse_proxy asr:8080
+				reverse_proxy asr-ui:8080
 			}
 			handle /health {
-				reverse_proxy asr:8080
+				reverse_proxy asr-ui:8080
 			}
 			handle /inference* {
-				reverse_proxy asr:8080
+				reverse_proxy asr-ui:8080
 			}
 			handle /backends {
-				reverse_proxy asr:8080
+				reverse_proxy asr-ui:8080
 			}
 			handle /load {
-				reverse_proxy asr:8080
+				reverse_proxy asr-ui:8080
+			}
+			handle /internal/stats {
+				reverse_proxy asr-ui:3000
 			}
 			handle {
 				respond 404
