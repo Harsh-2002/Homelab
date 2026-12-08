@@ -25,7 +25,7 @@
     ["ar", "Arabic"],
   ];
   const THEME_OPTIONS = [
-    ["system", "System"],
+    ["system", "Automatic"],
     ["light", "Light"],
     ["dark", "Dark"],
   ];
@@ -87,7 +87,6 @@
     importOpen: $("import-open"),
     clearOpen: $("clear-open"),
     storageNote: $("storage-note"),
-    serviceStatus: $("service-status"),
     confirm: $("confirm"),
     confirmText: $("confirm-text"),
     confirmCancel: $("confirm-cancel"),
@@ -123,10 +122,11 @@
   let transcribeXhr = null;
   let transcribeTimer = 0;
   let transcribeStart = 0;
+  let queueTimer = 0;
+  let queueJob = "";
+  let queueState = "";
   let lastAttempt = null;
   let serviceOnline = null;
-  let activeMenu = null;
-  let menuCleanup = null;
   let toastTimer = 0;
   let toastAction = null;
   let pendingDelete = null;
@@ -149,14 +149,6 @@
     use.setAttribute("href", name);
     svg.appendChild(use);
     button.appendChild(svg);
-    return button;
-  }
-
-  function makeButton(label, iconName) {
-    const button = document.createElement("button");
-    button.type = "button";
-    icon(button, iconName);
-    button.append(document.createTextNode(label));
     return button;
   }
 
@@ -289,7 +281,6 @@
 
   function setOnline(online) {
     serviceOnline = online;
-    els.serviceStatus.textContent = online ? "Available" : "Offline";
     if (state === "idle" && els.error.hidden) idleStatus();
   }
 
@@ -379,6 +370,26 @@
     });
   }
 
+  function entryAction(label, iconName, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "entry-action";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    icon(button, iconName);
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      onClick(button);
+    });
+    return button;
+  }
+
+  function entryFilename(entry) {
+    const date = new Date(entry.createdAt);
+    const stamp = Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+    return `voice-note-${stamp.slice(0, 16).replace(/[:T]/g, "-")}.txt`;
+  }
+
   function makeEntry(entry, animate) {
     const article = document.createElement("article");
     article.className = "entry" + (animate ? " is-new" : "");
@@ -404,17 +415,18 @@
       head.appendChild(source);
     }
 
-    const more = document.createElement("button");
-    more.type = "button";
-    more.className = "icon-button more";
-    more.setAttribute("aria-label", `Actions for note at ${fmtTime(entry.createdAt)}`);
-    more.setAttribute("aria-haspopup", "menu");
-    icon(more, "#i-more");
-    more.addEventListener("click", (event) => {
-      event.stopPropagation();
-      openMenu(more, entry);
-    });
-    head.appendChild(more);
+    const when = fmtTime(entry.createdAt);
+    const suffix = when ? ` from ${when}` : "";
+    const actions = document.createElement("div");
+    actions.className = "entry-actions";
+    actions.append(
+      entryAction(`Copy transcript${suffix}`, "#i-copy", (button) => copyText(entry.text, button)),
+      entryAction(`Download transcript${suffix}`, "#i-download", () =>
+        downloadText(entryFilename(entry), `${entry.text}\n`)
+      ),
+      entryAction(`Delete transcript${suffix}`, "#i-trash", () => deleteEntry(entry))
+    );
+    head.appendChild(actions);
 
     const text = document.createElement("p");
     text.className = "entry-text";
@@ -490,79 +502,19 @@
     }
   }
 
-  function openMenu(button, entry) {
-    closeMenu();
-    const menu = document.createElement("div");
-    menu.className = "entry-menu";
-    menu.setAttribute("role", "menu");
-
-    const copy = makeButton("Copy text", "#i-copy");
-    copy.setAttribute("role", "menuitem");
-    copy.addEventListener("click", () => {
-      copyText(entry.text);
-      closeMenu();
-    });
-
-    const download = makeButton("Download .txt", "#i-download");
-    download.setAttribute("role", "menuitem");
-    download.addEventListener("click", () => {
-      downloadText(`voice-note-${entry.createdAt.slice(0, 10)}.txt`, `${entry.text}\n`);
-      closeMenu();
-    });
-
-    const remove = makeButton("Delete", "#i-trash");
-    remove.setAttribute("role", "menuitem");
-    remove.addEventListener("click", () => {
-      closeMenu();
-      deleteEntry(entry);
-    });
-
-    menu.append(copy, download, remove);
-    document.body.appendChild(menu);
-    activeMenu = menu;
-
-    const rect = button.getBoundingClientRect();
-    const menuRect = menu.getBoundingClientRect();
-    let top = rect.bottom + 6;
-    if (top + menuRect.height > window.innerHeight - 8) top = rect.top - menuRect.height - 6;
-    let left = rect.right - menuRect.width;
-    left = Math.max(8, Math.min(left, window.innerWidth - menuRect.width - 8));
-    menu.style.top = `${Math.max(8, top)}px`;
-    menu.style.left = `${left}px`;
-    copy.focus();
-
-    const onPointer = (event) => {
-      if (!menu.contains(event.target) && event.target !== button) closeMenu();
-    };
-    const onKey = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMenu();
-        button.focus();
+  function copyText(text, button) {
+    const done = () => {
+      showToast("Copied to clipboard.");
+      if (button) {
+        const use = button.querySelector("use");
+        if (use) use.setAttribute("href", "#i-check");
+        button.classList.add("is-copied");
+        window.setTimeout(() => {
+          if (use) use.setAttribute("href", "#i-copy");
+          button.classList.remove("is-copied");
+        }, 1400);
       }
     };
-    const onScroll = () => closeMenu();
-    document.addEventListener("pointerdown", onPointer, true);
-    document.addEventListener("keydown", onKey, true);
-    window.addEventListener("resize", onScroll);
-    els.feed.addEventListener("scroll", onScroll, { passive: true });
-    menuCleanup = () => {
-      document.removeEventListener("pointerdown", onPointer, true);
-      document.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("resize", onScroll);
-      els.feed.removeEventListener("scroll", onScroll);
-    };
-  }
-
-  function closeMenu() {
-    if (menuCleanup) menuCleanup();
-    menuCleanup = null;
-    if (activeMenu) activeMenu.remove();
-    activeMenu = null;
-  }
-
-  function copyText(text) {
-    const done = () => showToast("Copied to clipboard.");
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
     } else {
@@ -737,6 +689,7 @@
 
   function openSheet() {
     els.sheet.showModal();
+    els.sheet.focus({ preventScroll: true });
     updateStorageNote();
     checkHealth();
   }
@@ -867,30 +820,41 @@
   }
 
   function startWave(input) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const bars = Array.from(els.wave.querySelectorAll("span"));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      bars.forEach((bar, index) => {
+        bar.style.transform = `scaleY(${(0.16 + 0.34 * Math.abs(Math.sin(index * 0.68))).toFixed(3)})`;
+      });
+      return;
+    }
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       audioCtx.resume().catch(() => {});
       const source = audioCtx.createMediaStreamSource(input);
       analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.82;
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.7;
       source.connect(analyser);
       const data = new Uint8Array(analyser.fftSize);
-      const bars = Array.from(els.wave.querySelectorAll("span"));
+      const bucket = Math.floor(data.length / bars.length);
+      const levels = new Array(bars.length).fill(0);
       const draw = () => {
         if (!analyser) return;
         analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i += 1) {
-          const value = (data[i] - 128) / 128;
-          sum += value * value;
+        const paused = state === "paused";
+        for (let bar = 0; bar < bars.length; bar += 1) {
+          let sum = 0;
+          const start = bar * bucket;
+          for (let index = start; index < start + bucket; index += 1) {
+            const value = (data[index] - 128) / 128;
+            sum += value * value;
+          }
+          const rms = Math.sqrt(sum / bucket);
+          const target = paused || rms < 0.006 ? 0 : Math.min(1, Math.sqrt(rms) * 4.2);
+          levels[bar] = target > levels[bar] ? target : levels[bar] * 0.8;
+          const height = 0.06 + levels[bar] * 0.94;
+          bars[bar].style.transform = `scaleY(${height.toFixed(3)})`;
         }
-        const level = Math.min(1, Math.sqrt(sum / data.length) * 5);
-        bars.forEach((bar, index) => {
-          const wobble = 0.72 + 0.28 * Math.sin(performance.now() / 180 + index * 0.8);
-          bar.style.transform = `scaleY(${(0.2 + level * wobble).toFixed(3)})`;
-        });
         waveRaf = window.requestAnimationFrame(draw);
       };
       draw();
@@ -919,7 +883,7 @@
       wakeLock = null;
     }
     els.wave.querySelectorAll("span").forEach((bar) => {
-      bar.style.transform = "scaleY(1)";
+      bar.style.transform = "scaleY(0.06)";
     });
   }
 
@@ -934,7 +898,6 @@
   async function startRecording() {
     if (state === "transcribing" || state === "uploading" || state === "finalizing") return;
     hideError();
-    closeMenu();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
       showError("This browser doesn’t support microphone recording.", false);
       return;
@@ -1089,6 +1052,7 @@
   function transcribe(blob, durationMs, name, note) {
     hideError();
     lastAttempt = { blob, durationMs, name, note };
+    const jobId = newId();
     const form = new FormData();
     form.append("file", blob, name);
     form.append("vad", settings.vad ? "true" : "false");
@@ -1100,6 +1064,7 @@
     const xhr = new XMLHttpRequest();
     transcribeXhr = xhr;
     xhr.open("POST", "/api/transcribe");
+    xhr.setRequestHeader("X-Job-Id", jobId);
     xhr.responseType = "json";
     xhr.timeout = 15 * 60 * 1000;
 
@@ -1114,8 +1079,10 @@
       setState("transcribing");
       setProgress(0, true);
       startTranscribeTimer();
+      startQueueWatch(jobId);
     };
     xhr.onload = () => {
+      stopQueueWatch();
       const data = xhr.response && typeof xhr.response === "object" ? xhr.response : null;
       if (xhr.status < 200 || xhr.status >= 300) {
         failTranscription(mapError(xhr.status, data));
@@ -1148,6 +1115,7 @@
     xhr.onerror = () => failTranscription("Connection lost. Your recording is still here — try again.");
     xhr.ontimeout = () => failTranscription("The transcription timed out. Try again.");
     xhr.onabort = () => {
+      stopQueueWatch();
       stopTranscribeTimer();
       hideProgress();
       transcribeXhr = null;
@@ -1167,9 +1135,42 @@
     stopTranscribeTimer();
     transcribeStart = Date.now();
     transcribeTimer = window.setInterval(() => {
-      if (state !== "transcribing") return;
+      if (state !== "transcribing" || queueState === "queued") return;
       els.statusSub.textContent = `${fmtDuration(Date.now() - transcribeStart)} elapsed`;
     }, 500);
+  }
+
+  function startQueueWatch(jobId) {
+    stopQueueWatch();
+    queueJob = jobId;
+    const tick = async () => {
+      if (queueJob !== jobId || state !== "transcribing") return;
+      try {
+        const response = await fetch(`/api/queue/${encodeURIComponent(jobId)}`, { cache: "no-store" });
+        if (response.ok && queueJob === jobId && state === "transcribing") {
+          const data = await response.json();
+          queueState = data.state;
+          const elapsed = fmtDuration(Date.now() - transcribeStart);
+          if (data.state === "queued") {
+            const ahead = Number(data.position) || 0;
+            setStatus("Waiting in queue", ahead > 0 ? `${ahead} ahead · ${elapsed}` : `Next up · ${elapsed}`);
+          } else if (data.state === "processing") {
+            setStatus("Transcribing", `${elapsed} elapsed`);
+          }
+        }
+      } catch (error) {
+        /* The upload may still be finishing; the next poll retries. */
+      }
+      if (queueJob === jobId) queueTimer = window.setTimeout(tick, 1200);
+    };
+    queueTimer = window.setTimeout(tick, 700);
+  }
+
+  function stopQueueWatch() {
+    if (queueTimer) window.clearTimeout(queueTimer);
+    queueTimer = 0;
+    queueJob = "";
+    queueState = "";
   }
 
   function stopTranscribeTimer() {
@@ -1185,7 +1186,8 @@
     if (status === 413) return "That recording is over 64 MB. Try a shorter clip.";
     if (status === 415) return "That audio format isn’t supported.";
     if (status === 401 || status === 403) return "The transcription service rejected the request.";
-    if (status === 429 || status === 503) return "The service is busy. Try again in a moment.";
+    if (status === 429) return "Hourly limit reached. Try again later.";
+    if (status === 503) return "The service is busy. Try again in a moment.";
     if (status >= 500) {
       setOnline(false);
       return "The transcription engine is unavailable. Try again.";
@@ -1194,6 +1196,7 @@
   }
 
   function failTranscription(message) {
+    stopQueueWatch();
     stopTranscribeTimer();
     hideProgress();
     transcribeXhr = null;
@@ -1358,10 +1361,6 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
-        if (activeMenu) {
-          closeMenu();
-          return;
-        }
         if (els.confirm.open) {
           els.confirm.close();
           return;

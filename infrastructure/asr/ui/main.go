@@ -222,6 +222,79 @@ type ipState struct {
 	hits   []time.Time
 }
 
+type queueTracker struct {
+	mu      sync.Mutex
+	waiting []string
+	active  string
+}
+
+func (q *queueTracker) enqueue(id string) {
+	if id == "" {
+		return
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, waiting := range q.waiting {
+		if waiting == id {
+			return
+		}
+	}
+	q.waiting = append(q.waiting, id)
+}
+
+func (q *queueTracker) start(id string) {
+	if id == "" {
+		return
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for index, waiting := range q.waiting {
+		if waiting == id {
+			q.waiting = append(q.waiting[:index], q.waiting[index+1:]...)
+			break
+		}
+	}
+	q.active = id
+}
+
+func (q *queueTracker) finish(id string) {
+	if id == "" {
+		return
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.active == id {
+		q.active = ""
+	}
+	for index, waiting := range q.waiting {
+		if waiting == id {
+			q.waiting = append(q.waiting[:index], q.waiting[index+1:]...)
+			return
+		}
+	}
+}
+
+func (q *queueTracker) status(id string) (string, int, int, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if id == "" {
+		return "", 0, 0, false
+	}
+	if q.active == id {
+		return "processing", 0, len(q.waiting), true
+	}
+	ahead := 0
+	if q.active != "" {
+		ahead = 1
+	}
+	for index, waiting := range q.waiting {
+		if waiting == id {
+			return "queued", ahead + index, len(q.waiting), true
+		}
+	}
+	return "", 0, len(q.waiting), false
+}
+
 func admitIP(states map[string]*ipState, mu *sync.Mutex, ip string) (bool, int) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -327,6 +400,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 	queueSlots := make(chan struct{}, 6)
 	var ipMu sync.Mutex
 	ipStates := make(map[string]*ipState)
+	tracker := &queueTracker{}
 
 	mux := http.NewServeMux()
 
@@ -355,6 +429,29 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	mux.HandleFunc("/api/queue/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
+		}
+		id := strings.TrimPrefix(r.URL.Path, "/api/queue/")
+		if id == "" || len(id) > 80 || strings.ContainsAny(id, "/?#") {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid job id"})
+			return
+		}
+		state, ahead, depth, ok := tracker.status(id)
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"state": "unknown"})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"state":    state,
+			"position": ahead,
+			"depth":    depth,
+		})
 	})
 
 	mux.HandleFunc("/api/transcribe", func(w http.ResponseWriter, r *http.Request) {
@@ -495,6 +592,13 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 
+		jobID := strings.TrimSpace(r.Header.Get("X-Job-Id"))
+		if len(jobID) > 80 || strings.ContainsAny(jobID, "/?#") {
+			jobID = ""
+		}
+		tracker.enqueue(jobID)
+		defer tracker.finish(jobID)
+
 		release(uploadSlots)
 		uploadHeld = false
 		if !acquire(r.Context(), workerSlot, 8*time.Minute) {
@@ -502,6 +606,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the queue is full; try again"})
 			return
 		}
+		tracker.start(jobID)
 		defer release(workerSlot)
 
 		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", forward)

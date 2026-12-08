@@ -6,7 +6,7 @@ GPU dependency.
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.3.0` (`sha256:198da3bff1a626767b0a4e5c673f664360c5cbd8d043fd03c31a41a951a1bbb9`)
+- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/asr-ui:1.3.7` (`sha256:dade8392238bab0187122332d61d4b3e4196effc6ef343d388934a4d63cbb62e`)
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -61,10 +61,11 @@ private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves 
 
 - No site header, footer, brand bar, or persistent privacy line. One scrolling transcript
   feed and a bottom composer.
-- Large mic button, live timer/waveform, pause/resume, upload, and per-note copy,
-  download, and delete with undo.
+- Large mic button, live timer and full-width 56-bar waveform, pause/resume, upload,
+  and direct per-note copy (with check feedback), download, and delete with undo. No
+  overflow menu.
 - Search, export/import JSON, text export, settings (language, silence removal,
-  System/Light/Dark), and storage management live in the gear sheet.
+  Automatic/Light/Dark), and storage management live in the tabbed gear sheet.
 - History is stored **only** in the browser (IndexedDB). There is no server-side
   transcript store, account, or sync. Browser storage is origin-isolated but not
   encrypted at rest; clearing site data clears history.
@@ -76,6 +77,8 @@ private keyed API lives on `https://asr.l3b.cc.cd/v1/*`; `asr` no longer serves 
 - Public upload limit is 64 MB / 10 minutes. Browser recordings are WebM/Opus
   (Chrome/Firefox) or M4A/AAC (Safari); the ASR image includes ffmpeg. WAV, MP3, FLAC
   and OGG are native.
+- Queued uploads poll `GET /api/queue/{job}` and show `Waiting in queue` with the number
+  of requests ahead and elapsed time. No transcript or audio is stored server-side.
 - No PWA, service worker, install prompt, or manifest. It is a web app; the only icon is
   `favicon.svg`, plus `og.png` for link previews.
 - UI assets are self-hosted (Inter variable font, hand-drawn SVG icons). No external
@@ -92,7 +95,7 @@ single-container supervisor.
 Build and deploy the UI:
 
 ```bash
-docker build --network host -t l3b/asr-ui:1.3.0 infrastructure/asr/ui
+docker build --network host -t l3b/asr-ui:1.3.7 infrastructure/asr/ui
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
@@ -111,13 +114,15 @@ active request per IP, six requests/hour per IP, a six-deep queue, and one worke
 Health is public within the private network; transcription on `/v1/*` requires the Bearer
 key from `/data/apps/asr/runtime.env` (`CRISPASR_API_KEYS`, 32 random bytes, never
 committed). The web UI uses `/api/transcribe`, which is unauthenticated by owner request
-and relies on the private source gate; `asr-ui` inserts the key server-side.
+and protected by the queue, per-IP rate limit, and upload-size checks; `asr-ui` inserts
+the key server-side.
 
 | Path | Auth | Purpose |
 |---|---|---|
 | `GET /` on `stt` | none (public) | web UI |
 | `POST /api/transcribe` on `stt` | none (public, queued/rate-limited) | UI proxy → ASR, key injected server-side |
 | `GET /api/health` on `stt` | none (public) | UI + ASR health |
+| `GET /api/queue/{job}` on `stt` | none (public) | queue position only; `X-Job-Id` is sent by the UI |
 | `GET /health` on `asr` | none (private network) | ASR engine health |
 | `POST /v1/audio/transcriptions` on `asr` | Bearer + private network | OpenAI-compatible API |
 | `GET /v1/models`, `/backends` on `asr` | Bearer + private network | engine metadata |
