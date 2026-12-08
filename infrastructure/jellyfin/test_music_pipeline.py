@@ -122,6 +122,20 @@ class MusicPipelineTests(unittest.TestCase):
         self.assertNotIn("--cookies", command)
         self.assertNotIn("--js-runtimes", command)
 
+    def test_premium_only_track_is_not_a_source_block(self):
+        response = subprocess.CompletedProcess(
+            [], 1, "", "ERROR: This video is only available to Music Premium members")
+        with patch.object(sync.subprocess, "run", return_value=response):
+            self.assertEqual(list(sync.download(["AAAAAAAAAAA"], self.work, 1, "unused")),
+                             [("AAAAAAAAAAA", "premium_only")])
+        self.assertFalse((self.work / "youtube-paused").exists())
+        (self.work / "youtube-paused").write_text("0\n")
+        with patch.object(sync, "download", return_value=iter([("AAAAAAAAAAA", "premium_only")])):
+            self.assertEqual(sync.acquire(["AAAAAAAAAAA"], self.work, 1, "unused", resume=True),
+                             {"AAAAAAAAAAA": "premium_only"})
+        self.assertFalse((self.work / "youtube-paused").exists())
+        self.assertIn("AAAAAAAAAAA", sync.unavailable_videos(self.work))
+
     def test_unavailable_video_does_not_block_next_resume_candidate(self):
         log = self.work / "downloads.jsonl"
         log.write_text('{"id":"AAAAAAAAAAA","status":"video_unavailable"}\n'

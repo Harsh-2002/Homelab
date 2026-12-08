@@ -33,6 +33,7 @@ BACKOFF = re.compile(
     r"\b429\b|\b403\b|rate.limit|too many requests|not a bot|captcha|sign in to confirm",
     re.IGNORECASE,
 )
+PREMIUM_ONLY = re.compile(r"only available to Music Premium members", re.IGNORECASE)
 FALLBACK_REJECT = re.compile(
     r"\b(?:remix|live|cover|instrumental|karaoke|nightcore|sped[\s-]*up|slowed|8d|"
     r"reaction|mashup|tutorial|extended|edit|bootleg|acoustic|demo)\b",
@@ -349,7 +350,8 @@ def unavailable_videos(state):
                 continue  # Interrupted writes can leave a partial last record.
             if isinstance(row, dict) and row.get("id") and row.get("status"):
                 latest[row["id"]] = row["status"]
-    return {video for video, status in latest.items() if status == "video_unavailable"}
+    return {video for video, status in latest.items()
+            if status in {"video_unavailable", "premium_only"}}
 
 
 def inventory(songs, playlists, library, state, included):
@@ -443,6 +445,8 @@ def download(videos, state, jobs, yt_dlp, proxy=None, cookies=None, js_runtimes=
             with pause_lock:
                 pause_youtube(state, process.stderr)
             return "source_blocked"
+        if PREMIUM_ONLY.search(process.stderr):
+            return "premium_only"
         if process.returncode == 0 and any(
             (state / "audio" / (video + suffix)).is_file() for suffix in (".webm", ".m4a")
         ):
@@ -480,6 +484,8 @@ def fallback_download(candidate, original, state, yt_dlp, network_args, network_
     if BACKOFF.search(process.stderr):
         pause_youtube(state, process.stderr)
         return "source_blocked", None
+    if PREMIUM_ONLY.search(process.stderr):
+        return "premium_only", None
     if process.returncode:
         return "download_failed", None
     temporary = next((path for path in (audio / (prefix + ".webm"), audio / (prefix + ".m4a"))
@@ -609,7 +615,8 @@ def acquire(videos, state, jobs, yt_dlp, resume=False, ssh_host=None, known_host
         for video, status in download(videos, state, jobs, yt_dlp, proxy, cookies, js_runtimes):
             outcomes[video] = status
             log.write(json.dumps({"id": video, "status": status}) + "\n")
-    if resume and "staged" in outcomes.values():
+    if resume and any(status in {"staged", "premium_only", "video_unavailable"}
+                      for status in outcomes.values()):
         pause.unlink(missing_ok=True)
     return outcomes
 
