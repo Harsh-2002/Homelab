@@ -517,6 +517,21 @@ art. The batch used official Apple release covers and replaced marked fallbacks
 through the same verified catalog-repair path. It did not contact YouTube, and
 the source pause stayed in place.
 
+The remaining 213 anonymous staged files were then identified with
+metadata-only source lookups, which did not download media. All 213 returned
+a title, channel and duration. Exact-release research classified 201 as high
+confidence, seven as medium and five as unverified; 12 were duplicates of
+recordings already in Jellyfin.
+
+The verified batch published 189 tracks. Their four-second duration check,
+artist/album matching and artwork preflight all passed. Jellyfin reindexed
+to **1,139 tracks across 886 albums**, with no track missing display metadata
+and no album missing a Primary image. The 175 applicable marked fallbacks
+were replaced with official release covers; 199 generated fallbacks remain
+for releases without a verified official match. The 24 ambiguous or duplicate
+files remain in private staging. No audio was downloaded for this batch and
+the YouTube pause was not changed.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
