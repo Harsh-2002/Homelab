@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#f7f7f4">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Aggregate service statistics for the public voice-notes transcription service.">
   <title>Service stats · Voice notes</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,76 +17,38 @@
   <main class="stats">
     <header class="stats-head">
       <a class="back" href="/">← Voice notes</a>
-      <div class="head-row">
-        <div>
-          <h1>Service stats</h1>
-          <p class="sub">Aggregate usage for the public transcription service. No audio or transcripts are exposed.</p>
-        </div>
-        <span class="status-pill" id="status-pill" aria-live="polite"><span class="dot"></span><span id="status-text">Loading</span></span>
-      </div>
-      <div class="meta-line">
-        <span id="updated">Fetching latest metrics…</span>
-        <button class="refresh" id="refresh" type="button">Refresh</button>
-      </div>
+      <h1>Service stats</h1>
     </header>
 
     <section class="kpis" aria-label="Key metrics">
       <article class="kpi">
         <span class="kpi-label">Queue</span>
         <strong class="kpi-value" id="kpi-queue">—</strong>
-        <span class="kpi-note" id="kpi-queue-note">waiting now</span>
       </article>
       <article class="kpi">
         <span class="kpi-label">Success rate</span>
         <strong class="kpi-value" id="kpi-success">—</strong>
-        <span class="kpi-note" id="kpi-success-note">since service start</span>
       </article>
       <article class="kpi">
         <span class="kpi-label">p95 end to end</span>
         <strong class="kpi-value" id="kpi-p95">—</strong>
-        <span class="kpi-note" id="kpi-p95-note">queue + processing</span>
       </article>
       <article class="kpi">
         <span class="kpi-label">Uptime</span>
         <strong class="kpi-value" id="kpi-uptime">—</strong>
-        <span class="kpi-note" id="kpi-uptime-note">since service start</span>
       </article>
     </section>
 
     <div class="grid">
       <section class="card resources" aria-labelledby="resources-title">
-        <div class="card-head">
-          <h2 id="resources-title">Resources</h2>
-          <span class="card-note" id="resources-updated"></span>
-        </div>
+        <div class="card-head"><h2 id="resources-title">Resources</h2></div>
         <div class="meter-row">
           <div class="meter-label"><span>Container CPU</span><span id="cpu-value">—</span></div>
           <div class="meter"><span id="cpu-bar"></span></div>
-          <p class="hint">Percent of one CPU core; 400% means four cores saturated.</p>
         </div>
         <div class="meter-row">
           <div class="meter-label"><span>Container memory</span><span id="memory-value">—</span></div>
           <div class="meter"><span id="memory-bar"></span></div>
-        </div>
-        <div class="process-table" role="table" aria-label="Per-process resources">
-          <div class="process-row process-head" role="row">
-            <span role="columnheader">Process</span>
-            <span role="columnheader">CPU</span>
-            <span role="columnheader">RSS</span>
-            <span role="columnheader">Threads</span>
-          </div>
-          <div class="process-row" role="row">
-            <span role="cell">ASR engine <small>includes model</small></span>
-            <span role="cell" id="engine-cpu">—</span>
-            <span role="cell" id="engine-rss">—</span>
-            <span role="cell" id="engine-threads">—</span>
-          </div>
-          <div class="process-row" role="row">
-            <span role="cell">Web UI</span>
-            <span role="cell" id="ui-cpu">—</span>
-            <span role="cell" id="ui-rss">—</span>
-            <span role="cell" id="ui-threads">—</span>
-          </div>
         </div>
       </section>
 
@@ -98,12 +59,10 @@
         </div>
         <div class="stat-grid">
           <div><span>Requests</span><strong id="requests-total">—</strong></div>
-          <div><span>Accepted</span><strong id="requests-accepted">—</strong></div>
           <div><span>Completed</span><strong id="requests-completed">—</strong></div>
           <div><span>Failed</span><strong id="requests-failed">—</strong></div>
+          <div><span>Rejected</span><strong id="requests-rejected">—</strong></div>
         </div>
-        <h3>Rejections</h3>
-        <dl class="rejections" id="rejections"></dl>
       </section>
 
       <section class="card" aria-labelledby="latency-title">
@@ -114,14 +73,10 @@
         <div class="latency-row"><span>Queue wait</span><span><b id="queue-p50">—</b> p50</span><span><b id="queue-p95">—</b> p95</span></div>
         <div class="latency-row"><span>Processing</span><span><b id="proc-p50">—</b> p50</span><span><b id="proc-p95">—</b> p95</span></div>
         <div class="latency-row"><span>End to end</span><span><b id="e2e-p50">—</b> p50</span><span><b id="e2e-p95">—</b> p95</span></div>
-        <p class="hint" id="latency-note">Rolling sample of the latest accepted jobs.</p>
       </section>
 
       <section class="card" aria-labelledby="audio-title">
-        <div class="card-head">
-          <h2 id="audio-title">Audio</h2>
-          <span class="card-note">aggregate only</span>
-        </div>
+        <div class="card-head"><h2 id="audio-title">Audio</h2></div>
         <div class="stat-grid">
           <div><span>Minutes</span><strong id="audio-minutes">—</strong></div>
           <div><span>Clips</span><strong id="audio-clips">—</strong></div>
@@ -138,19 +93,8 @@
         <div class="chart" id="series-chart" role="img" aria-label="Requests per minute over the last 30 minutes"></div>
         <div class="chart-axis"><span>30 min ago</span><span>now</span></div>
       </section>
-
-      <section class="card" aria-labelledby="limits-title">
-        <div class="card-head"><h2 id="limits-title">Limits</h2></div>
-        <dl class="details" id="limits"></dl>
-      </section>
-
-      <section class="card" aria-labelledby="model-title">
-        <div class="card-head"><h2 id="model-title">Model</h2></div>
-        <dl class="details" id="model"></dl>
-      </section>
     </div>
-
-    <p class="footnote">Aggregate service metrics only. No IP addresses, request identifiers, audio, transcripts, or keys are exposed. Counters reset when the service restarts.</p>
+    <div class="sr-only" id="error-live" aria-live="polite"></div>
   </main>
 </body>
 </html>

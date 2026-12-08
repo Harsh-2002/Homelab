@@ -6,7 +6,7 @@ Portainer stack, one model, no GPU dependency.
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · one supervised container `asr-ui` running the engine and UI
-- Image: `l3b/stt:1.5.5` (`sha256:689707fc513dac69e032725409cf4b6daa9b0c9c42be57c5a08e05d978231e9e`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
+- Image: `l3b/stt:1.5.7` (`sha256:23ab6fbc202f384b57f65d9a0e49b85cd879af3a11226802938a41e78f9cd0f4`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -87,9 +87,11 @@ the UI.
 - When reading older notes, a `Latest` pill returns to the bottom of the chronological
   feed. It hides while a toast is showing and returns after the toast clears.
 - Public aggregate stats live at `https://stt.l3b.cc.cd/stats` with a JSON backing at
-  `/api/stats`: availability, queue, throughput, rejections, latency percentiles, audio
-  minutes, process/container resources, model, and limits. No IPs, request IDs, audio,
-  transcripts, or keys are exposed.
+  `/api/stats`: queue, success rate, p95 latency, uptime, traffic and rejections,
+  queue/processing/end-to-end percentiles, audio minutes, container resources, and a
+  30-minute series. The page shows the combined service only, not separate engine/UI
+  process rows. `/internal/stats` adds model, limits, and per-process detail. No IPs,
+  request IDs, audio, transcripts, or keys are exposed.
 - No transcript or audio is stored server-side.
 - No PWA, service worker, install prompt, or manifest. It is a web app; the only icon is
   `favicon.svg`, plus `og.png` for link previews.
@@ -110,7 +112,7 @@ host.
 Build and deploy the supervised container:
 
 ```bash
-docker build --network host -t l3b/stt:1.5.5 -f infrastructure/asr/Dockerfile.single infrastructure/asr
+docker build --network host -t l3b/stt:1.5.7 -f infrastructure/asr/Dockerfile.single infrastructure/asr
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 
@@ -142,10 +144,10 @@ the key server-side.
 | `GET /` on `stt` | none (public) | web UI |
 | `POST /api/transcribe` on `stt` | none (public, queued/rate-limited) | UI proxy → ASR, key injected server-side |
 | `GET /api/health` on `stt` | none (public) | UI + ASR health |
-| `GET /api/stats` on `stt` | none (public) | aggregate service metrics |
+| `GET /api/stats` on `stt` | none (public) | public aggregate service metrics |
 | `GET /stats` on `stt` | none (public) | visual stats dashboard |
 | `GET /api/queue/{job}` on `stt` | none (public) | queue position only; `X-Job-Id` is sent by the UI |
-| `GET /internal/stats` on `asr` | none (private network) | queue depth, limits, and rejection counters |
+| `GET /internal/stats` on `asr` | none (private network) | aggregate metrics plus model, limits, and per-process resources |
 | `GET /health` on `asr` | none (private network) | ASR engine health |
 | `POST /v1/audio/transcriptions` on `asr` | Bearer + private network | OpenAI-compatible API |
 | `GET /v1/models`, `/backends` on `asr` | Bearer + private network | engine metadata |

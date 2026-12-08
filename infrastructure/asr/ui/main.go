@@ -1010,140 +1010,144 @@ func newServer(asrURL, apiKey string) *http.Server {
 	go resources.run()
 
 	mux := http.NewServeMux()
-	statsHandler := func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", "GET")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-			return
-		}
-		now := time.Now()
-		uptime := now.Sub(started)
-		snapshot := stats.snapshot(now, uptime, 30)
-		resourceSnapshot := resources.snapshot()
-		active, waiting := tracker.snapshot()
-		status := "ok"
-		if !resourceSnapshot.engineReady {
-			status = "degraded"
-		} else if waiting >= 4 {
-			status = "busy"
-		}
-		workerUtilization := 0.0
-		if uptime > 0 {
-			workerUtilization = math.Min(100, snapshot.busySeconds/uptime.Seconds()*100)
-		}
-		rejects := map[string]int64{
-			"invalid":      snapshot.rejects["invalid"],
-			"too_large":    snapshot.rejects["too_large"],
-			"busy":         snapshot.rejects["busy"],
-			"queue_full":   snapshot.rejects["queue_full"],
-			"ip_limit":     snapshot.rejects["ip_limit"],
-			"global_limit": snapshot.rejects["global_limit"],
-			"duration":     snapshot.rejects["duration"],
-			"probe_failed": snapshot.rejects["probe_failed"],
-		}
-		series := make([]map[string]any, 0, len(snapshot.series))
-		for _, point := range snapshot.series {
-			series = append(series, map[string]any{
-				"minute":    point.minute,
-				"requests":  point.requests,
-				"completed": point.completed,
-				"failed":    point.failed,
-				"rejected":  point.rejected,
-			})
-		}
-		lastSuccess := ""
-		if !snapshot.lastSuccess.IsZero() {
-			lastSuccess = snapshot.lastSuccess.UTC().Format(time.RFC3339)
-		}
-		resourcesUpdated := ""
-		if !resourceSnapshot.updatedAt.IsZero() {
-			resourcesUpdated = resourceSnapshot.updatedAt.UTC().Format(time.RFC3339)
-		}
-		payload := map[string]any{
-			"generated_at":          now.UTC().Format(time.RFC3339),
-			"status":                status,
-			"version":               env("APP_VERSION", "dev"),
-			"uptime_seconds":        int(uptime.Seconds()),
-			"since":                 "service start",
-			"global_used_last_hour": global.current(now),
-			"engine": map[string]any{
-				"ready":     resourceSnapshot.engineReady,
-				"health_ms": resourceSnapshot.engineHealthMS,
-			},
-			"queue": map[string]any{
-				"active":  active,
-				"waiting": waiting,
-			},
-			"worker": map[string]any{
-				"slots":           cap(workerSlot),
-				"utilization_pct": workerUtilization,
-			},
-			"requests": map[string]any{
-				"total":            snapshot.requests,
-				"accepted":         snapshot.accepted,
-				"completed":        snapshot.completed,
-				"failed":           snapshot.failed,
-				"upstream_errors":  snapshot.upstreamErrors,
-				"success_rate_pct": snapshot.successRate,
-				"per_minute":       snapshot.perMinute,
-				"rejected":         rejects,
-			},
-			"latency": map[string]any{
-				"queue_ms":      map[string]float64{"p50": snapshot.queueP50, "p95": snapshot.queueP95},
-				"processing_ms": map[string]float64{"p50": snapshot.processP50, "p95": snapshot.processP95},
-				"end_to_end_ms": map[string]float64{"p50": snapshot.totalP50, "p95": snapshot.totalP95},
-				"rtf":           snapshot.rtf,
-				"samples":       snapshot.latencySamples,
-			},
-			"audio": map[string]any{
-				"clips":           snapshot.clips,
-				"minutes":         snapshot.audioSeconds / 60,
-				"avg_seconds":     snapshot.avgAudio,
-				"longest_seconds": snapshot.longestAudio,
-			},
-			"resources": map[string]any{
-				"container": map[string]any{
-					"cpu_percent":     resourceSnapshot.containerCPUPercent,
-					"memory_mb":       float64(resourceSnapshot.containerMemory) / (1 << 20),
-					"memory_limit_mb": float64(resourceSnapshot.containerLimit) / (1 << 20),
-				},
+	statsHandler := func(internal bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				w.Header().Set("Allow", "GET")
+				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+				return
+			}
+			now := time.Now()
+			uptime := now.Sub(started)
+			snapshot := stats.snapshot(now, uptime, 30)
+			resourceSnapshot := resources.snapshot()
+			active, waiting := tracker.snapshot()
+			status := "ok"
+			if !resourceSnapshot.engineReady {
+				status = "degraded"
+			} else if waiting >= 4 {
+				status = "busy"
+			}
+			workerUtilization := 0.0
+			if uptime > 0 {
+				workerUtilization = math.Min(100, snapshot.busySeconds/uptime.Seconds()*100)
+			}
+			rejects := map[string]int64{
+				"invalid":      snapshot.rejects["invalid"],
+				"too_large":    snapshot.rejects["too_large"],
+				"busy":         snapshot.rejects["busy"],
+				"queue_full":   snapshot.rejects["queue_full"],
+				"ip_limit":     snapshot.rejects["ip_limit"],
+				"global_limit": snapshot.rejects["global_limit"],
+				"duration":     snapshot.rejects["duration"],
+				"probe_failed": snapshot.rejects["probe_failed"],
+			}
+			series := make([]map[string]any, 0, len(snapshot.series))
+			for _, point := range snapshot.series {
+				series = append(series, map[string]any{
+					"minute":    point.minute,
+					"requests":  point.requests,
+					"completed": point.completed,
+					"failed":    point.failed,
+					"rejected":  point.rejected,
+				})
+			}
+			lastSuccess := ""
+			if !snapshot.lastSuccess.IsZero() {
+				lastSuccess = snapshot.lastSuccess.UTC().Format(time.RFC3339)
+			}
+			resourcesUpdated := ""
+			if !resourceSnapshot.updatedAt.IsZero() {
+				resourcesUpdated = resourceSnapshot.updatedAt.UTC().Format(time.RFC3339)
+			}
+			payload := map[string]any{
+				"generated_at":          now.UTC().Format(time.RFC3339),
+				"status":                status,
+				"version":               env("APP_VERSION", "dev"),
+				"uptime_seconds":        int(uptime.Seconds()),
+				"since":                 "service start",
+				"global_used_last_hour": global.current(now),
 				"engine": map[string]any{
+					"ready":     resourceSnapshot.engineReady,
+					"health_ms": resourceSnapshot.engineHealthMS,
+				},
+				"queue": map[string]any{
+					"active":  active,
+					"waiting": waiting,
+				},
+				"worker": map[string]any{
+					"slots":           cap(workerSlot),
+					"utilization_pct": workerUtilization,
+				},
+				"requests": map[string]any{
+					"total":            snapshot.requests,
+					"accepted":         snapshot.accepted,
+					"completed":        snapshot.completed,
+					"failed":           snapshot.failed,
+					"upstream_errors":  snapshot.upstreamErrors,
+					"success_rate_pct": snapshot.successRate,
+					"per_minute":       snapshot.perMinute,
+					"rejected":         rejects,
+				},
+				"latency": map[string]any{
+					"queue_ms":      map[string]float64{"p50": snapshot.queueP50, "p95": snapshot.queueP95},
+					"processing_ms": map[string]float64{"p50": snapshot.processP50, "p95": snapshot.processP95},
+					"end_to_end_ms": map[string]float64{"p50": snapshot.totalP50, "p95": snapshot.totalP95},
+					"rtf":           snapshot.rtf,
+					"samples":       snapshot.latencySamples,
+				},
+				"audio": map[string]any{
+					"clips":           snapshot.clips,
+					"minutes":         snapshot.audioSeconds / 60,
+					"avg_seconds":     snapshot.avgAudio,
+					"longest_seconds": snapshot.longestAudio,
+				},
+				"resources": map[string]any{
+					"container": map[string]any{
+						"cpu_percent":     resourceSnapshot.containerCPUPercent,
+						"memory_mb":       float64(resourceSnapshot.containerMemory) / (1 << 20),
+						"memory_limit_mb": float64(resourceSnapshot.containerLimit) / (1 << 20),
+					},
+					"updated_at": resourcesUpdated,
+				},
+				"series":          series,
+				"last_success_at": lastSuccess,
+			}
+			if internal {
+				payload["model"] = map[string]any{
+					"name":          "cohere-transcribe-2.0-nano",
+					"backend":       "cohere_v2",
+					"quantization":  "Q4_K",
+					"threads":       4,
+					"vad":           true,
+					"chunk_seconds": 35,
+					"languages":     14,
+				}
+				payload["limits"] = map[string]int{
+					"max_upload_mb":     64,
+					"max_audio_seconds": maxAudioSeconds(),
+					"ip_per_hour":       6,
+					"global_per_hour":   global.limit,
+					"queue_slots":       cap(queueSlots),
+					"worker_slots":      cap(workerSlot),
+				}
+				payload["resources"].(map[string]any)["engine"] = map[string]any{
 					"cpu_percent": resourceSnapshot.engine.cpuPercent,
 					"rss_mb":      float64(resourceSnapshot.engine.rssBytes) / (1 << 20),
 					"threads":     resourceSnapshot.engine.threads,
-				},
-				"ui": map[string]any{
+				}
+				payload["resources"].(map[string]any)["ui"] = map[string]any{
 					"cpu_percent": resourceSnapshot.ui.cpuPercent,
 					"rss_mb":      float64(resourceSnapshot.ui.rssBytes) / (1 << 20),
 					"threads":     resourceSnapshot.ui.threads,
-				},
-				"updated_at": resourcesUpdated,
-			},
-			"model": map[string]any{
-				"name":          "cohere-transcribe-2.0-nano",
-				"backend":       "cohere_v2",
-				"quantization":  "Q4_K",
-				"threads":       4,
-				"vad":           true,
-				"chunk_seconds": 35,
-				"languages":     14,
-			},
-			"limits": map[string]int{
-				"max_upload_mb":     64,
-				"max_audio_seconds": maxAudioSeconds(),
-				"ip_per_hour":       6,
-				"global_per_hour":   global.limit,
-				"queue_slots":       cap(queueSlots),
-				"worker_slots":      cap(workerSlot),
-			},
-			"series":          series,
-			"last_success_at": lastSuccess,
+				}
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			writeJSON(w, http.StatusOK, payload)
 		}
-		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, payload)
 	}
-	mux.HandleFunc("/api/stats", statsHandler)
-	mux.HandleFunc("/internal/stats", statsHandler)
+	mux.HandleFunc("/api/stats", statsHandler(false))
+	mux.HandleFunc("/internal/stats", statsHandler(true))
 
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
