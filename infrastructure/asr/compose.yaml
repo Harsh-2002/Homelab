@@ -1,6 +1,6 @@
 services:
   asr:
-    image: l3b/asr:0.8.57
+    image: l3b/asr:0.8.57-2
     pull_policy: never
     container_name: asr
     restart: unless-stopped
@@ -27,6 +27,44 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+  ui:
+    image: l3b/asr-ui:1.0.0
+    pull_policy: never
+    container_name: asr-ui
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    env_file:
+      - /data/apps/asr/ui.env
+    environment:
+      ASR_URL: http://asr:8080
+      MAX_UPLOAD_MB: "200"
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    tmpfs:
+      - /tmp:size=16m
+    networks:
+      - l3b
+    depends_on:
+      asr:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, /asr-ui, --healthcheck]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     logging:
       driver: json-file
       options:

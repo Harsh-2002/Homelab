@@ -54,9 +54,9 @@
       },
       {
         "id": "asr",
-        "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano",
+        "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano + web UI",
         "stack": "asr",
-        "state": "Portainer-managed; CPU-only; private HTTPS and auth key; Q4_K, VAD, 35 s chunks"
+        "state": "Portainer stack with ASR API and private browser UI; CPU-only; Q4_K, VAD, 35 s chunks; history in browser"
       },
       {
         "id": "pocketid",

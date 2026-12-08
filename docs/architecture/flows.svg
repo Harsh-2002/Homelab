@@ -94,9 +94,9 @@
 <text x="1804" y="947" font-size="16" fill="#18252c">API key; Studio additionally SSO</text>
 </g>
 <g data-node="true"><rect x="1790" y="1630" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="1804" y="1657" font-size="19" fill="#18252c">asr / Cohere Transcribe 2 Nano</text>
-<text x="1804" y="1682" font-size="16" fill="#18252c">Private HTTPS; auth required</text>
-<text x="1804" y="1707" font-size="16" fill="#18252c">CPU-only; 4 threads; 1.5 GB limit</text>
+<text x="1804" y="1657" font-size="19" fill="#18252c">asr / Cohere Transcribe 2 Nano + UI</text>
+<text x="1804" y="1682" font-size="16" fill="#18252c">Web UI + API; private HTTPS</text>
+<text x="1804" y="1707" font-size="16" fill="#18252c">History in browser; key proxy</text>
 </g>
 <g data-node="true"><rect x="1790" y="1060" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="1087" font-size="19" fill="#18252c">OpenCode / native</text>
