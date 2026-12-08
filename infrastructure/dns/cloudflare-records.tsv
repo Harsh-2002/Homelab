@@ -1,4 +1,5 @@
 TYPE	NAME	CONTENT	PROXY	TTL
+A	asr.l3b.cc.cd	10.1.1.10	no	300
 A	auth.l3b.cc.cd	10.1.1.10	no	300
 A	beszel.l3b.cc.cd	10.1.1.10	no	300
 A	cairn-s3.l3b.cc.cd	150.129.31.154	no	auto
