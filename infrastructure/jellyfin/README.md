@@ -554,10 +554,10 @@ fallbacks** for releases without a verified official match.
 **185 staged files remained unpublished.** A compressed-audio hash comparison
 proved only **14** were exact duplicate streams; those were removed and
 recorded in `/data/apps/music/duplicate-removals.jsonl`. The other 129
-metadata-level matches were different recordings and were kept. That leaves
-**171 staged files**: 129 metadata collisions that are not audio duplicates
-and 42 unresolved (8 high-confidence held by album or duration checks, 15
-medium and 19 unverified). None were published on a guess.
+metadata-level matches were different recordings. On the owner's instruction,
+the remaining **171 files (1,021 MB)** were discarded rather than guessed
+into the library; the list is in `/data/apps/music/discarded-staging.jsonl`
+and the inventory marks them `discarded`. No unpublished staging remains.
 
 ## Transcoding
 
