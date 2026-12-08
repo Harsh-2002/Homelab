@@ -53,6 +53,12 @@
         "state": "running; HTTPS TCP/UDP only"
       },
       {
+        "id": "asr",
+        "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano",
+        "stack": "asr",
+        "state": "Portainer-managed; CPU-only; private HTTPS and auth key; Q4_K, VAD, 35 s chunks"
+      },
+      {
         "id": "pocketid",
         "label": "Pocket ID",
         "stack": "identity",

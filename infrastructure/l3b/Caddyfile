@@ -124,6 +124,14 @@
 			reverse_proxy n8n:5678
 		}
 
+		@asr host asr.l3b.cc.cd
+		handle @asr {
+			request_body {
+				max_size 200MB
+			}
+			reverse_proxy asr:8080
+		}
+
 		@downloads host downloads.l3b.cc.cd
 		handle @downloads {
 			@mdxp path /mdxp /mdxp/*

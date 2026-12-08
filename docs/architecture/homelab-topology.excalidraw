@@ -1299,7 +1299,7 @@
       "x": 1835,
       "y": 1280,
       "width": 380,
-      "height": 143,
+      "height": 168,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -1336,8 +1336,8 @@
       "type": "text",
       "x": 1849,
       "y": 1294,
-      "width": 306.23999999999995,
-      "height": 100,
+      "width": 324.79999999999995,
+      "height": 120,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -1357,8 +1357,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "apps / Portainer restores\n16 running app stacks; Forgejo\nretained stopped\nmedia, docs, automation, HA, git,\nregistry and S3",
-      "originalText": "apps / Portainer restores\n16 running app stacks; Forgejo\nretained stopped\nmedia, docs, automation, HA, git,\nregistry and S3",
+      "text": "apps / Portainer restores\n17 running app stacks; ASR / Cohere\nNano included\nForgejo retained stopped; media,\ndocs, automation, HA, git, registry\nand S3",
+      "originalText": "apps / Portainer restores\n17 running app stacks; ASR / Cohere\nNano included\nForgejo retained stopped; media,\ndocs, automation, HA, git, registry\nand S3",
       "fontSize": 16,
       "fontFamily": 2,
       "textAlign": "left",
@@ -2687,7 +2687,7 @@
       "x": 1770,
       "y": 231.5,
       "width": 65,
-      "height": 1120,
+      "height": 1132.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2714,7 +2714,7 @@
         ],
         [
           65,
-          1120
+          1132.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -3832,7 +3832,7 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-10",
+          "id": "core-flow-edge-11",
           "type": "arrow"
         }
       ],
@@ -3918,7 +3918,7 @@
           "type": "arrow"
         },
         {
-          "id": "core-flow-edge-10",
+          "id": "core-flow-edge-9",
           "type": "arrow"
         },
         {
@@ -3927,6 +3927,10 @@
         },
         {
           "id": "core-flow-edge-12",
+          "type": "arrow"
+        },
+        {
+          "id": "core-flow-edge-13",
           "type": "arrow"
         }
       ],
@@ -4152,11 +4156,11 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-11",
+          "id": "core-flow-edge-12",
           "type": "arrow"
         },
         {
-          "id": "core-flow-edge-14",
+          "id": "core-flow-edge-15",
           "type": "arrow"
         }
       ],
@@ -4230,11 +4234,11 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-12",
+          "id": "core-flow-edge-13",
           "type": "arrow"
         },
         {
-          "id": "core-flow-edge-13",
+          "id": "core-flow-edge-14",
           "type": "arrow"
         }
       ],
@@ -4390,7 +4394,7 @@
           "type": "arrow"
         },
         {
-          "id": "core-flow-edge-9",
+          "id": "core-flow-edge-10",
           "type": "arrow"
         }
       ],
@@ -4435,10 +4439,10 @@
       "lineHeight": 1.25
     },
     {
-      "id": "flow-opencode",
+      "id": "flow-asr",
       "type": "rectangle",
       "x": 1790,
-      "y": 2960,
+      "y": 3530,
       "width": 380,
       "height": 118,
       "frameId": "core-flow",
@@ -4460,11 +4464,85 @@
       "isDeleted": false,
       "boundElements": [
         {
-          "id": "flow-opencode-text",
+          "id": "flow-asr-text",
           "type": "text"
         },
         {
           "id": "core-flow-edge-9",
+          "type": "arrow"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false
+    },
+    {
+      "id": "flow-asr-text",
+      "type": "text",
+      "x": 1804,
+      "y": 3544,
+      "width": 306.23999999999995,
+      "height": 60,
+      "frameId": "core-flow",
+      "angle": 0,
+      "strokeColor": "#263848",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "seed": 110,
+      "version": 1,
+      "versionNonce": 1,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "text": "asr / Cohere Transcribe 2 Nano\nPrivate HTTPS; auth required\nCPU-only; 4 threads; 1.5 GB limit",
+      "originalText": "asr / Cohere Transcribe 2 Nano\nPrivate HTTPS; auth required\nCPU-only; 4 threads; 1.5 GB limit",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "flow-asr",
+      "autoResize": true,
+      "lineHeight": 1.25
+    },
+    {
+      "id": "flow-opencode",
+      "type": "rectangle",
+      "x": 1790,
+      "y": 2960,
+      "width": 380,
+      "height": 118,
+      "frameId": "core-flow",
+      "angle": 0,
+      "strokeColor": "#263848",
+      "backgroundColor": "#edf4f8",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": {
+        "type": 3
+      },
+      "seed": 111,
+      "version": 1,
+      "versionNonce": 1,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "id": "flow-opencode-text",
+          "type": "text"
+        },
+        {
+          "id": "core-flow-edge-10",
           "type": "arrow"
         }
       ],
@@ -4490,7 +4568,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 110,
+      "seed": 112,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4528,7 +4606,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 111,
+      "seed": 113,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4538,11 +4616,11 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-13",
+          "id": "core-flow-edge-14",
           "type": "arrow"
         },
         {
-          "id": "core-flow-edge-14",
+          "id": "core-flow-edge-15",
           "type": "arrow"
         }
       ],
@@ -4568,7 +4646,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 112,
+      "seed": 114,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4606,7 +4684,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 113,
+      "seed": 115,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4616,7 +4694,7 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-15",
+          "id": "core-flow-edge-16",
           "type": "arrow"
         }
       ],
@@ -4642,7 +4720,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 114,
+      "seed": 116,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4680,7 +4758,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 115,
+      "seed": 117,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4690,15 +4768,15 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-15",
-          "type": "arrow"
-        },
-        {
           "id": "core-flow-edge-16",
           "type": "arrow"
         },
         {
           "id": "core-flow-edge-17",
+          "type": "arrow"
+        },
+        {
+          "id": "core-flow-edge-18",
           "type": "arrow"
         }
       ],
@@ -4724,7 +4802,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 116,
+      "seed": 118,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4762,7 +4840,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 117,
+      "seed": 119,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4772,7 +4850,7 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-16",
+          "id": "core-flow-edge-17",
           "type": "arrow"
         }
       ],
@@ -4798,7 +4876,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 118,
+      "seed": 120,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4836,7 +4914,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 119,
+      "seed": 121,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4846,7 +4924,7 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-17",
+          "id": "core-flow-edge-18",
           "type": "arrow"
         }
       ],
@@ -4872,7 +4950,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 120,
+      "seed": 122,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4910,7 +4988,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 121,
+      "seed": 123,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4920,7 +4998,7 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-18",
+          "id": "core-flow-edge-19",
           "type": "arrow"
         }
       ],
@@ -4946,7 +5024,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 122,
+      "seed": 124,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4984,7 +5062,7 @@
       "roundness": {
         "type": 3
       },
-      "seed": 123,
+      "seed": 125,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -4994,7 +5072,7 @@
           "type": "text"
         },
         {
-          "id": "core-flow-edge-18",
+          "id": "core-flow-edge-19",
           "type": "arrow"
         }
       ],
@@ -5020,7 +5098,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 124,
+      "seed": 126,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5056,7 +5134,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 125,
+      "seed": 127,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5107,7 +5185,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 126,
+      "seed": 128,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5158,7 +5236,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 127,
+      "seed": 129,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5209,7 +5287,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 128,
+      "seed": 130,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5260,7 +5338,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 129,
+      "seed": 131,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5311,7 +5389,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 130,
+      "seed": 132,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5362,7 +5440,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 131,
+      "seed": 133,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5413,7 +5491,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 132,
+      "seed": 134,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5472,7 +5550,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 133,
+      "seed": 135,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5508,6 +5586,57 @@
     {
       "id": "core-flow-edge-9",
       "type": "arrow",
+      "x": 1030,
+      "y": 2579,
+      "width": 760,
+      "height": 1010,
+      "frameId": "core-flow",
+      "angle": 0,
+      "strokeColor": "#263848",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "seed": 136,
+      "version": 1,
+      "versionNonce": 1,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          760,
+          1010
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "startBinding": {
+        "elementId": "flow-caddy",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "flow-asr",
+        "focus": 0,
+        "gap": 0
+      },
+      "elbowed": false
+    },
+    {
+      "id": "core-flow-edge-10",
+      "type": "arrow",
       "x": 1980,
       "y": 2960,
       "width": 0,
@@ -5523,7 +5652,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 134,
+      "seed": 137,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5557,163 +5686,10 @@
       "elbowed": false
     },
     {
-      "id": "core-flow-edge-10",
+      "id": "core-flow-edge-11",
       "type": "arrow",
       "x": 460,
       "y": 2579,
-      "width": 190,
-      "height": 0,
-      "frameId": "core-flow",
-      "angle": 0,
-      "strokeColor": "#263848",
-      "backgroundColor": "transparent",
-      "fillStyle": "solid",
-      "strokeWidth": 1.5,
-      "strokeStyle": "solid",
-      "roughness": 0,
-      "opacity": 100,
-      "groupIds": [],
-      "roundness": null,
-      "seed": 135,
-      "version": 1,
-      "versionNonce": 1,
-      "isDeleted": false,
-      "boundElements": [],
-      "updated": 1,
-      "link": null,
-      "locked": false,
-      "points": [
-        [
-          0,
-          0
-        ],
-        [
-          190,
-          0
-        ]
-      ],
-      "lastCommittedPoint": null,
-      "startArrowhead": null,
-      "endArrowhead": "arrow",
-      "startBinding": {
-        "elementId": "flow-browser",
-        "focus": 0,
-        "gap": 0
-      },
-      "endBinding": {
-        "elementId": "flow-caddy",
-        "focus": 0,
-        "gap": 0
-      },
-      "elbowed": false
-    },
-    {
-      "id": "core-flow-edge-11",
-      "type": "arrow",
-      "x": 1030,
-      "y": 2579,
-      "width": 190,
-      "height": 0,
-      "frameId": "core-flow",
-      "angle": 0,
-      "strokeColor": "#263848",
-      "backgroundColor": "transparent",
-      "fillStyle": "solid",
-      "strokeWidth": 1.5,
-      "strokeStyle": "solid",
-      "roughness": 0,
-      "opacity": 100,
-      "groupIds": [],
-      "roundness": null,
-      "seed": 136,
-      "version": 1,
-      "versionNonce": 1,
-      "isDeleted": false,
-      "boundElements": [],
-      "updated": 1,
-      "link": null,
-      "locked": false,
-      "points": [
-        [
-          0,
-          0
-        ],
-        [
-          190,
-          0
-        ]
-      ],
-      "lastCommittedPoint": null,
-      "startArrowhead": null,
-      "endArrowhead": "arrow",
-      "startBinding": {
-        "elementId": "flow-caddy",
-        "focus": 0,
-        "gap": 0
-      },
-      "endBinding": {
-        "elementId": "flow-apps",
-        "focus": 0,
-        "gap": 0
-      },
-      "elbowed": false
-    },
-    {
-      "id": "core-flow-edge-12",
-      "type": "arrow",
-      "x": 840,
-      "y": 2638,
-      "width": 0,
-      "height": 132,
-      "frameId": "core-flow",
-      "angle": 0,
-      "strokeColor": "#263848",
-      "backgroundColor": "transparent",
-      "fillStyle": "solid",
-      "strokeWidth": 1.5,
-      "strokeStyle": "solid",
-      "roughness": 0,
-      "opacity": 100,
-      "groupIds": [],
-      "roundness": null,
-      "seed": 137,
-      "version": 1,
-      "versionNonce": 1,
-      "isDeleted": false,
-      "boundElements": [],
-      "updated": 1,
-      "link": null,
-      "locked": false,
-      "points": [
-        [
-          0,
-          0
-        ],
-        [
-          0,
-          132
-        ]
-      ],
-      "lastCommittedPoint": null,
-      "startArrowhead": null,
-      "endArrowhead": "arrow",
-      "startBinding": {
-        "elementId": "flow-caddy",
-        "focus": 0,
-        "gap": 0
-      },
-      "endBinding": {
-        "elementId": "flow-tinyauth",
-        "focus": 0,
-        "gap": 0
-      },
-      "elbowed": false
-    },
-    {
-      "id": "core-flow-edge-13",
-      "type": "arrow",
-      "x": 1030,
-      "y": 2829,
       "width": 190,
       "height": 0,
       "frameId": "core-flow",
@@ -5749,24 +5725,24 @@
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "startBinding": {
-        "elementId": "flow-tinyauth",
+        "elementId": "flow-browser",
         "focus": 0,
         "gap": 0
       },
       "endBinding": {
-        "elementId": "flow-pocket",
+        "elementId": "flow-caddy",
         "focus": 0,
         "gap": 0
       },
       "elbowed": false
     },
     {
-      "id": "core-flow-edge-14",
+      "id": "core-flow-edge-12",
       "type": "arrow",
-      "x": 1410,
-      "y": 2638,
-      "width": 0,
-      "height": 132,
+      "x": 1030,
+      "y": 2579,
+      "width": 190,
+      "height": 0,
       "frameId": "core-flow",
       "angle": 0,
       "strokeColor": "#263848",
@@ -5792,32 +5768,32 @@
           0
         ],
         [
-          0,
-          132
+          190,
+          0
         ]
       ],
       "lastCommittedPoint": null,
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "startBinding": {
-        "elementId": "flow-apps",
+        "elementId": "flow-caddy",
         "focus": 0,
         "gap": 0
       },
       "endBinding": {
-        "elementId": "flow-pocket",
+        "elementId": "flow-apps",
         "focus": 0,
         "gap": 0
       },
       "elbowed": false
     },
     {
-      "id": "core-flow-edge-15",
+      "id": "core-flow-edge-13",
       "type": "arrow",
-      "x": 460,
-      "y": 3199,
-      "width": 190,
-      "height": 0,
+      "x": 840,
+      "y": 2638,
+      "width": 0,
+      "height": 132,
       "frameId": "core-flow",
       "angle": 0,
       "strokeColor": "#263848",
@@ -5843,30 +5819,30 @@
           0
         ],
         [
-          190,
-          0
+          0,
+          132
         ]
       ],
       "lastCommittedPoint": null,
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "startBinding": {
-        "elementId": "flow-portainer",
+        "elementId": "flow-caddy",
         "focus": 0,
         "gap": 0
       },
       "endBinding": {
-        "elementId": "flow-docker",
+        "elementId": "flow-tinyauth",
         "focus": 0,
         "gap": 0
       },
       "elbowed": false
     },
     {
-      "id": "core-flow-edge-16",
+      "id": "core-flow-edge-14",
       "type": "arrow",
       "x": 1030,
-      "y": 3199,
+      "y": 2829,
       "width": 190,
       "height": 0,
       "frameId": "core-flow",
@@ -5902,6 +5878,159 @@
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "startBinding": {
+        "elementId": "flow-tinyauth",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "flow-pocket",
+        "focus": 0,
+        "gap": 0
+      },
+      "elbowed": false
+    },
+    {
+      "id": "core-flow-edge-15",
+      "type": "arrow",
+      "x": 1410,
+      "y": 2638,
+      "width": 0,
+      "height": 132,
+      "frameId": "core-flow",
+      "angle": 0,
+      "strokeColor": "#263848",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "seed": 142,
+      "version": 1,
+      "versionNonce": 1,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          132
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "startBinding": {
+        "elementId": "flow-apps",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "flow-pocket",
+        "focus": 0,
+        "gap": 0
+      },
+      "elbowed": false
+    },
+    {
+      "id": "core-flow-edge-16",
+      "type": "arrow",
+      "x": 460,
+      "y": 3199,
+      "width": 190,
+      "height": 0,
+      "frameId": "core-flow",
+      "angle": 0,
+      "strokeColor": "#263848",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "seed": 143,
+      "version": 1,
+      "versionNonce": 1,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          190,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "startBinding": {
+        "elementId": "flow-portainer",
+        "focus": 0,
+        "gap": 0
+      },
+      "endBinding": {
+        "elementId": "flow-docker",
+        "focus": 0,
+        "gap": 0
+      },
+      "elbowed": false
+    },
+    {
+      "id": "core-flow-edge-17",
+      "type": "arrow",
+      "x": 1030,
+      "y": 3199,
+      "width": 190,
+      "height": 0,
+      "frameId": "core-flow",
+      "angle": 0,
+      "strokeColor": "#263848",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1.5,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "roundness": null,
+      "seed": 144,
+      "version": 1,
+      "versionNonce": 1,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          190,
+          0
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "startBinding": {
         "elementId": "flow-docker",
         "focus": 0,
         "gap": 0
@@ -5914,7 +6043,7 @@
       "elbowed": false
     },
     {
-      "id": "core-flow-edge-17",
+      "id": "core-flow-edge-18",
       "type": "arrow",
       "x": 840,
       "y": 3258,
@@ -5931,7 +6060,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 142,
+      "seed": 145,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -5973,7 +6102,7 @@
       "elbowed": false
     },
     {
-      "id": "core-flow-edge-18",
+      "id": "core-flow-edge-19",
       "type": "arrow",
       "x": 460,
       "y": 3429,
@@ -5990,7 +6119,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 143,
+      "seed": 146,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,
@@ -6041,7 +6170,7 @@
       "opacity": 100,
       "groupIds": [],
       "roundness": null,
-      "seed": 144,
+      "seed": 147,
       "version": 1,
       "versionNonce": 1,
       "isDeleted": false,

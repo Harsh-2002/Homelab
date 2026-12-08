@@ -38,7 +38,7 @@ function layout(inv, addresses = {}) {
     ['core-identity','identity / Pocket ID and Tinyauth',['Container: pocketid / tinyauth','Original identity and OIDC clients']],
     ['homepage','dashboard / Homepage',['Private apex; Tinyauth forward-auth','Only current core service cards']],
     ['memory','memory / OpenViking and Ollama',['Restored context; local embeddings','OpenCode plugin and memory skills']],
-    ['apps','apps / Portainer restores',['16 running app stacks; Forgejo retained stopped','media, docs, automation, HA, git, registry and S3']],
+    ['apps','apps / Portainer restores',['17 running app stacks; ASR / Cohere Nano included','Forgejo retained stopped; media, docs, automation, HA, git, registry and S3']],
     ['hermes','Hermes / native',['Anthropic API / Sonnet 5.5 at medium effort','OpenViking provider; Playwright CLI only']],
     ['smb','smb / Samba shares',['Host-native smbd; TCP 445, LAN only','MEDIA + BACKUP (USB SSD, Time Machine)']]
   ];
@@ -87,6 +87,8 @@ function layout(inv, addresses = {}) {
   edge(1,'flow-caddy','flow-homepage');
   add(1,'flow-memory',1790,870,'OpenViking / Ollama',['Native OpenCode recall and capture','API key; Studio additionally SSO']);
   edge(1,'flow-homepage','flow-memory');
+  add(1,'flow-asr',1790,1630,'asr / Cohere Transcribe 2 Nano',['Private HTTPS; auth required','CPU-only; 4 threads; 1.5 GB limit']);
+  edge(1,'flow-caddy','flow-asr');
   add(1,'flow-opencode',1790,1060,'OpenCode / native',['Official plugin / automatic memory',inv.opencodeRemote?.state==='verified'?'Private HTTPS / browser verified':'Private HTTPS / handover pending']);
   edge(1,'flow-opencode','flow-memory');
   add(1,'flow-pocket',1220,870,'Pocket ID',['OIDC / original passkeys','Human sign-in acceptance pending']);

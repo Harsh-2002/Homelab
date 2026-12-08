@@ -1,5 +1,5 @@
 {
-  "sourceHash": "67743e5e2c59e3cc13bcd434f05a9607bae8a240793c6dc9084c1818937cf8a0",
+  "sourceHash": "191f6f2ac7e16d2a2376d1099b822feeeec17e1b2743420c1f343bc6dcc7f294",
   "frames": [
     "tree",
     "core-flow"
@@ -44,6 +44,7 @@
     "flow-tinyauth",
     "flow-homepage",
     "flow-memory",
+    "flow-asr",
     "flow-opencode",
     "flow-pocket",
     "flow-portainer",

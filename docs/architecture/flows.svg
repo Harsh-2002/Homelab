@@ -10,6 +10,7 @@
 <path d="M1600 499L1790 499" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M840 738L840 823L1980 823L1980 738" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 738L1980 870" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1030 679L1790 1689" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 1060L1980 988" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M460 679L650 679" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1220 679" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -91,6 +92,11 @@
 <text x="1804" y="897" font-size="19" fill="#18252c">OpenViking / Ollama</text>
 <text x="1804" y="922" font-size="16" fill="#18252c">Native OpenCode recall and capture</text>
 <text x="1804" y="947" font-size="16" fill="#18252c">API key; Studio additionally SSO</text>
+</g>
+<g data-node="true"><rect x="1790" y="1630" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="1804" y="1657" font-size="19" fill="#18252c">asr / Cohere Transcribe 2 Nano</text>
+<text x="1804" y="1682" font-size="16" fill="#18252c">Private HTTPS; auth required</text>
+<text x="1804" y="1707" font-size="16" fill="#18252c">CPU-only; 4 threads; 1.5 GB limit</text>
 </g>
 <g data-node="true"><rect x="1790" y="1060" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="1087" font-size="19" fill="#18252c">OpenCode / native</text>
