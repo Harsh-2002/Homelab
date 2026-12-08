@@ -88,7 +88,7 @@ a:focus-visible {
 }
 
 .stats {
-  width: min(1080px, 100%);
+  width: min(1280px, 100%);
   margin: 0 auto;
   padding: max(24px, env(safe-area-inset-top))
     max(24px, env(safe-area-inset-right))
@@ -514,6 +514,56 @@ h3 {
 
   .rejections {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  body {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stats {
+    width: min(1280px, 100%);
+    padding: clamp(28px, 5vh, 56px) clamp(32px, 4vw, 56px);
+  }
+}
+
+@media (min-width: 900px) and (max-height: 980px) {
+  .stats {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .kpis {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .grid {
+    gap: 8px;
+  }
+
+  .card {
+    padding: 14px 16px;
+  }
+
+  .card-head {
+    margin-bottom: 12px;
+  }
+
+  .stat-grid {
+    gap: 14px;
+  }
+
+  .latency-row {
+    padding: 8px 0;
+  }
+
+  .chart {
+    height: 92px;
   }
 }
 

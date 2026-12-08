@@ -1,6 +1,6 @@
 services:
   asr-ui:
-    image: l3b/stt:1.5.7
+    image: l3b/stt:1.5.8
     pull_policy: never
     container_name: asr-ui
     restart: unless-stopped
@@ -17,7 +17,7 @@ services:
       MAX_UPLOAD_MB: "70"
       MAX_AUDIO_SECONDS: "600"
       GLOBAL_REQUESTS_PER_HOUR: "60"
-      APP_VERSION: "1.5.7"
+      APP_VERSION: "1.5.8"
     mem_limit: 2048m
     memswap_limit: 2048m
     pids_limit: 320
