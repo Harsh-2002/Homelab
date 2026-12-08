@@ -1016,6 +1016,13 @@ body[data-state="paused"] #pause {
   margin-bottom: 0;
 }
 
+.sheet-section .inline-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 .confirm {
   width: min(380px, calc(100% - 32px));
   padding: 20px;

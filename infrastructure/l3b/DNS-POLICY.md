@@ -29,7 +29,7 @@ Private HTTPS origins currently include:
 | Private DNS (AdGuard) | **10.1.1.10** (split-horizon) |
 | Caddy | Approved public handler; application authentication as configured for each service |
 
-Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), and `stt` (public voice-notes UI; `/api/*` is public, `/v1/*` is not routed there).
+Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), and `stt` (public voice-notes UI and aggregate `/stats`; `/api/*` is public, `/v1/*` is not routed there).
 
 On 2026-12-07, the owner approved `dev` for [public Radio](../radio/README.md).
 Listening needs no invite; admin routes require an admin session.

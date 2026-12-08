@@ -64,7 +64,7 @@
 		# therefore fall through to the private source gate.
 		@stt_public {
 			host stt.l3b.cc.cd
-			path / /index.html /api/* /app.css /app.js /theme.js /favicon.svg /inter.woff2 /og.png /OFL.txt
+			path / /index.html /api/* /app.css /app.js /stats /stats.css /stats.js /theme.js /favicon.svg /inter.woff2 /og.png /OFL.txt
 		}
 		handle @stt_public {
 			request_body {

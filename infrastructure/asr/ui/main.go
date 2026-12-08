@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -18,10 +19,10 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -374,6 +375,449 @@ func (g *globalLimiter) current(now time.Time) int {
 	return len(g.hits)
 }
 
+type minuteBucket struct {
+	requests  int64
+	completed int64
+	failed    int64
+	rejected  int64
+}
+
+type minutePoint struct {
+	minute    int64
+	requests  int64
+	completed int64
+	failed    int64
+	rejected  int64
+}
+
+type telemetrySnapshot struct {
+	requests       int64
+	accepted       int64
+	completed      int64
+	failed         int64
+	upstreamErrors int64
+	rejects        map[string]int64
+	successRate    float64
+	perMinute      float64
+	audioSeconds   float64
+	avgAudio       float64
+	longestAudio   float64
+	clips          int64
+	busySeconds    float64
+	rtf            float64
+	latencySamples int
+	lastSuccess    time.Time
+	queueP50       float64
+	queueP95       float64
+	processP50     float64
+	processP95     float64
+	totalP50       float64
+	totalP95       float64
+	series         []minutePoint
+}
+
+type telemetry struct {
+	mu             sync.Mutex
+	requests       int64
+	accepted       int64
+	completed      int64
+	failed         int64
+	upstreamErrors int64
+	rejects        map[string]int64
+	audioSeconds   float64
+	busySeconds    float64
+	longestAudio   float64
+	clips          int64
+	lastSuccess    time.Time
+	queueSamples   []float64
+	processSamples []float64
+	totalSamples   []float64
+	buckets        map[int64]*minuteBucket
+}
+
+func newTelemetry() *telemetry {
+	return &telemetry{
+		rejects: make(map[string]int64),
+		buckets: make(map[int64]*minuteBucket),
+	}
+}
+
+func (t *telemetry) bucket(now time.Time) *minuteBucket {
+	key := now.Unix() / 60
+	entry := t.buckets[key]
+	if entry == nil {
+		entry = &minuteBucket{}
+		t.buckets[key] = entry
+	}
+	return entry
+}
+
+func (t *telemetry) request() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.requests++
+	t.bucket(time.Now()).requests++
+}
+
+func (t *telemetry) reject(kind string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.rejects[kind]++
+	t.bucket(time.Now()).rejected++
+}
+
+func (t *telemetry) accept() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.accepted++
+}
+
+func (t *telemetry) upstreamFailure() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.upstreamErrors++
+}
+
+func (t *telemetry) finish(ok bool, audioSeconds, queueMS, processMS, totalMS float64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := time.Now()
+	bucket := t.bucket(now)
+	if ok {
+		t.completed++
+		bucket.completed++
+		t.audioSeconds += audioSeconds
+		t.clips++
+		if audioSeconds > t.longestAudio {
+			t.longestAudio = audioSeconds
+		}
+		t.lastSuccess = now
+	} else {
+		t.failed++
+		bucket.failed++
+	}
+	t.busySeconds += processMS / 1000
+	t.queueSamples = addSample(t.queueSamples, queueMS)
+	t.processSamples = addSample(t.processSamples, processMS)
+	t.totalSamples = addSample(t.totalSamples, totalMS)
+}
+
+func addSample(samples []float64, value float64) []float64 {
+	samples = append(samples, value)
+	if len(samples) > 240 {
+		samples = samples[len(samples)-240:]
+	}
+	return samples
+}
+
+func percentile(values []float64, p float64) float64 {
+	if len(values) == 0 {
+		return 0
+	}
+	copied := append([]float64(nil), values...)
+	sort.Float64s(copied)
+	index := int(math.Ceil(p/100*float64(len(copied)))) - 1
+	if index < 0 {
+		index = 0
+	}
+	if index >= len(copied) {
+		index = len(copied) - 1
+	}
+	return copied[index]
+}
+
+func (t *telemetry) snapshot(now time.Time, uptime time.Duration, minutes int) telemetrySnapshot {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	cutoff := now.Unix()/60 - 120
+	for key := range t.buckets {
+		if key < cutoff {
+			delete(t.buckets, key)
+		}
+	}
+
+	snapshot := telemetrySnapshot{
+		requests:       t.requests,
+		accepted:       t.accepted,
+		completed:      t.completed,
+		failed:         t.failed,
+		upstreamErrors: t.upstreamErrors,
+		rejects:        make(map[string]int64, len(t.rejects)),
+		audioSeconds:   t.audioSeconds,
+		longestAudio:   t.longestAudio,
+		clips:          t.clips,
+		busySeconds:    t.busySeconds,
+		lastSuccess:    t.lastSuccess,
+		queueP50:       percentile(t.queueSamples, 50),
+		queueP95:       percentile(t.queueSamples, 95),
+		processP50:     percentile(t.processSamples, 50),
+		processP95:     percentile(t.processSamples, 95),
+		totalP50:       percentile(t.totalSamples, 50),
+		totalP95:       percentile(t.totalSamples, 95),
+	}
+	for key, value := range t.rejects {
+		snapshot.rejects[key] = value
+	}
+	finished := snapshot.completed + snapshot.failed
+	if finished > 0 {
+		snapshot.successRate = float64(snapshot.completed) / float64(finished) * 100
+	}
+	if snapshot.clips > 0 {
+		snapshot.avgAudio = snapshot.audioSeconds / float64(snapshot.clips)
+	}
+	if snapshot.busySeconds > 0 {
+		snapshot.rtf = snapshot.audioSeconds / snapshot.busySeconds
+	}
+	snapshot.latencySamples = len(t.totalSamples)
+	if uptime > 0 {
+		snapshot.perMinute = float64(snapshot.requests) / math.Max(uptime.Minutes(), 1)
+	}
+	nowMinute := now.Unix() / 60
+	start := nowMinute - int64(minutes) + 1
+	for key := start; key <= nowMinute; key++ {
+		entry := t.buckets[key]
+		point := minutePoint{minute: key * 60}
+		if entry != nil {
+			point.requests = entry.requests
+			point.completed = entry.completed
+			point.failed = entry.failed
+			point.rejected = entry.rejected
+		}
+		snapshot.series = append(snapshot.series, point)
+	}
+	return snapshot
+}
+
+type processResource struct {
+	cpuPercent float64
+	rssBytes   int64
+	threads    int
+}
+
+type resourceSnapshot struct {
+	containerCPUPercent float64
+	containerMemory     int64
+	containerLimit      int64
+	engine              processResource
+	ui                  processResource
+	engineReady         bool
+	engineHealthMS      float64
+	updatedAt           time.Time
+}
+
+type procSample struct {
+	cpuTicks uint64
+	rssBytes int64
+	threads  int
+}
+
+type resourceMonitor struct {
+	mu              sync.Mutex
+	sample          resourceSnapshot
+	asrURL          string
+	client          *http.Client
+	lastAt          time.Time
+	lastCPU         uint64
+	lastEnginePID   int
+	lastEngineTicks uint64
+	lastUIPID       int
+	lastUITicks     uint64
+	tick            int
+}
+
+func (m *resourceMonitor) run() {
+	m.client = &http.Client{Timeout: 2 * time.Second}
+	m.sampleOnce(time.Now(), true)
+	ticker := time.NewTicker(2 * time.Second)
+	for now := range ticker.C {
+		m.tick++
+		m.sampleOnce(now, m.tick%4 == 0)
+	}
+}
+
+func (m *resourceMonitor) sampleOnce(now time.Time, checkHealth bool) {
+	containerMemory, containerLimit := readCgroupMemory()
+	containerCPU, _ := readCgroupCPU()
+	enginePID, uiPID := findProcessPIDs()
+	engine, engineOK := readProcessSample(enginePID)
+	ui, uiOK := readProcessSample(uiPID)
+
+	elapsed := now.Sub(m.lastAt).Seconds()
+	containerPercent := 0.0
+	if !m.lastAt.IsZero() && elapsed > 0 && containerCPU >= m.lastCPU {
+		containerPercent = float64(containerCPU-m.lastCPU) / (elapsed * 1e4)
+	}
+	enginePercent := 0.0
+	if engineOK && enginePID == m.lastEnginePID && elapsed > 0 && engine.cpuTicks >= m.lastEngineTicks {
+		enginePercent = float64(engine.cpuTicks-m.lastEngineTicks) / elapsed
+	}
+	uiPercent := 0.0
+	if uiOK && uiPID == m.lastUIPID && elapsed > 0 && ui.cpuTicks >= m.lastUITicks {
+		uiPercent = float64(ui.cpuTicks-m.lastUITicks) / elapsed
+	}
+
+	m.lastAt = now
+	m.lastCPU = containerCPU
+	m.lastEnginePID = enginePID
+	m.lastEngineTicks = engine.cpuTicks
+	m.lastUIPID = uiPID
+	m.lastUITicks = ui.cpuTicks
+
+	m.mu.Lock()
+	previousReady := m.sample.engineReady
+	previousHealth := m.sample.engineHealthMS
+	m.mu.Unlock()
+
+	snapshot := resourceSnapshot{
+		containerCPUPercent: containerPercent,
+		containerMemory:     containerMemory,
+		containerLimit:      containerLimit,
+		engine: processResource{
+			cpuPercent: enginePercent,
+			rssBytes:   engine.rssBytes,
+			threads:    engine.threads,
+		},
+		ui: processResource{
+			cpuPercent: uiPercent,
+			rssBytes:   ui.rssBytes,
+			threads:    ui.threads,
+		},
+		engineReady:    previousReady,
+		engineHealthMS: previousHealth,
+		updatedAt:      now,
+	}
+	if checkHealth {
+		snapshot.engineReady, snapshot.engineHealthMS = m.checkEngineHealth()
+	}
+
+	m.mu.Lock()
+	m.sample = snapshot
+	m.mu.Unlock()
+}
+
+func (m *resourceMonitor) checkEngineHealth() (bool, float64) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, m.asrURL+"/health", nil)
+	if err != nil {
+		return false, 0
+	}
+	start := time.Now()
+	response, err := m.client.Do(request)
+	if err != nil {
+		return false, 0
+	}
+	defer response.Body.Close()
+	_, _ = io.Copy(io.Discard, response.Body)
+	return response.StatusCode == http.StatusOK, float64(time.Since(start).Microseconds()) / 1000
+}
+
+func (m *resourceMonitor) snapshot() resourceSnapshot {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.sample
+}
+
+func readCgroupMemory() (int64, int64) {
+	used, _ := readIntFile("/sys/fs/cgroup/memory.current")
+	if used == 0 {
+		used, _ = readIntFile("/sys/fs/cgroup/memory/memory.usage_in_bytes")
+	}
+	limit, ok := readIntFile("/sys/fs/cgroup/memory.max")
+	if !ok || limit <= 0 {
+		limit, _ = readIntFile("/sys/fs/cgroup/memory/memory.limit_in_bytes")
+	}
+	if limit > 1<<60 {
+		limit = 0
+	}
+	return used, limit
+}
+
+func readCgroupCPU() (uint64, bool) {
+	data, err := os.ReadFile("/sys/fs/cgroup/cpu.stat")
+	if err != nil {
+		return 0, false
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 2 && fields[0] == "usage_usec" {
+			value, err := strconv.ParseUint(fields[1], 10, 64)
+			return value, err == nil
+		}
+	}
+	return 0, false
+}
+
+func readIntFile(path string) (int64, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64)
+	return value, err == nil
+}
+
+func findProcessPIDs() (int, int) {
+	engine, ui := 0, 0
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return 0, 0
+	}
+	for _, entry := range entries {
+		pid, err := strconv.Atoi(entry.Name())
+		if err != nil {
+			continue
+		}
+		command, err := os.ReadFile("/proc/" + entry.Name() + "/cmdline")
+		if err != nil {
+			continue
+		}
+		line := strings.ReplaceAll(string(command), "\x00", " ")
+		if strings.Contains(line, "/opt/crispasr/crispasr") {
+			engine = pid
+		}
+		if strings.Contains(line, "/opt/stt/asr-ui") {
+			ui = pid
+		}
+	}
+	return engine, ui
+}
+
+func readProcessSample(pid int) (procSample, bool) {
+	if pid <= 0 {
+		return procSample{}, false
+	}
+	data, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if err != nil {
+		return procSample{}, false
+	}
+	text := string(data)
+	close := strings.LastIndex(text, ")")
+	if close < 0 {
+		return procSample{}, false
+	}
+	fields := strings.Fields(text[close+1:])
+	if len(fields) < 22 {
+		return procSample{}, false
+	}
+	utime, err := strconv.ParseUint(fields[11], 10, 64)
+	if err != nil {
+		return procSample{}, false
+	}
+	stime, err := strconv.ParseUint(fields[12], 10, 64)
+	if err != nil {
+		return procSample{}, false
+	}
+	threads, _ := strconv.Atoi(fields[17])
+	rssPages, _ := strconv.ParseInt(fields[21], 10, 64)
+	return procSample{
+		cpuTicks: utime + stime,
+		rssBytes: rssPages * int64(os.Getpagesize()),
+		threads:  threads,
+	}, true
+}
+
 type queueTracker struct {
 	mu      sync.Mutex
 	waiting []string
@@ -561,19 +1005,145 @@ func newServer(asrURL, apiKey string) *http.Server {
 	tracker := &queueTracker{}
 	global := &globalLimiter{limit: globalRequestsPerHour()}
 	started := time.Now()
-	var stats struct {
-		requests         atomic.Int64
-		accepted         atomic.Int64
-		completed        atomic.Int64
-		rejectedIP       atomic.Int64
-		rejectedGlobal   atomic.Int64
-		rejectedQueue    atomic.Int64
-		rejectedDuration atomic.Int64
-		probeFailures    atomic.Int64
-		upstreamErrors   atomic.Int64
-	}
+	stats := newTelemetry()
+	resources := &resourceMonitor{asrURL: asrURL}
+	go resources.run()
 
 	mux := http.NewServeMux()
+	statsHandler := func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", "GET")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
+		}
+		now := time.Now()
+		uptime := now.Sub(started)
+		snapshot := stats.snapshot(now, uptime, 30)
+		resourceSnapshot := resources.snapshot()
+		active, waiting := tracker.snapshot()
+		status := "ok"
+		if !resourceSnapshot.engineReady {
+			status = "degraded"
+		} else if waiting >= 4 {
+			status = "busy"
+		}
+		workerUtilization := 0.0
+		if uptime > 0 {
+			workerUtilization = math.Min(100, snapshot.busySeconds/uptime.Seconds()*100)
+		}
+		rejects := map[string]int64{
+			"invalid":      snapshot.rejects["invalid"],
+			"too_large":    snapshot.rejects["too_large"],
+			"busy":         snapshot.rejects["busy"],
+			"queue_full":   snapshot.rejects["queue_full"],
+			"ip_limit":     snapshot.rejects["ip_limit"],
+			"global_limit": snapshot.rejects["global_limit"],
+			"duration":     snapshot.rejects["duration"],
+			"probe_failed": snapshot.rejects["probe_failed"],
+		}
+		series := make([]map[string]any, 0, len(snapshot.series))
+		for _, point := range snapshot.series {
+			series = append(series, map[string]any{
+				"minute":    point.minute,
+				"requests":  point.requests,
+				"completed": point.completed,
+				"failed":    point.failed,
+				"rejected":  point.rejected,
+			})
+		}
+		lastSuccess := ""
+		if !snapshot.lastSuccess.IsZero() {
+			lastSuccess = snapshot.lastSuccess.UTC().Format(time.RFC3339)
+		}
+		resourcesUpdated := ""
+		if !resourceSnapshot.updatedAt.IsZero() {
+			resourcesUpdated = resourceSnapshot.updatedAt.UTC().Format(time.RFC3339)
+		}
+		payload := map[string]any{
+			"generated_at":          now.UTC().Format(time.RFC3339),
+			"status":                status,
+			"version":               env("APP_VERSION", "dev"),
+			"uptime_seconds":        int(uptime.Seconds()),
+			"since":                 "service start",
+			"global_used_last_hour": global.current(now),
+			"engine": map[string]any{
+				"ready":     resourceSnapshot.engineReady,
+				"health_ms": resourceSnapshot.engineHealthMS,
+			},
+			"queue": map[string]any{
+				"active":  active,
+				"waiting": waiting,
+			},
+			"worker": map[string]any{
+				"slots":           cap(workerSlot),
+				"utilization_pct": workerUtilization,
+			},
+			"requests": map[string]any{
+				"total":            snapshot.requests,
+				"accepted":         snapshot.accepted,
+				"completed":        snapshot.completed,
+				"failed":           snapshot.failed,
+				"upstream_errors":  snapshot.upstreamErrors,
+				"success_rate_pct": snapshot.successRate,
+				"per_minute":       snapshot.perMinute,
+				"rejected":         rejects,
+			},
+			"latency": map[string]any{
+				"queue_ms":      map[string]float64{"p50": snapshot.queueP50, "p95": snapshot.queueP95},
+				"processing_ms": map[string]float64{"p50": snapshot.processP50, "p95": snapshot.processP95},
+				"end_to_end_ms": map[string]float64{"p50": snapshot.totalP50, "p95": snapshot.totalP95},
+				"rtf":           snapshot.rtf,
+				"samples":       snapshot.latencySamples,
+			},
+			"audio": map[string]any{
+				"clips":           snapshot.clips,
+				"minutes":         snapshot.audioSeconds / 60,
+				"avg_seconds":     snapshot.avgAudio,
+				"longest_seconds": snapshot.longestAudio,
+			},
+			"resources": map[string]any{
+				"container": map[string]any{
+					"cpu_percent":     resourceSnapshot.containerCPUPercent,
+					"memory_mb":       float64(resourceSnapshot.containerMemory) / (1 << 20),
+					"memory_limit_mb": float64(resourceSnapshot.containerLimit) / (1 << 20),
+				},
+				"engine": map[string]any{
+					"cpu_percent": resourceSnapshot.engine.cpuPercent,
+					"rss_mb":      float64(resourceSnapshot.engine.rssBytes) / (1 << 20),
+					"threads":     resourceSnapshot.engine.threads,
+				},
+				"ui": map[string]any{
+					"cpu_percent": resourceSnapshot.ui.cpuPercent,
+					"rss_mb":      float64(resourceSnapshot.ui.rssBytes) / (1 << 20),
+					"threads":     resourceSnapshot.ui.threads,
+				},
+				"updated_at": resourcesUpdated,
+			},
+			"model": map[string]any{
+				"name":          "cohere-transcribe-2.0-nano",
+				"backend":       "cohere_v2",
+				"quantization":  "Q4_K",
+				"threads":       4,
+				"vad":           true,
+				"chunk_seconds": 35,
+				"languages":     14,
+			},
+			"limits": map[string]int{
+				"max_upload_mb":     64,
+				"max_audio_seconds": maxAudioSeconds(),
+				"ip_per_hour":       6,
+				"global_per_hour":   global.limit,
+				"queue_slots":       cap(queueSlots),
+				"worker_slots":      cap(workerSlot),
+			},
+			"series":          series,
+			"last_success_at": lastSuccess,
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, payload)
+	}
+	mux.HandleFunc("/api/stats", statsHandler)
+	mux.HandleFunc("/internal/stats", statsHandler)
 
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -600,43 +1170,6 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-	})
-
-	mux.HandleFunc("/internal/stats", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			w.Header().Set("Allow", "GET")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-			return
-		}
-		active, waiting := tracker.snapshot()
-		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, map[string]any{
-			"uptime_seconds":        int(time.Since(started).Seconds()),
-			"global_used_last_hour": global.current(time.Now()),
-			"queue": map[string]any{
-				"active":  active,
-				"waiting": waiting,
-			},
-			"requests": map[string]int64{
-				"total":             stats.requests.Load(),
-				"accepted":          stats.accepted.Load(),
-				"completed":         stats.completed.Load(),
-				"rejected_ip":       stats.rejectedIP.Load(),
-				"rejected_global":   stats.rejectedGlobal.Load(),
-				"rejected_queue":    stats.rejectedQueue.Load(),
-				"rejected_duration": stats.rejectedDuration.Load(),
-				"probe_failures":    stats.probeFailures.Load(),
-				"upstream_errors":   stats.upstreamErrors.Load(),
-			},
-			"limits": map[string]int{
-				"max_upload_mb":     int(maxUploadBytes() >> 20),
-				"max_audio_seconds": maxAudioSeconds(),
-				"global_per_hour":   global.limit,
-				"ip_per_hour":       6,
-				"queue_slots":       cap(queueSlots),
-				"worker_slots":      cap(workerSlot),
-			},
-		})
 	})
 
 	mux.HandleFunc("/api/queue/", func(w http.ResponseWriter, r *http.Request) {
@@ -676,15 +1209,17 @@ func newServer(asrURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "multipart/form-data required"})
 			return
 		}
-		stats.requests.Add(1)
+		requestStarted := time.Now()
+		stats.request()
 
 		limit := maxUploadBytes()
 		if r.ContentLength > limit {
+			stats.reject("too_large")
 			writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
 			return
 		}
 		if allowed, retry := global.admit(time.Now()); !allowed {
-			stats.rejectedGlobal.Add(1)
+			stats.reject("global_limit")
 			w.Header().Set("Retry-After", strconv.Itoa(retry))
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "the hourly service limit has been reached; try again later"})
 			return
@@ -692,7 +1227,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 
 		ip := clientIP(r)
 		if allowed, retry := admitIP(ipStates, &ipMu, ip); !allowed {
-			stats.rejectedIP.Add(1)
+			stats.reject("ip_limit")
 			w.Header().Set("Retry-After", strconv.Itoa(retry))
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests; try again later"})
 			return
@@ -703,12 +1238,13 @@ func newServer(asrURL, apiKey string) *http.Server {
 		case queueSlots <- struct{}{}:
 			defer release(queueSlots)
 		default:
-			stats.rejectedQueue.Add(1)
+			stats.reject("queue_full")
 			w.Header().Set("Retry-After", "30")
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the queue is full; try again"})
 			return
 		}
 		if !acquire(r.Context(), uploadSlots, 30*time.Second) {
+			stats.reject("busy")
 			w.Header().Set("Retry-After", "30")
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the service is busy; try again"})
 			return
@@ -724,9 +1260,11 @@ func newServer(asrURL, apiKey string) *http.Server {
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
 			var tooLarge *http.MaxBytesError
 			if errors.As(err, &tooLarge) {
+				stats.reject("too_large")
 				writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
 				return
 			}
+			stats.reject("invalid")
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid upload"})
 			return
 		}
@@ -734,6 +1272,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 
 		file, header, err := r.FormFile("file")
 		if err != nil {
+			stats.reject("invalid")
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "audio file is required"})
 			return
 		}
@@ -741,6 +1280,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 
 		extension := strings.ToLower(filepath.Ext(header.Filename))
 		if !allowedExtensions[extension] {
+			stats.reject("invalid")
 			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "unsupported audio format"})
 			return
 		}
@@ -749,6 +1289,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 		if raw := strings.TrimSpace(r.FormValue("vad")); raw != "" {
 			parsed, err := strconv.ParseBool(raw)
 			if err != nil {
+				stats.reject("invalid")
 				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid vad value"})
 				return
 			}
@@ -757,6 +1298,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 
 		language := strings.TrimSpace(r.FormValue("language"))
 		if language != "" && language != "auto" && !allowedLanguages[language] {
+			stats.reject("invalid")
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported language"})
 			return
 		}
@@ -778,13 +1320,13 @@ func newServer(asrURL, apiKey string) *http.Server {
 		}
 		duration, err := probeDuration(incoming.Name())
 		if err != nil {
-			stats.probeFailures.Add(1)
+			stats.reject("probe_failed")
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "could not read the audio duration"})
 			return
 		}
 		maxSeconds := maxAudioSeconds()
 		if duration > float64(maxSeconds)+5 {
-			stats.rejectedDuration.Add(1)
+			stats.reject("duration")
 			log.Printf("duration rejected: %.1fs (limit %ds)", duration, maxSeconds)
 			w.Header().Set("X-Max-Audio-Seconds", strconv.Itoa(maxSeconds))
 			writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
@@ -831,6 +1373,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 		if len(jobID) > 80 || strings.ContainsAny(jobID, "/?#") {
 			jobID = ""
 		}
+		queueStart := time.Now()
 		tracker.enqueue(jobID)
 		defer tracker.finish(jobID)
 		if _, waiting := tracker.snapshot(); waiting >= 5 {
@@ -840,13 +1383,22 @@ func newServer(asrURL, apiKey string) *http.Server {
 		release(uploadSlots)
 		uploadHeld = false
 		if !acquire(r.Context(), workerSlot, 8*time.Minute) {
+			stats.reject("queue_full")
 			w.Header().Set("Retry-After", "60")
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "the queue is full; try again"})
 			return
 		}
 		tracker.start(jobID)
-		stats.accepted.Add(1)
+		stats.accept()
 		defer release(workerSlot)
+		processStart := time.Now()
+		queueWait := processStart.Sub(queueStart)
+		ok := false
+		defer func() {
+			stats.finish(ok, duration, queueWait.Seconds()*1000,
+				time.Since(processStart).Seconds()*1000,
+				time.Since(requestStarted).Seconds()*1000)
+		}()
 
 		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", forward)
 		if err != nil {
@@ -859,23 +1411,31 @@ func newServer(asrURL, apiKey string) *http.Server {
 
 		response, err := client.Do(request)
 		if err != nil {
-			stats.upstreamErrors.Add(1)
+			stats.upstreamFailure()
 			log.Printf("transcription upstream error: %T", err)
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "transcription service unavailable"})
 			return
 		}
 		defer response.Body.Close()
 		if response.StatusCode >= 500 {
-			stats.upstreamErrors.Add(1)
+			stats.upstreamFailure()
 		}
-		if response.StatusCode >= 200 && response.StatusCode < 300 {
-			stats.completed.Add(1)
-		}
+		ok = response.StatusCode >= 200 && response.StatusCode < 300
 
 		w.Header().Set("Content-Type", response.Header.Get("Content-Type"))
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(response.StatusCode)
 		_, _ = io.Copy(w, response.Body)
+	})
+
+	mux.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
+		}
+		r.URL.Path = "/stats.html"
+		staticHandler(w, r)
 	})
 
 	mux.HandleFunc("/", staticHandler)
