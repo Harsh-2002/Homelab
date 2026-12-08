@@ -532,6 +532,16 @@ for releases without a verified official match. The 24 ambiguous or duplicate
 files remain in private staging. No audio was downloaded for this batch and
 the YouTube pause was not changed.
 
+On 8 December 2026 the remaining source queue was cleared from the home
+connection in sequential batches of 25–400 tracks with two workers. A
+repeated "failure" was traced to a track marked **Music Premium only**, not a
+source block. `music-sync.py` now reports these separately and treats them as
+unavailable; a single-track probe with this outcome clears an elapsed pause.
+The queue finished with **2,478 staged files**, 52 unavailable and no source
+pause. **1,371 staged tracks are not yet published** and still need
+identification, exact-release matching and artwork. They remain out of
+Jellyfin until those checks pass.
+
 ## Transcoding
 
 Hardware transcoding uses the Intel iGPU through `/dev/dri/renderD128`, with
