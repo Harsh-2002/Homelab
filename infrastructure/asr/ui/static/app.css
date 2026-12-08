@@ -221,6 +221,12 @@ input:focus-visible,
   outline: none;
 }
 
+.searchbar input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 .search-count {
   color: var(--muted);
   font-size: 11px;
@@ -678,6 +684,9 @@ body[data-state="paused"] #pause {
 .text-button {
   appearance: none;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   border: 0;
   background: none;
   color: inherit;
@@ -687,6 +696,7 @@ body[data-state="paused"] #pause {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
+  transition: color 0.16s var(--ease), text-decoration-thickness 0.16s var(--ease);
 }
 
 .sheet {
@@ -940,6 +950,16 @@ body[data-state="paused"] #pause {
   color: var(--muted);
 }
 
+.row-link:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.row-link:disabled .icon {
+  color: var(--faint);
+  opacity: 0.55;
+}
+
 .sheet-note {
   margin: 9px 0 0;
   color: var(--muted);
@@ -1040,8 +1060,16 @@ body[data-state="paused"] #pause {
 
 .toast .text-button {
   color: inherit;
+  margin-block: -4px;
+  border-radius: 4px;
   font-size: 12px;
   white-space: nowrap;
+  transition: opacity 0.16s var(--ease), color 0.16s var(--ease),
+    text-decoration-thickness 0.16s var(--ease);
+}
+
+.toast .text-button:focus-visible {
+  outline-color: var(--inverse);
 }
 
 .noscript {
@@ -1066,14 +1094,29 @@ body[data-state="paused"] #pause {
     transform: scale(1.03);
   }
 
-  .text-button:hover,
-  .row-link:hover {
-    color: var(--ink);
-  }
-
   .chip:hover {
     color: var(--ink);
     background: var(--fill);
+  }
+
+  .chip[aria-pressed="true"]:hover {
+    background: var(--ink);
+    color: var(--inverse);
+  }
+
+  .text-button:hover,
+  .row-link:not(:disabled):hover {
+    color: var(--ink);
+  }
+
+  .text-button:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .toast .text-button:hover {
+    color: var(--inverse);
+    opacity: 0.72;
+    text-decoration-thickness: 2px;
   }
 
   .sheet-tab:hover {

@@ -6,7 +6,7 @@ GPU dependency.
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Stack: `asr` (Portainer ID 185, endpoint 2) · containers `asr` (engine) and `asr-ui` (static UI + key proxy)
-- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/stt-ui:1.4.2` (`sha256:4cdf871c2a414f40f329d0f3b6ed2ff6cfeeb6806604c91a3f4c16040a7fb941`)
+- Images: `l3b/asr:0.8.57-2` (`sha256:8a0c22cd02736f21e46b48246ccce2d14ca577fd3431e9b1523ce8f9ebd27e98`) and `l3b/stt-ui:1.4.5` (`sha256:72cec08f05bfef04df3f824fc053d0793599690dc7f0cbcfc076e15363dd37aa`)
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
 - Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
@@ -95,7 +95,7 @@ single-container supervisor.
 Build and deploy the UI:
 
 ```bash
-docker build --network host -t l3b/stt-ui:1.4.2 infrastructure/asr/ui
+docker build --network host -t l3b/stt-ui:1.4.5 infrastructure/asr/ui
 python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
 ```
 

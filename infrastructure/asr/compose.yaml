@@ -36,7 +36,7 @@ services:
       com.centurylinklabs.watchtower.enable: "false"
 
   ui:
-    image: l3b/stt-ui:1.4.2
+    image: l3b/stt-ui:1.4.5
     pull_policy: never
     container_name: asr-ui
     restart: unless-stopped
