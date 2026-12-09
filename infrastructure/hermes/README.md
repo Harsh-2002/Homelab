@@ -25,17 +25,33 @@ The CLI one-shot path also returned the requested marker. Temporary OpenCode
 sessions were removed. Live Telegram and interruption of an actively running
 task were not tested.
 
-## Current inference — 6 December 2026
+## Current inference — 9 December 2026
 
 Hermes uses the direct Anthropic API with `claude-sonnet-5-5`,
 `agent.reasoning_effort: medium`, and no model fallback. This is separate
 from OpenCode's Claude Agent provider and model policy.
 
+Upgraded from stable **v0.23.6** (`a6d60eda2aa6`) to stable **v1.0.0**
+(`2e0157dd9307`) on 9 December 2026. The updater created a full pre-update
+backup at `~/.hermes/backups/pre-update-2026-12-09-082346.zip` (28.2 MB),
+migrated config `v56` → `v57`, rebuilt the Python/Node/TUI/web dependencies,
+and restarted `hermes-gateway.service`. Verification after the restart:
+`hermes -z` returned `OK` on Sonnet 5.5; the Hermes transcriber returned a
+255-character transcript from the private ASR service; `hermes memory status`
+reported OpenViking available; MCP servers remained enabled except the
+pre-existing Kite authentication gap. Telegram was already disabled before
+the upgrade and remains disabled.
+
+v1.0 enabled its default `google`, `qqbot` and `weixin` plugins and removed
+the obsolete `delegation.max_iterations` key. Webhooks are not configured, so
+the v1.0 webhook-signature change does not affect this host. The OpenViking
+plugin (v2.1.2) remains compatible despite the v1.0 `SessionDB` removal.
+
 The former Origon qwen provider and its `ORIGON_API_KEY` were removed from
 Hermes, its protected `.env` and its config backups on 9 December 2026. The
 gateway was restarted to apply the removal.
 
-Upgraded from v0.23.3 to stable **v0.23.6** (`a6d60eda2aa6`).
+Previously upgraded from v0.23.3 to stable **v0.23.6** (`a6d60eda2aa6`).
 The updater restarted the gateway and verified its running commit.
 The Anthropic API accepted adaptive thinking at medium effort, and a live
 Hermes chat recorded Sonnet 5.5 as the model. The upgrade skipped pre-update
