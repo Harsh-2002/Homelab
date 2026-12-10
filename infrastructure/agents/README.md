@@ -5,7 +5,9 @@
 OpenCode now offers the Anthropic API (per-token billing) beside the Claude Agent subscription
 provider. The `anthropic` deny policy was removed from `opencode.json`, and the allowlist plugin
 lists `anthropic/claude-opus-5-5`, `-sonnet-5-5`, `-haiku-5-5` and `-fable-5-2` with the variants
-OpenCode offers (medium by default; Haiku also offers `none`). Two saved accounts, both from the
+OpenCode offers (medium by default; Haiku also offers `none`). Display names are overridden in
+`opencode.json` (`providers.anthropic.models.*.name`) to match Claude Agent: Opus 5.5, Sonnet 5.5,
+Haiku 5.5, Fable 5.2. Two saved accounts, both from the
 HomeLab `Anthropic API Key` item: **Personal** (field `credential`, also used by Hermes and
 OpenViking; active) and **Chandra** (field `chandra's credential`, a separate Anthropic
 organisation; saved, inactive). Do not use Chandra's key unless the owner says so. Claude Agent keeps one
