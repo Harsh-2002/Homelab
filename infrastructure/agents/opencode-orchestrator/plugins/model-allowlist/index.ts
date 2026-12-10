@@ -9,6 +9,10 @@ type ModelSpec = {
 // variant is used when a caller names the model without one. OpenCode free models
 // and the other Go models are deliberately not listed (owner decision, 2026-11-18).
 const CATALOG: Record<string, ModelSpec> = {
+  // OpenCode free models (Zen endpoints) for quick, low-stakes subagent tasks only. They need the
+  // Console setting "Allow free endpoints that train on request data" (owner decision, 2026-12-10).
+  "opencode/deepseek-v4.1-flash-free": { variants: ["low", "high", "max"], defaultVariant: "low" },
+  "opencode/muse-ember-1.1-free": { variants: ["minimal", "low", "medium", "high", "xhigh", "max"], defaultVariant: "low" },
   // OpenCode Go models: DeepSeek V4.1 Flash 1017 and the two GLM-5.3 models. Max by default.
   "opencode-go/deepseek-v4.1-flash": { variants: ["low", "high", "max"], defaultVariant: "max" },
   "opencode-go/glm-5.3-flash": { variants: ["low", "high", "max"], defaultVariant: "max" },

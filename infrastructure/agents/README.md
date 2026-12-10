@@ -1,5 +1,16 @@
 # Shared coding-agent tools on dev
 
+## OpenCode free models for quick subagent tasks — 10 December 2026
+
+Owner chose two free OpenCode (Zen) models for quick, low-stakes subagent tasks:
+`opencode/deepseek-v4.1-flash-free` ("DeepSeek V4.1 Flash (Free)", variants low/high/max) and
+`opencode/muse-ember-1.1-free` ("Muse Ember 1.1 (Free)", variants minimal to max). Both default to
+`low`. Added to the allowlist plugin; display names set in `opencode.json`
+(`providers.opencode.models.*.name`) with a consistent "(Free)" suffix. Live requests currently fail
+with "Model access is disabled": the Console setting for free endpoints that train on request data
+is still off, and was not changed. Free endpoints may train on prompts, so use them only for
+non-sensitive work. This supersedes the 2026-11-18 "no free models" rule for these two models only.
+
 ## Anthropic API provider in OpenCode — 10 December 2026
 
 OpenCode now offers the Anthropic API (per-token billing) beside the Claude Agent subscription
