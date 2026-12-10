@@ -20,6 +20,12 @@ const CATALOG: Record<string, ModelSpec> = {
   "openai/gpt-6.1-sol": { variants: ["low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
   "openai/gpt-6.1-terra": { variants: ["none", "low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
   "openai/gpt-6-luna": { variants: ["none", "low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
+  // Anthropic API (per-token billing; saved accounts Personal and Chandra). Same models as
+  // Claude Agent; variants match what OpenCode offers (Haiku also offers "none").
+  "anthropic/claude-opus-5-5": { variants: ["low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
+  "anthropic/claude-sonnet-5-5": { variants: ["low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
+  "anthropic/claude-haiku-5-5": { variants: ["none", "low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
+  "anthropic/claude-fable-5-2": { variants: ["low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
   // Claude Agent: medium by default; high for demanding work.
   "claude-agent/claude-opus-5-5": { variants: ["low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },
   "claude-agent/claude-sonnet-5-5": { variants: ["low", "medium", "high", "xhigh", "max"], defaultVariant: "medium" },

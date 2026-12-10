@@ -1,5 +1,19 @@
 # Shared coding-agent tools on dev
 
+## Anthropic API provider in OpenCode — 10 December 2026
+
+OpenCode now offers the Anthropic API (per-token billing) beside the Claude Agent subscription
+provider. The `anthropic` deny policy was removed from `opencode.json`, and the allowlist plugin
+lists `anthropic/claude-opus-5-5`, `-sonnet-5-5`, `-haiku-5-5` and `-fable-5-2` with the variants
+OpenCode offers (medium by default; Haiku also offers `none`). Two saved accounts, both from the
+HomeLab `Anthropic API Key` item: **Personal** (field `credential`, also used by Hermes and
+OpenViking; active) and **Chandra** (field `chandra's credential`, a separate Anthropic
+organisation; saved, inactive). Do not use Chandra's key unless the owner says so. Claude Agent keeps one
+account only. A live Haiku request on Personal passed; Chandra's key was validated against the
+Anthropic API but not exercised through OpenCode. Usage/credit figures need an Anthropic Admin key
+(not held); the credit balance is visible only in the Console. Backup of the previous config and
+plugin: `~/.config/opencode/backup-anthropic-20261210/` (0600).
+
 ## Custom OpenCode agents removed, 20 November 2026
 
 The Atlas agent family (Atlas, Forge, Scout, Vouch, Shield, Juror, Oracle and a `build` override) was removed at the owner's request after its automatic delegation mishandled a project. OpenCode runs with its built-in agents; a subagent starts only when the user asks for one in chat, on the model the user names. The model-allowlist plugin, the `model-catalog` skill and the other skills stay. A default model (`opencode-go/deepseek-v4.1-flash#max`) is now set in `opencode.json`, because without an agent supplying one new sessions defaulted to `openai/gpt-6.2-astra`. Details, rollback (tag `pre-agent-removal-20261120`) and the config backup path: [opencode-orchestrator/README.md](opencode-orchestrator/README.md).
