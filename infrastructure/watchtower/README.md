@@ -1,11 +1,12 @@
-# Watchtower (disabled)
+# Watchtower (enabled)
 
-On 11 December 2026 the owner switched Docker to **update reports only**.
-The native `/srv/compose/watchtower/docker-compose.yaml` sets
-`deploy.replicas: 0`, and the previous Watchtower container was stopped and
-removed. Normal Compose reconciliation keeps it disabled. Do not scale it back
-up without the owner's approval.
+On 11 December 2026 the owner re-enabled automatic updates. The native
+`/srv/compose/watchtower/docker-compose.yaml` runs `nickfedor/watchtower:latest`
+(1.25.0) daily at **04:00 IST** with cleanup. Containers labelled
+`com.centurylinklabs.watchtower.enable: "false"` (databases, Meilisearch) and
+digest-pinned images are skipped; self-hosted projects are updated by their
+own deploy workflow.
 
-OpenCode now sends a read-only registry update report at 04:30 IST; see the
-[host runbook](../l3b/host/README.md#nightly-maintenance). Approved Docker
-upgrades follow the [native Compose runbook](../compose/README.md).
+The 04:30 IST OpenCode report (see the [host runbook](../l3b/host/README.md#nightly-maintenance))
+still lists what remains outdated, including pinned images, for manual upgrade
+through the [native Compose runbook](../compose/README.md).

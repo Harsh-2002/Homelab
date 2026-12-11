@@ -45,8 +45,8 @@ a Docker outage run outside Docker.
   tags where the deployed tag identifies a full version. OpenCloud stays within
   its current minor line; OpenViking stays on the owner-pinned release. Local
   builds and Music/Radio are manual; registry errors are reported as unverified.
-  No pulls, restarts, or deployments are performed. [Watchtower](../../watchtower/README.md)
-  is disabled.
+  The report itself pulls and deploys nothing; [Watchtower](../../watchtower/README.md) applies updates at 04:00 IST
+  is enabled.
 - The tracked `apt-nightly.*.conf` files are installed as `nightly.conf` in
   `/etc/systemd/system/apt-daily-upgrade.{service,timer}.d/`. The tracked
   `50unattended-upgrades` goes in `/etc/apt/apt.conf.d/`, and the Python reporter
