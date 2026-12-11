@@ -104,3 +104,15 @@ redeploy this pilot from Portainer while operating it through native Compose.
 The running image is still `2.2.0`. Registry tag `2.5.2` matched both `stable`
 and `latest` and was pulled by digest, but has not been deployed. Verify the
 download queue is idle and back up the Motrix state before the version cutover.
+
+The next no-restart batch validated native Compose files under `/srv/compose`
+for `browser`, `desktop`, `homeassistant`, `jellyfin`, `nivra`, `orva`,
+`qbittorrent`, and `theking`. Their normalized definitions matched the saved
+Portainer definitions, with existing bind sources and image references checked.
+All eight retained their container IDs and start times and remained healthy.
+Operate these projects from the native files; the Portainer records are retained
+for rollback. This batch did not upgrade images or change networking.
+
+New private backend networks use an explicit single-word Docker network name,
+such as `immich` or `paperless`. Keep `l3b` for ingress and verified cross-stack
+dependencies. Caddy and the AdGuard/Unbound stack are the final handovers.
