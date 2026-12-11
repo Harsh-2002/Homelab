@@ -555,7 +555,7 @@
       "x": 1390,
       "y": 800,
       "width": 380,
-      "height": 168,
+      "height": 193,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -592,8 +592,8 @@
       "type": "text",
       "x": 1404,
       "y": 814,
-      "width": 324.79999999999995,
-      "height": 120,
+      "width": 334.08,
+      "height": 140,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -613,8 +613,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified\nOpenCode reports registry updates;\ncontainer upgrades require approval",
-      "originalText": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified\nOpenCode reports registry updates;\ncontainer upgrades require approval",
+      "text": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified\nWatchtower updates containers;\ndigest-pinned images are upgraded by\nhand",
+      "originalText": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified\nWatchtower updates containers;\ndigest-pinned images are upgraded by\nhand",
       "fontSize": 16,
       "fontFamily": 2,
       "textAlign": "left",
@@ -2021,7 +2021,7 @@
       "x": 1325,
       "y": 716.5,
       "width": 65,
-      "height": 167.5,
+      "height": 180,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2048,7 +2048,7 @@
         ],
         [
           65,
-          167.5
+          180
         ]
       ],
       "lastCommittedPoint": null,

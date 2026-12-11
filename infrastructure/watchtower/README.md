@@ -7,6 +7,5 @@ On 11 December 2026 the owner re-enabled automatic updates. The native
 digest-pinned images are skipped; self-hosted projects are updated by their
 own deploy workflow.
 
-The 04:30 IST OpenCode report (see the [host runbook](../l3b/host/README.md#nightly-maintenance))
-still lists what remains outdated, including pinned images, for manual upgrade
-through the [native Compose runbook](../compose/README.md).
+Digest-pinned images are not moved by Watchtower; upgrade them by hand through the
+[native Compose runbook](../compose/README.md).

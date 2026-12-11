@@ -5,7 +5,7 @@
 <path d="M880 679L945 716.5" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 716.5L1390 231.5" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 716.5L1390 679" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1325 716.5L1390 884" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1325 716.5L1390 896.5" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 716.5L1390 1049" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 716.5L1390 1209" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 716.5L1390 1369" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -52,13 +52,14 @@
 <text x="1404" y="697" font-size="16" fill="#18252c">iPhone accepted; MacBook not yet</text>
 <text x="1404" y="722" font-size="16" fill="#18252c">tested</text>
 </g>
-<g data-node="true"><rect x="1390" y="800" width="380" height="168" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<g data-node="true"><rect x="1390" y="800" width="380" height="193" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1404" y="827" font-size="19" fill="#18252c">OpenCode / native host</text>
 <text x="1404" y="852" font-size="16" fill="#18252c">Session history preserved; no</text>
 <text x="1404" y="877" font-size="16" fill="#18252c">duplicate</text>
 <text x="1404" y="902" font-size="16" fill="#18252c">Private HTTPS / browser verified</text>
-<text x="1404" y="927" font-size="16" fill="#18252c">OpenCode reports registry updates;</text>
-<text x="1404" y="952" font-size="16" fill="#18252c">container upgrades require approval</text>
+<text x="1404" y="927" font-size="16" fill="#18252c">Watchtower updates containers;</text>
+<text x="1404" y="952" font-size="16" fill="#18252c">digest-pinned images are upgraded by</text>
+<text x="1404" y="977" font-size="16" fill="#18252c">hand</text>
 </g>
 <g data-node="true"><rect x="1390" y="990" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1404" y="1017" font-size="19" fill="#18252c">Samsung NVMe / XFS</text>

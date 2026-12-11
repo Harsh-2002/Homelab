@@ -29,28 +29,14 @@ a Docker outage run outside Docker.
   this policy. The separate `apt-daily.timer` is disabled because the nightly
   service does its own refresh. There are no backup, automatic package removal,
   or reboot steps. Packages can still restart their own services.
-- **04:15 IST:** the OpenCode automation **Homelab Debian upgrade status**
-  reports the APT job state and Debian reboot flag. The native timer owns
-  package installation, so it also runs when OpenCode is unavailable.
-- **04:30 IST:** the OpenCode automation **Homelab Docker update candidates**
-  reports registry findings for running containers.
-- Both automations run `/usr/local/sbin/homelab-nightly-maintenance` without
-  a model and deliver separate iPhone notifications through Home Assistant.
-  If the phone action fails, the corresponding report is saved as a persistent
-  notification in Home Assistant. Inspect the package run with
+- There are no OpenCode automations. A reboot is needed when `/run/reboot-required`
+  exists; check it by hand. Inspect the package run with
   `journalctl -u apt-daily-upgrade.service` and
   `/var/log/unattended-upgrades/unattended-upgrades.log`.
-- The Docker check uses Debian's `skopeo` to compare the current tag with the
-  running image for its platform and look for newer same-major numeric release
-  tags where the deployed tag identifies a full version. OpenCloud stays within
-  its current minor line; OpenViking stays on the owner-pinned release. Local
-  builds and Music/Radio are manual; registry errors are reported as unverified.
-  The report itself pulls and deploys nothing; [Watchtower](../../watchtower/README.md) applies updates at 04:00 IST.
+- Container updates are applied by [Watchtower](../../watchtower/README.md) at 04:00 IST.
 - The tracked `apt-nightly.*.conf` files are installed as `nightly.conf` in
   `/etc/systemd/system/apt-daily-upgrade.{service,timer}.d/`. The tracked
-  `50unattended-upgrades` goes in `/etc/apt/apt.conf.d/`, and the Python reporter
-  is installed root-owned. The reporter runs as the OpenCode user and reuses
-  the protected Home Assistant connection in `~/.config/homelab/homeassistant.env`.
+  `50unattended-upgrades` goes in `/etc/apt/apt.conf.d/`.
 
 ## Power diagnostics
 

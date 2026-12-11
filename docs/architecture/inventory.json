@@ -17,7 +17,7 @@
     },
     "nightlyMaintenance": {
       "host": "Debian stable/security upgrades via APT; reboot requires approval",
-      "report": "OpenCode reports registry updates; container upgrades require approval"
+      "report": "Watchtower updates containers; digest-pinned images are upgraded by hand"
     },
     "services": [
       {
