@@ -1,5 +1,13 @@
 # Shared coding-agent tools on dev
 
+## Monid CLI — 11 December 2026
+
+Monid is installed for `dev` via `@monid-ai/cli`. OpenCode discovers the
+shared `~/.agents/skills/monid/SKILL.md`; Hermes links to the same skill.
+Both use the CLI's protected credential store. The source key is in HomeLab
+→ **Monid API Key** → `credential`. Authentication was verified with
+`monid whoami`; no paid endpoint was invoked.
+
 ## OpenCode free models for quick subagent tasks — 10 December 2026
 
 Owner chose two free OpenCode (Zen) models for quick, low-stakes subagent tasks:
