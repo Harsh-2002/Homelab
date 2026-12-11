@@ -24,8 +24,8 @@ impl.Bind(ref.component("routing")) {
 
 ael.Component("deployment") {
     title = "Host and stack operations"
-    statement = "Operate the native host and deploy reviewed service definitions through Portainer."
-    description = "Preserve bind-mounted service state, and verify that Portainer reports the intended stack active before reporting deployment success."
+    statement = "Operate the native host and deploy reviewed service definitions through native Docker Compose."
+    description = "Preserve bind-mounted service state and verify container identity, mounts, and health during a handover. Portainer tooling is retained for recovery reference."
     forbids = [ael.Forbid(ref.component("historical")) {
         reason = "The native Debian deployment supersedes the retired cluster and must not depend on its recovery tooling."
     }]

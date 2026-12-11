@@ -309,15 +309,6 @@
 	}
 }
 
-(portainer) {
-	@portainer host portainer.l3b.cc.cd
-	handle @portainer {
-		import private
-		import proxy
-		reverse_proxy 10.1.1.4:9000
-	}
-}
-
 (downloads) {
 	@downloads host downloads.l3b.cc.cd
 	handle @downloads {
@@ -677,7 +668,6 @@ l3b.cc.cd, *.l3b.cc.cd {
 	import opencloud
 	import paperless
 	import orva
-	import portainer
 	import downloads
 	import jellyfin
 	import registry

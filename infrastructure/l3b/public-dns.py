@@ -11,7 +11,7 @@ from pathlib import Path
 import urllib.request
 
 PRIVATE_NAMES = [
-    'l3b.cc.cd', 'auth.l3b.cc.cd', 'login.l3b.cc.cd', 'portainer.l3b.cc.cd',
+    'l3b.cc.cd', 'auth.l3b.cc.cd', 'login.l3b.cc.cd',
     'dns.l3b.cc.cd', 'memory.l3b.cc.cd', 'beszel.l3b.cc.cd', 'cairn.l3b.cc.cd',
     'docs.l3b.cc.cd', 'downloads.l3b.cc.cd', 'frigate.l3b.cc.cd', 'git.l3b.cc.cd',
     'motrix.l3b.cc.cd', 'n8n.l3b.cc.cd', 'asr.l3b.cc.cd',

@@ -10,11 +10,6 @@
           username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
           password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
           fields: [queries, blocked, latency]
-    - Portainer:
-        icon: portainer.png
-        href: https://portainer.l3b.cc.cd
-        description: Docker stacks on l3b
-        siteMonitor: http://portainer:9000/api/status
     - Beszel:
         icon: beszel.png
         href: https://beszel.l3b.cc.cd

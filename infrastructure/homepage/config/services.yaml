@@ -133,16 +133,6 @@
               label: Passkeys
             - field: clients
               label: Apps
-    - Portainer:
-        icon: /icons/portainer.png
-        href: https://portainer.l3b.cc.cd
-        description: Docker stacks
-        siteMonitor: http://portainer:9000/api/status
-        widget:
-          type: portainer
-          url: http://portainer:9000
-          env: 2
-          key: "{{HOMEPAGE_VAR_PORTAINER_KEY}}"
     - Beszel:
         icon: /icons/beszel.png
         href: https://beszel.l3b.cc.cd

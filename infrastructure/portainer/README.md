@@ -12,8 +12,7 @@ Caddy and the AdGuard/Unbound project were the final handovers.
 
 Portainer was stopped, archived cold, verified against the source and by
 checksum, then its container was removed. The archive and checksum are under
-`/BACKUP/portainer-retirement-20261211/`. The original inactive data directory
-and legacy route were left in place. The instructions below are historical.
+`/BACKUP/portainer-retirement-20261211/`. The original data directory, Caddy route, exact Cloudflare record, and Homepage tile were removed after verification. The instructions below are historical.
 
 Portainer EE runs as a Docker Compose service on VM 204 `ctr`, with restored state in `/data/portainer` and its Compose files in `/data/apps/portainer`. It is served privately at `https://portainer.l3b.cc.cd` by Caddy; Portainer retains its own login rather than using a Caddy authentication layer.
 
