@@ -32,7 +32,6 @@ body, #__next { background-color: var(--portal-canvas) !important; }
 .service-group-name { color: var(--portal-text) !important; }
 .service-icon img { filter: grayscale(1); }
 .dark .service-icon img { filter: grayscale(1) brightness(1.5); }
-.dark .service[data-name="Portainer"] .service-icon img { filter: grayscale(1) invert(1); }
 .service-card a:focus-visible, .service-group > button:focus-visible {
   outline: 2px solid var(--portal-text);
   outline-offset: 3px;
