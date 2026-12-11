@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:cf510fcda642b06cb9842d8806c1ecf2597fc95a5f1fea8f9f1d603c5430eda3` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:5392aba61f460ba72a96fb0da87afa1c60b53d9561edec38b98033c7954388b4` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -213,3 +213,19 @@ unchanged (identical final tree, 79 commits, pack about 4 MB) and every commit
 hash changed again. The build hashes in this file are the current ones; registry
 tags and image digests are unchanged and remain authoritative. Pre-rewrite
 backup: `/var/tmp/archive/Music-before-rewrite2-20261211.bundle`.
+
+## Update 2026-12-11 (fifth release): controller timeline, device rows
+
+Build `454818d` (digest in the table above), deployed with the native Compose
+procedure: cold backup of `music.db` to `/BACKUP/music-pre-timeline-20261211`
+(verified byte-identical), `MUSIC_IMAGE` changed in
+`/srv/compose/music/secrets.env`, `scripts/stack config music`, then
+`scripts/stack up music`. Fixes the controller timeline (the Go playback record
+now carries the raw anchored position plus `serverTime`; the playing device
+sends drift corrections), the `Not/A)Brand` device name, the Settings > Devices
+row and the Play on sheet layout, and drops the idle App card. No schema
+change. Verified after the swap: readyz ok, integrity ok, 733 history events,
+profile and Mono/system appearance intact, sign-in page left-aligned in both
+colour schemes, new client code served. Previous image (rollback, build
+`f040f96` lineage `b32bbc4`):
+`registry.l3b.cc.cd/music@sha256:cf510fcda642b06cb9842d8806c1ecf2597fc95a5f1fea8f9f1d603c5430eda3`.
