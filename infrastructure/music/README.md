@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:ceed21949fb449c62d6ce11495897cc992d7d6108009f0f2b2281e17d5b1013e` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:6090a7d6a5534e35cfb1b87b897831592964165eadabcabb1e9af58caf0f24b3` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -274,3 +274,27 @@ log, new client code served (`System default`, handoff marks), rename route
 Not verified: an authenticated check against the real library, phones
 (background and lock-screen behaviour, AirPlay, installed app) and real
 Jellyfin transcode start times.
+
+## One splash and the phone tab bar, 2026-12-12
+
+Build `e4442e6` (digest in the table above) deployed with the Compose
+procedure (`MUSIC_IMAGE` in `/srv/compose/music/secrets.env`;
+`scripts/stack config music`; `scripts/stack up music`). Cold backup
+`/BACKUP/music-pre-splash-20261212` (`music.db`, taken with the container
+stopped and verified byte-identical before the swap). It changes: the iOS
+launch images (`/splash/*`, 304 PNGs) and their `apple-touch-startup-image`
+links are gone, so the page splash is the only one on every surface (browser
+tab, installed app, guest link) and never reveals onto an unrendered app;
+`ICON_VERSION` is 3, so an existing iPhone install sees the one-time re-add
+note in Settings (its captured launch image stays until it is re-added); the
+phone tab bar is borderless, icon-only, 60 px, the four icons grouped 80 px
+apart with a 64 × 40 active pill and a solid current icon; the mini player has
+no expand chevron and a 44 px play button. No schema change. Verified after
+the swap: readyz and healthz 200, no errors in the log, served HTML has no
+startup-image links and sets the single splash, the served CSS carries the new
+tab bar, `/splash/*` is gone. Rollback image (previous release, build
+`bc81f6a`):
+`registry.l3b.cc.cd/music@sha256:ceed21949fb449c62d6ce11495897cc992d7d6108009f0f2b2281e17d5b1013e`.
+Not verified: phones (the installed iPhone app still showing its old launch
+image until re-added, the blank moment before first paint, the tab bar on real
+iOS and Android) and an authenticated check against the real library.
