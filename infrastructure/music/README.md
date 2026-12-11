@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:e7c1604035a24402b624532be06915ee38c6f91ed33be708e67f2ee4195a0c35` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:6018f2afd7f749f70249d2d89a0cbf97bf7597db8dd99c65f3a903761dd96940` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -169,3 +169,10 @@ on kick, leave, private switch, room end or switch off). No new configuration.
 Verified through `music.l3b.cc.cd`: readyz ok, sign-in page, no CSP violations.
 Previous image (digest `833c2707...`, repository build `f040f96`):
 `registry.l3b.cc.cd/music@sha256:833c27070109431093ee609088d41c0ff516c07f7125d6725fb1d09fceb34040`.
+
+## Update 2026-12-11 (third release): single Search entry
+
+Build `75f6b4d` (digest in the table above, deployed with only `MUSIC_IMAGE`
+changed) removes the duplicate search field from the desktop sidebar: Search is
+now one menu item. Previous image (build `df18fac`):
+`registry.l3b.cc.cd/music@sha256:e7c1604035a24402b624532be06915ee38c6f91ed33be708e67f2ee4195a0c35`.
