@@ -83,4 +83,3 @@ Give any agent that must deploy or update a service this text:
 > `--internal`. Do not deploy Music or Radio unless told: for those, change the `MUSIC_IMAGE`/`RADIO_IMAGE` digest in
 > that stack's `secrets.env`, then `scripts/stack up <stack>`. Every container has a fixed `container_name`; do not
 > leave unnamed or orphaned containers, dangling images or unused volumes behind.
-
