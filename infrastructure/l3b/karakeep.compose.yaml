@@ -23,6 +23,7 @@ services:
         condition: service_started
     networks:
       - l3b
+      - karakeep
 
   karakeep-chrome:
     image: ghcr.io/karakeep-app/karakeep-chrome:release
@@ -61,9 +62,12 @@ services:
     volumes:
       - /data/apps/karakeep/meilisearch:/meili_data
     networks:
-      - l3b
+      - karakeep
 
 networks:
   l3b:
     external: true
     name: l3b
+  karakeep:
+    external: true
+    name: karakeep

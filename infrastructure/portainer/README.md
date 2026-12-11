@@ -10,6 +10,19 @@ For n8n, the handover targeted the five running services using `--no-deps` to
 avoid rerunning the certificate initializer; the existing TLS volume matched.
 Caddy and the AdGuard/Unbound project were the final handovers.
 
+Backend isolation uses explicitly named internal networks. For Karakeep and
+n8n, create the external Compose dependencies with
+`docker network create --internal karakeep` and
+`docker network create --internal n8n` on a fresh host. Karakeep reaches
+Meilisearch and n8n reaches PostgreSQL on those networks; only their frontends
+retain the ingress connection. Chrome and n8n's sandbox and search components
+retain their existing network attachments. Verified Karakeep HTTPS and n8n
+database-backed readiness after cutover.
+
+Homepage was upgraded from `v2.7.0` to the verified stable `v2.10.0` image
+through native Compose. The container became healthy and the private HTTPS
+route continued to reject unauthenticated requests.
+
 Portainer was stopped, archived cold, verified against the source and by
 checksum, then its container was removed. The archive and checksum are under
 `/BACKUP/portainer-retirement-20261211/`. The original data directory, Caddy route, exact Cloudflare record, and Homepage tile were removed after verification. The instructions below are historical.

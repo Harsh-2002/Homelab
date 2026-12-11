@@ -50,6 +50,7 @@ services:
       start_period: 60s
     networks:
       - l3b
+      - n8n
 
   n8n-db:
     image: postgres:18-alpine
@@ -67,7 +68,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - l3b
+      - n8n
 
   searxng:
     image: ghcr.io/searxng/searxng:latest
@@ -201,6 +202,9 @@ networks:
   l3b:
     external: true
     name: l3b
+  n8n:
+    external: true
+    name: n8n
   sandbox-control:
     driver: bridge
 

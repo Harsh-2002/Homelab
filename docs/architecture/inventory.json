@@ -104,7 +104,7 @@
         "id": "karakeep",
         "label": "Karakeep / bookmarks",
         "stack": "karakeep",
-        "state": "restored SQLite/assets; local asset store; public HTTPS"
+        "state": "Public HTTPS and local asset store; Meilisearch is reachable only on the internal karakeep network"
       },
       {
         "id": "immich",
@@ -128,7 +128,7 @@
         "id": "n8n",
         "label": "n8n 2.45.7 / sandbox 1.4.0",
         "stack": "n8n",
-        "state": "core, web search and sandbox API/runner healthy; private HTTPS"
+        "state": "Private HTTPS; PostgreSQL on the internal n8n network; web search and sandbox API/runner keep existing connections"
       },
       {
         "id": "qbittorrent",
