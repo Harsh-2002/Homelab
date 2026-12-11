@@ -9,7 +9,7 @@ a Docker outage run outside Docker.
 | Beszel agent | `beszel-agent.service` | Native 0.21.1; `10.1.1.10:45876`; daily update timer; monitors `/` (NVMe) and `/data` (SATA) only |
 | OLX MCP gateway | `olx-mcp-gateway.service` | Native `mcp-proxy` on `127.0.0.1:8811`; one shared OLX stdio container on `l3b` for Hermes, OpenCode and Claude Code |
 | SMART monitoring | `smartd.service` | Warnings forwarded to Telegram by `smartd-alert.py` |
-| Security updates | `unattended-upgrades.service` | Debian security updates only; no automatic reboot |
+| Nightly OS updates | `apt-daily-upgrade.timer` | Debian stable and security upgrades at 03:00 IST; no automatic reboot |
 | Network | `systemd-networkd`, `systemd-resolved` | Sole host network/DNS manager |
 | Remote shell | `ssh.service` | Existing keys only |
 | mDNS | `avahi-daemon.service` | Advertises SMB and the Time Machine destination on `eno1` only |
@@ -20,6 +20,34 @@ a Docker outage run outside Docker.
 | SMB share | `smbd.service` | Native Samba; shares `MEDIA` (`/data/apps/smb`) and `BACKUP` (`/BACKUP`) on TCP **445** only; see [../smb/README.md](../smb/README.md) |
 | Coding agents | `opencode.service`, Hermes user gateway | Need host filesystem/tool access |
 | microsandbox | `/opt/microsandbox`, `/usr/local/bin/msb` | Global CLI for disposable agent microVMs (libkrun + KVM); per-user state in `~/.microsandbox`. See [../microsandbox/README.md](../microsandbox/README.md) |
+
+## Nightly maintenance
+
+- **03:00 IST:** `apt-daily-upgrade.timer` refreshes APT indexes and runs
+  `unattended-upgrade` for the current Debian release, point updates and security
+  updates. Third-party repositories, backports and release upgrades are outside
+  this policy. The separate `apt-daily.timer` is disabled because the nightly
+  service does its own refresh. There are no backup, automatic package removal,
+  or reboot steps. Packages can still restart their own services.
+- **04:30 IST:** the project OpenCode automation **Homelab nightly maintenance
+  report** runs `/usr/local/sbin/homelab-nightly-maintenance` with no model and
+  sends the result through Home Assistant to the owner's iPhone. If the phone
+  action fails, it saves a persistent notification in Home Assistant. It reports the
+  APT job state, the Debian reboot flag, and registry metadata findings for
+  running containers. Inspect the package run with `journalctl -u
+  apt-daily-upgrade.service` and `/var/log/unattended-upgrades/unattended-upgrades.log`.
+- The Docker check uses Debian's `skopeo` to compare the current tag with the
+  running image for its platform and look for newer same-major numeric release
+  tags where the deployed tag identifies a full version. OpenCloud stays within
+  its current minor line; OpenViking stays on the owner-pinned release. Local
+  builds and Music/Radio are manual; registry errors are reported as unverified.
+  No pulls, restarts, or deployments are performed. [Watchtower](../../watchtower/README.md)
+  is disabled.
+- The tracked `apt-nightly.*.conf` files are installed as `nightly.conf` in
+  `/etc/systemd/system/apt-daily-upgrade.{service,timer}.d/`. The tracked
+  `50unattended-upgrades` goes in `/etc/apt/apt.conf.d/`, and the Python reporter
+  is installed root-owned. The reporter runs as the OpenCode user and reuses
+  the existing protected Home Assistant connection in `~/.hermes/.env`.
 
 ## Power diagnostics
 
@@ -170,8 +198,8 @@ were intact, and `check-integrations.py --single-node` passed.
 | Meilisearch | 1.41.0 | 1.56.1 | tag | large jump; needs a dump/reindex plan |
 | OpenCloud | 7.2.4 | 9.0.0 | tag | major; LDAP credential rotation still open |
 
-Digest-pinned images are skipped by Watchtower by design. Container updates are
-Portainer stack changes and need the owner's go-ahead per service.
+This table records historical findings. Container upgrades now require the
+owner's go-ahead and are applied through native Compose.
 
 ## Shell startup error fixed, 7 November 2026
 

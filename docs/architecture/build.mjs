@@ -10,6 +10,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // The shared layout includes verified localDeviceIntegrations (HA → PC plug).
   // plannedDeviceIntegrations do not create live service edges.
   // Browser Use is a single Docker runtime used by both native agents.
+  // The shared layout shows native APT updates and OpenCode's report-only Docker check.
   // mdx is an explicitly approved native public Markdown sharing exception.
   // Production Radio uses the Docker bridge; its separate dev station stays native.
   // Production Music likewise runs on the bridge behind Caddy, with Jellyfin sign-in.

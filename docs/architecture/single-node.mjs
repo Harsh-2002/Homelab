@@ -23,10 +23,10 @@ function layout(inv, addresses = {}) {
   const edge = (page,a,b) => pages[page].edges.push({a,b});
   add(0,'clients',55,620,'Phone / workstation',['Private LAN access']);
   add(0,'lan',500,620,'LAN',['Physical path not re-audited']);
-  add(0,'l3b',945,620,inv.host.name+' / '+inv.host.model,[inv.host.cpu,inv.host.ram+' / Debian 13.7','Native networkd + resolved','Playwright CLI browser']);
+  add(0,'l3b',945,620,inv.host.name+' / '+inv.host.model,[inv.host.cpu,inv.host.ram+' / Debian','Native networkd + resolved','Playwright CLI browser',...(inv.nightlyMaintenance ? [inv.nightlyMaintenance.host] : [])]);
   add(0,'docker',1390,160,'Docker engine / l3b bridge',['One bare-metal Debian host','Dedicated subnet; service-name routing','Embedded DNS → internal AdGuard']);
   add(0,'wireguard',1390,620,'WireGuard / native host',['Routed LAN access; no source NAT','iPhone accepted; MacBook not yet tested']);
-  add(0,'opencode',1390,800,'OpenCode / native host',['Session history preserved; no duplicate',inv.opencodeRemote?.state==='verified'?'Private HTTPS / browser verified':'Private HTTPS / handover pending']);
+  add(0,'opencode',1390,800,'OpenCode / native host',['Session history preserved; no duplicate',inv.opencodeRemote?.state==='verified'?'Private HTTPS / browser verified':'Private HTTPS / handover pending',...(inv.nightlyMaintenance ? [inv.nightlyMaintenance.report] : [])]);
   add(0,'nvme',1390,990,'Samsung NVMe / XFS',['Root OS; Docker-managed runtime','Images and named volumes']);
   add(0,'data',1390,1150,'Seagate SATA / XFS',['/data/apps/<service>','Application bind data']);
   add(0,'backup',1390,1310,'Crucial USB / ext4',['Existing backup mounted temporarily','Not current-node backup coverage']);

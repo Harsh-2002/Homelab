@@ -15,6 +15,10 @@
       "applications": "Seagate SATA / XFS /data/apps/<service>",
       "backup": "Crucial USB / existing ext4 backup mounted temporarily; source unchanged"
     },
+    "nightlyMaintenance": {
+      "host": "Debian stable/security upgrades via APT; reboot requires approval",
+      "report": "OpenCode reports registry updates; container upgrades require approval"
+    },
     "services": [
       {
         "id": "mdx",

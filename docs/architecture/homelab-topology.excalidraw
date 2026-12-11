@@ -261,7 +261,7 @@
       "x": 945,
       "y": 620,
       "width": 380,
-      "height": 143,
+      "height": 193,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -334,8 +334,8 @@
       "type": "text",
       "x": 959,
       "y": 634,
-      "width": 287.68,
-      "height": 100,
+      "width": 324.79999999999995,
+      "height": 140,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -355,8 +355,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "l3b / Dell OptiPlex 5060\nIntel Core i5-9400T / six cores\n32 GB nominal / Debian 13.7\nNative networkd + resolved\nPlaywright CLI browser",
-      "originalText": "l3b / Dell OptiPlex 5060\nIntel Core i5-9400T / six cores\n32 GB nominal / Debian 13.7\nNative networkd + resolved\nPlaywright CLI browser",
+      "text": "l3b / Dell OptiPlex 5060\nIntel Core i5-9400T / six cores\n32 GB nominal / Debian\nNative networkd + resolved\nPlaywright CLI browser\nDebian stable/security upgrades via\nAPT; reboot requires approval",
+      "originalText": "l3b / Dell OptiPlex 5060\nIntel Core i5-9400T / six cores\n32 GB nominal / Debian\nNative networkd + resolved\nPlaywright CLI browser\nDebian stable/security upgrades via\nAPT; reboot requires approval",
       "fontSize": 16,
       "fontFamily": 2,
       "textAlign": "left",
@@ -563,7 +563,7 @@
       "x": 1390,
       "y": 800,
       "width": 380,
-      "height": 118,
+      "height": 168,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -600,8 +600,8 @@
       "type": "text",
       "x": 1404,
       "y": 814,
-      "width": 296.96,
-      "height": 80,
+      "width": 324.79999999999995,
+      "height": 120,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -621,8 +621,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified",
-      "originalText": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified",
+      "text": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified\nOpenCode reports registry updates;\ncontainer upgrades require approval",
+      "originalText": "OpenCode / native host\nSession history preserved; no\nduplicate\nPrivate HTTPS / browser verified\nOpenCode reports registry updates;\ncontainer upgrades require approval",
       "fontSize": 16,
       "fontFamily": 2,
       "textAlign": "left",
@@ -2102,7 +2102,7 @@
       "x": 880,
       "y": 679,
       "width": 65,
-      "height": 12.5,
+      "height": 37.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2129,7 +2129,7 @@
         ],
         [
           65,
-          12.5
+          37.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -2151,9 +2151,9 @@
       "id": "tree-edge-2",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
-      "height": 460,
+      "height": 485,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2180,7 +2180,7 @@
         ],
         [
           65,
-          -460
+          -485
         ]
       ],
       "lastCommittedPoint": null,
@@ -2202,9 +2202,9 @@
       "id": "tree-edge-3",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
-      "height": 12.5,
+      "height": 37.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2231,7 +2231,7 @@
         ],
         [
           65,
-          -12.5
+          -37.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -2253,7 +2253,7 @@
       "id": "tree-edge-4",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
       "height": 167.5,
       "frameId": "tree",
@@ -2304,9 +2304,9 @@
       "id": "tree-edge-5",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
-      "height": 357.5,
+      "height": 332.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2333,7 +2333,7 @@
         ],
         [
           65,
-          357.5
+          332.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -2355,9 +2355,9 @@
       "id": "tree-edge-6",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
-      "height": 517.5,
+      "height": 492.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2384,7 +2384,7 @@
         ],
         [
           65,
-          517.5
+          492.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -2406,9 +2406,9 @@
       "id": "tree-edge-7",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
-      "height": 677.5,
+      "height": 652.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2435,7 +2435,7 @@
         ],
         [
           65,
-          677.5
+          652.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -2916,9 +2916,9 @@
       "id": "tree-edge-17",
       "type": "arrow",
       "x": 945,
-      "y": 691.5,
+      "y": 716.5,
       "width": 510,
-      "height": 287.5,
+      "height": 262.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -2945,7 +2945,7 @@
         ],
         [
           -510,
-          287.5
+          262.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -3018,9 +3018,9 @@
       "id": "tree-edge-19",
       "type": "arrow",
       "x": 945,
-      "y": 691.5,
+      "y": 716.5,
       "width": 510,
-      "height": 547.5,
+      "height": 522.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -3047,7 +3047,7 @@
         ],
         [
           -510,
-          547.5
+          522.5
         ]
       ],
       "lastCommittedPoint": null,
@@ -3171,9 +3171,9 @@
       "id": "tree-edge-22",
       "type": "arrow",
       "x": 1325,
-      "y": 691.5,
+      "y": 716.5,
       "width": 65,
-      "height": 857.5,
+      "height": 832.5,
       "frameId": "tree",
       "angle": 0,
       "strokeColor": "#263848",
@@ -3200,7 +3200,7 @@
         ],
         [
           65,
-          857.5
+          832.5
         ]
       ],
       "lastCommittedPoint": null,
