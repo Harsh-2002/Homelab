@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:3b20acb042c0196f770ec831b2b0c79be77db8c6719217edd29c346367295578` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:feea77a1a9d625dae713100332bb0f03140be0594fdc48f0a2a2edfc541795e8` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -311,3 +311,42 @@ readyz and healthz 200, no log errors, the data-URL artwork code is served.
 Rollback image (previous release, build `e4442e6`):
 `registry.l3b.cc.cd/music@sha256:6090a7d6a5534e35cfb1b87b897831592964165eadabcabb1e9af58caf0f24b3`.
 Not verified: a real iPhone lock screen.
+
+## Party as one shared room, tap to play and device fixes, 2026-12-12
+
+Build `91505b5` (digest in the table above) deployed with the Compose
+procedure (cold backup `/BACKUP/music-pre-party-20261212`, `music.db` copied
+with the container stopped and verified byte-identical before the swap). A
+deploy ends any live Party room (rooms are in memory). It changes:
+
+- **Party:** one room for members and guests; everyone can play, pause, skip
+  and add songs, the server advances the queue on its own timer, guests search
+  the host's library through opaque tokens (rate limited), a song is queued
+  once, phone listening is on by default for a guest link, and starting a party
+  is a name and one button. Guest entries carry the adder's display name and a
+  `mine` flag, never a member id or Jellyfin name.
+- **Tap to play:** play badges on album, playlist, artist and genre cards, the
+  Search top result and the desktop sidebar; Downloads rows and suggested songs
+  play; Home shelf songs, Search top song and Related rows queue the list on
+  screen.
+- **Devices:** a tab whose client record is lost re-registers itself and never
+  turns Play on off; Forget is refused for the caller's own device; the Output
+  row is removed; the doubled `queue_add` command is fixed.
+- **Now Playing:** the cover, blended background and heart recover after a
+  device switch or transfer; the top bar no longer runs the Playing from line
+  under its buttons; the lock-screen cover is the 320 px cover as an embedded
+  image.
+- Splash: focus moves to the heading only if nothing else has it when the
+  splash leaves.
+
+No schema change. Verified before the swap: whole Go module under `-race`, 555
+browser specs across three lanes plus preview and release, the real-server
+Party and device specs, and `tear` race hunts on the final binary (180 Jam
+runs, 80 device-identity runs, no failures). Verified after: readyz and
+healthz 200, no log errors, the guest search route answers 401 without a guest
+cookie, `PUT /devices/{id}` is 405, the lock-screen data-URL code is served.
+Rollback image (previous release, build `c3e9db1`):
+`registry.l3b.cc.cd/music@sha256:3b20acb042c0196f770ec831b2b0c79be77db8c6719217edd29c346367295578`.
+Not verified: real phones (autoplay prompt, background audio and the lock
+screen for Party, the installed app), an authenticated check against the real
+library, and Brave on Windows.
