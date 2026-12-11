@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:feea77a1a9d625dae713100332bb0f03140be0594fdc48f0a2a2edfc541795e8` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:f4c3ef3b4922bfe7f8aeebba3caee1db82af9d0a63f2efb95efbffb6036fdcb4` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -350,3 +350,18 @@ Rollback image (previous release, build `c3e9db1`):
 Not verified: real phones (autoplay prompt, background audio and the lock
 screen for Party, the installed app), an authenticated check against the real
 library, and Brave on Windows.
+
+## Lock-screen cover as small JPEGs, 2026-12-12
+
+Build `4566f08` (digest in the table above) deployed with the Compose
+procedure (cold backup `/BACKUP/music-pre-artwork-20261212`, verified
+byte-identical before the swap; a deploy ends live Party rooms). The Media
+Session cover is now a short ascending list of embedded JPEGs (128, 256 and up
+to 320 px) drawn from the cover the player already holds: iOS shows one image
+from the list, older versions only a small one, and drops an image whose size
+it cannot read (the previous single 320 px image could be a WebP). No schema
+change. Verified: readyz and healthz 200, no log errors, the JPEG list code is
+served. Rollback image (previous release, build `91505b5`):
+`registry.l3b.cc.cd/music@sha256:feea77a1a9d625dae713100332bb0f03140be0594fdc48f0a2a2edfc541795e8`.
+Not verified: a real iPhone lock screen and Control Center (iOS version
+unknown); after the swap, fully close and reopen the installed app once.
