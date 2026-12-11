@@ -9,7 +9,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // Current relationships include the dedicated l3b bridge, separate from LAN/VPN.
   // The shared layout includes verified localDeviceIntegrations (HA → PC plug).
   // plannedDeviceIntegrations do not create live service edges.
-  // Browser Use is a single Docker runtime used by both native agents.
+  // Browser automation is Playwright CLI only.
   // The shared layout shows native APT updates and OpenCode's report-only Docker check.
   // mdx is an explicitly approved native public Markdown sharing exception.
   // Production Radio uses the Docker bridge; its separate dev station stays native.

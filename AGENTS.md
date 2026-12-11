@@ -25,16 +25,13 @@ Let Docker manage its bridge/NAT/publication firewall rules, and the existing
 WireGuard manager own VPN forwarding. Do not add manual iptables rules for
 application routing. Caddy owns HTTP source/auth gates.
 
-Browser automation uses Playwright CLI plus the owner-approved Docker Browser Use
-runtime (10 November 2026) for OpenCode. Browser Use runs through the
-`browser-use` launcher with separate agent sessions; see `infrastructure/browser`.
+Browser automation uses Playwright CLI only (owner decision, 12 December 2026:
+one browser, no Browser Use container, no Browse relay).
 Keep the official `playwright-cli` skill under `~/.agents/skills/playwright-cli`.
 Browser routing: honor the user's explicit tool choice. Prefer direct APIs/fetch
 when no browser interaction is needed. Use Playwright CLI for reproducible tests,
-precise UI debugging and scripted flows; use Browser Use for interactive browsing
-and unfamiliar forms. Delegate a whole self-contained web task with Browser Use
-`task` only when autonomous execution is useful; do not add another LLM for a
-simple click/fill. This is agent guidance, not an automatic routing service.
+precise UI debugging, interactive browsing and scripted flows; do not add another
+LLM or browser tool for a simple click/fill. This is agent guidance, not an automatic routing service.
 Use it for navigation, form filling, UI/UX review, responsive checks,
 screenshots, console/network inspection and E2E work. Reuse the named CLI
 session; close it when done. Do not add or use Playwright MCP, Chrome DevTools

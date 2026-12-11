@@ -1,5 +1,5 @@
 {
-  "sourceHash": "79c55c67ed61b43e38fb604bb76347bb5c0d53deab0dd49392c8f203e5be510d",
+  "sourceHash": "76101acf322d2567e4af80c3aed5ad4658300d8dbcb1fcb1f9478def1811f032",
   "frames": [
     "tree",
     "core-flow"
@@ -24,15 +24,10 @@
     "smb",
     "homeassistant-local",
     "gaming-pc-plug",
-    "browser-use",
-    "browser-model",
     "radio",
     "radio-dev",
     "music",
     "flow-client",
-    "flow-mdx",
-    "flow-browser-use",
-    "flow-browser-model",
     "flow-adguard",
     "flow-unbound",
     "flow-root",

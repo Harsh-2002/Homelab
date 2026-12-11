@@ -58,7 +58,6 @@ impl.Bind(ref.component("agent_tooling")) {
     ]
     owns = [
         impl.glob("infrastructure/agents/**"),
-        impl.glob("infrastructure/browser/**"),
         impl.glob("infrastructure/openviking/**"),
         impl.glob("infrastructure/l3b/*opencode*"),
         impl.glob("infrastructure/l3b/*agent*"),

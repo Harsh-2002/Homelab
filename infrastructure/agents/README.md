@@ -6,6 +6,11 @@
 > uses it. Home Assistant credentials used by host scripts now live in the 0600 file
 > `~/.config/homelab/homeassistant.env`. Mentions of Hermes below are dated history, not current
 > state. `check-integrations.py` now checks OpenCode only.
+>
+> **12 December 2026: one browser.** Browser Use (Docker container, launcher and skills) and the
+> Browse relay/MCP were removed; Playwright CLI is the only browser tool. Dated sections about
+> Browser Use or Browse below are history. The paired Mac browser's Browse extension must be
+> removed by the owner in Chrome.
 
 ## Tear testing skill — 11 December 2026
 

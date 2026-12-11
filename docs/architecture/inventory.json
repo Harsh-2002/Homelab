@@ -27,12 +27,6 @@
         "state": "anonymous public read/write via Caddy; dedicated shared directory; OpenCode skill"
       },
       {
-        "id": "browser",
-        "label": "Browser Use 1.0.0 / Chromium",
-        "stack": "browser",
-        "state": "Native Compose; no published ports; OpenCode isolated direct profile and official scoped skills; bounded Python Agent delegation through existing model provider; persistent application bind"
-      },
-      {
         "id": "adguard",
         "label": "AdGuard Home 1.0.2",
         "stack": "dns",

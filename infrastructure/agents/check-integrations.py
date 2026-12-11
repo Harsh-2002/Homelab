@@ -37,12 +37,6 @@ def main():
     if not (home / '.agents/skills/playwright-cli/SKILL.md').is_file():
         failures.append('Playwright CLI official skill missing')
     print('Playwright CLI: installed and official skill present; browser MCPs forbidden')
-    if not shutil.which('browser-use'):
-        failures.append('Browser Use launcher missing: browser-use')
-    for skill in ('browser-use', 'open-source'):
-        if not (home / '.config/opencode/skills' / skill / 'SKILL.md').is_file():
-            failures.append('Browser Use scoped skill missing: ' + skill)
-    print('Browser Use: Docker launcher and two official skills checked for OpenCode')
     if not shutil.which('mdx'):
         failures.append('Global mdx CLI missing')
     if not (home / '.config/opencode/skills/mdx-sharing/SKILL.md').is_file():

@@ -56,13 +56,6 @@ function layout(inv, addresses = {}) {
       add(1,'flow-mdx',1220,1630,'mdx / editable Markdown',['Public HTTPS; no authentication','Native CLI; dedicated shared files']);
       edge(1,'flow-caddy','flow-mdx');
     }
-    add(0,'browser-use',55,1180,'Browser Use / Docker',['OpenCode CLI tools','Local Chromium profile','Bounded Python Agent tasks']);
-    add(0,'browser-model',500,1180,'Existing model provider',['Task delegation only','No Browser Use Cloud account']);
-    edge(0,'l3b','browser-use');
-    edge(0,'browser-use','browser-model');
-    add(1,'flow-browser-use',1220,1470,'Browser Use / local runtime',['Native agents invoke Docker CLI','No published browser/debug ports']);
-    add(1,'flow-browser-model',1790,1470,'Configured remote model',['Existing provider credential','Task-specific model session']);
-    edge(1,'flow-browser-use','flow-browser-model');
   }
   add(1,'flow-adguard',650,260,'AdGuard Home',['UDP DNS only; UI through Caddy','Internal apex / wildcard rewrites']);
   add(1,'flow-unbound',1220,260,'Unbound',['Recursion; DNSSEC validation']);
