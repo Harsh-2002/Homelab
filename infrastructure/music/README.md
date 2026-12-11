@@ -102,7 +102,7 @@ running service; recent writes may still be in `music.db-wal`.
 
 ## First production deployment, 2026-12-11
 
-Build `0e667a7` of the Music repository was built with
+Build `3597dc6` of the Music repository was built with
 `docker build --network host`, pushed to the private registry and deployed as
 Portainer stack `music` (ID 186) with the digest above. The tracked
 [Caddyfile](../l3b/Caddyfile) lags the live file, so the Music handler was
@@ -119,13 +119,13 @@ none`. Physical iPhone/Android and Safari/Firefox checks are owner-run.
 
 ## Update 2026-12-11: Mono default, sign-in redesign, launch screen
 
-Build `f040f96` (digest above, deployed to stack 186 with only `MUSIC_IMAGE`
+Build `d831f4e` (digest above, deployed to stack 186 with only `MUSIC_IMAGE`
 changed) adds Mono as the default palette (stored choices are unchanged), the
 `Sign in with Jellyfin` page without the server label, one continuous launch
 screen, dark-tile iOS touch icons for Dark, Tinted and Clear, a quiet Now
 Playing panel and themed sort selects. Verified through `music.l3b.cc.cd`:
 readyz ok, Mono tokens, one logo, no `Server:` line, no CSP violations.
-Previous image (build `0e667a7`):
+Previous image (build `3597dc6`):
 `registry.l3b.cc.cd/music@sha256:3e75785486ddba3386a9925050cf069bedec574bda9874673e20e027931a6f6a`.
 Installed iOS apps keep their old icon and launch image until removed and
 re-added.
@@ -158,7 +158,7 @@ garbage collection.
 
 ## Update 2026-12-11 (second release): no flicker, guest phone audio
 
-Digest above (repository build `df18fac` after the history rewrite; registry tag
+Digest above (repository build `09bd5b1` after the history rewrite; registry tag
 `music:df18fac`) deployed to stack 186 with only `MUSIC_IMAGE` changed. It adds
 in-place like and playlist updates (no catalog purge or page refetch, covers
 never recreated) and opt-in guest phone listening in public Party rooms: a
@@ -167,19 +167,19 @@ song through Music using the host's upstream session, authorised only by the
 guest room cookie (caps: 2 per guest, 12 per room, 32 process-wide; audio ends
 on kick, leave, private switch, room end or switch off). No new configuration.
 Verified through `music.l3b.cc.cd`: readyz ok, sign-in page, no CSP violations.
-Previous image (digest `833c2707...`, repository build `f040f96`):
+Previous image (digest `833c2707...`, repository build `d831f4e`):
 `registry.l3b.cc.cd/music@sha256:833c27070109431093ee609088d41c0ff516c07f7125d6725fb1d09fceb34040`.
 
 ## Update 2026-12-11 (third release): single Search entry
 
-Build `75f6b4d` (digest in the table above, deployed with only `MUSIC_IMAGE`
+Build `5133dbb` (digest in the table above, deployed with only `MUSIC_IMAGE`
 changed) removes the duplicate search field from the desktop sidebar: Search is
-now one menu item. Previous image (build `df18fac`):
+now one menu item. Previous image (build `09bd5b1`):
 `registry.l3b.cc.cd/music@sha256:e7c1604035a24402b624532be06915ee38c6f91ed33be708e67f2ee4195a0c35`.
 
 ## Update 2026-12-11 (fourth release): Devices, synced theme mode, player fixes
 
-Digest in the table above (repository build `b32bbc4`, registry tag
+Digest in the table above (repository build `06df49c`, registry tag
 `music:b32bbc4`) adds **Devices / Play on** (multi-device control: device list,
 live presence, remote transport, take-over, transfer with proof before the old
 player stops, server-held queue and shuffle/repeat/autoplay, a combined Play on
@@ -198,9 +198,18 @@ in `/srv/compose/music/` (root-only). Update `MUSIC_IMAGE` in `secrets.env`, the
 `sudo sh -c 'cd /srv/compose/music && docker compose --env-file secrets.env up -d'`.
 Take a database backup first with the container stopped (`docker stop music`;
 archive `/data/apps/music-player/data/music.db*`). Rollback image (previous
-release, build `75f6b4d`):
+release, build `5133dbb`):
 `registry.l3b.cc.cd/music@sha256:6018f2afd7f749f70249d2d89a0cbf97bf7597db8dd99c65f3a903761dd96940`.
 Pre-release database backup: `/var/tmp/archive/music-prod-db-before-devices-release-20261211.tar.zst`;
 previous `secrets.env` values: `/var/tmp/archive/music-secrets.env.before-devices-20261211`.
 Not verified: an authenticated smoke test of Devices against the real library
 (1Password CLI was not signed in), and everything that needs a physical phone.
+
+## Git history rewritten again, 2026-12-11
+
+The Music history was rewritten a second time so every commit uses the owner's
+global Git identity (`Harsh-2002 <av7312002@gmail.com>`); contents are
+unchanged (identical final tree, 79 commits, pack about 4 MB) and every commit
+hash changed again. The build hashes in this file are the current ones; registry
+tags and image digests are unchanged and remain authoritative. Pre-rewrite
+backup: `/var/tmp/archive/Music-before-rewrite2-20261211.bundle`.
