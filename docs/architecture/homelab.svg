@@ -15,7 +15,7 @@
 <path d="M1770 231.5L1835 784" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 969" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 1154" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1770 231.5L1835 1364" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1770 231.5L1835 1339" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 1536.5" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 1709" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M945 691.5L435 979" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -75,10 +75,9 @@
 <text x="1404" y="1387" font-size="16" fill="#18252c">Not current-node backup coverage</text>
 </g>
 <g data-node="true"><rect x="1835" y="170" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
-<text x="1849" y="197" font-size="19" fill="#18252c">Portainer / management</text>
-<text x="1849" y="222" font-size="16" fill="#18252c">Saved users / 30 legacy stack files</text>
-<text x="1849" y="247" font-size="16" fill="#18252c">Browser login and local engine</text>
-<text x="1849" y="272" font-size="16" fill="#18252c">verified</text>
+<text x="1849" y="197" font-size="19" fill="#18252c">Docker Compose / management</text>
+<text x="1849" y="222" font-size="16" fill="#18252c">One directory per stack on the host</text>
+<text x="1849" y="247" font-size="16" fill="#18252c">Portainer retired; backup retained</text>
 </g>
 <g data-node="true"><rect x="1835" y="355" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
 <text x="1849" y="382" font-size="19" fill="#18252c">dns / AdGuard and Unbound</text>
@@ -106,13 +105,11 @@
 <text x="1849" y="1147" font-size="16" fill="#18252c">Restored context; local embeddings</text>
 <text x="1849" y="1172" font-size="16" fill="#18252c">OpenCode plugin and memory skills</text>
 </g>
-<g data-node="true"><rect x="1835" y="1280" width="380" height="168" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
-<text x="1849" y="1307" font-size="19" fill="#18252c">apps / Portainer restores</text>
-<text x="1849" y="1332" font-size="16" fill="#18252c">17 running app stacks; ASR / Cohere</text>
-<text x="1849" y="1357" font-size="16" fill="#18252c">Nano + UI</text>
-<text x="1849" y="1382" font-size="16" fill="#18252c">Forgejo retained stopped; media,</text>
-<text x="1849" y="1407" font-size="16" fill="#18252c">docs, automation, HA, git, registry</text>
-<text x="1849" y="1432" font-size="16" fill="#18252c">and S3</text>
+<g data-node="true"><rect x="1835" y="1280" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
+<text x="1849" y="1307" font-size="19" fill="#18252c">apps / native Compose</text>
+<text x="1849" y="1332" font-size="16" fill="#18252c">29 running stacks at handover</text>
+<text x="1849" y="1357" font-size="16" fill="#18252c">Media, docs, automation, HA,</text>
+<text x="1849" y="1382" font-size="16" fill="#18252c">registry and S3</text>
 </g>
 <g data-node="true"><rect x="1835" y="1465" width="380" height="143" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
 <text x="1849" y="1492" font-size="19" fill="#18252c">Hermes / native</text>
@@ -150,7 +147,7 @@
 <text x="514" y="1257" font-size="16" fill="#18252c">No Browser Use Cloud account</text>
 </g>
 <g data-node="true"><rect x="945" y="160" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="959" y="187" font-size="19" fill="#18252c">Radio / Portainer stack</text>
+<text x="959" y="187" font-size="19" fill="#18252c">Radio / Compose stack</text>
 <text x="959" y="212" font-size="16" fill="#18252c">Shell-less container; no host port</text>
 <text x="959" y="237" font-size="16" fill="#18252c">Public HTTPS via Caddy</text>
 </g>
@@ -159,7 +156,7 @@
 <text x="1404" y="1542" font-size="16" fill="#18252c">Separate public dev station</text>
 </g>
 <g data-node="true"><rect x="945" y="340" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="959" y="367" font-size="19" fill="#18252c">Music / Portainer stack</text>
+<text x="959" y="367" font-size="19" fill="#18252c">Music / Compose stack</text>
 <text x="959" y="392" font-size="16" fill="#18252c">Shell-less container; no host port</text>
 <text x="959" y="417" font-size="16" fill="#18252c">Public HTTPS via Caddy</text>
 </g>

@@ -83,9 +83,8 @@
 <text x="1234" y="1137" font-size="16" fill="#18252c">Non-root on Docker bridge</text>
 </g>
 <g data-node="true"><rect x="1220" y="620" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="1234" y="647" font-size="19" fill="#18252c">Portainer / AdGuard UI</text>
-<text x="1234" y="672" font-size="16" fill="#18252c">Portainer: native authentication</text>
-<text x="1234" y="697" font-size="16" fill="#18252c">AdGuard: Tinyauth forward-auth</text>
+<text x="1234" y="647" font-size="19" fill="#18252c">AdGuard UI</text>
+<text x="1234" y="672" font-size="16" fill="#18252c">Tinyauth forward-auth</text>
 </g>
 <g data-node="true"><rect x="650" y="870" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="664" y="897" font-size="19" fill="#18252c">Tinyauth</text>
@@ -118,7 +117,7 @@
 <text x="1234" y="947" font-size="16" fill="#18252c">Human sign-in acceptance pending</text>
 </g>
 <g data-node="true"><rect x="80" y="1240" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="94" y="1267" font-size="19" fill="#18252c">Portainer API</text>
+<text x="94" y="1267" font-size="19" fill="#18252c">Docker Compose CLI</text>
 <text x="94" y="1292" font-size="16" fill="#18252c">Reviewed stack definitions</text>
 <text x="94" y="1317" font-size="16" fill="#18252c">No automatic legacy-stack restore</text>
 </g>

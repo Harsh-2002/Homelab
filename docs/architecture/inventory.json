@@ -26,13 +26,7 @@
         "id": "browser",
         "label": "Browser Use 1.0.0 / Chromium",
         "stack": "browser",
-        "state": "Portainer-managed; no published ports; OpenCode/Hermes isolated direct profiles and official scoped skills; bounded Python Agent delegation through existing model provider; persistent application bind"
-      },
-      {
-        "id": "portainer",
-        "label": "Portainer BE 2.45.3",
-        "stack": "portainer",
-        "state": "internal-only bootstrap; actual browser login through Caddy verified; failed self-stack entry removed"
+        "state": "Native Compose; no published ports; OpenCode/Hermes isolated direct profiles and official scoped skills; bounded Python Agent delegation through existing model provider; persistent application bind"
       },
       {
         "id": "adguard",
@@ -56,7 +50,7 @@
         "id": "asr",
         "label": "CrispASR 0.8.57 / Cohere Transcribe 2 Nano + public web UI",
         "stack": "asr",
-        "state": "Portainer stack with one supervised asr-ui container (engine + UI); public HTTPS UI at stt.l3b.cc.cd; asr.l3b.cc.cd private API only; CPU-only; Q4_K, VAD, 35 s chunks; server-side 600 s duration check, global/per-IP limits, queue feedback, public aggregate stats; browser history"
+        "state": "Native Compose stack with one supervised asr-ui container (engine + UI); public HTTPS UI at stt.l3b.cc.cd; asr.l3b.cc.cd private API only; CPU-only; Q4_K, VAD, 35 s chunks; server-side 600 s duration check, global/per-IP limits, queue feedback, public aggregate stats; browser history"
       },
       {
         "id": "pocketid",
@@ -422,7 +416,7 @@
       "name": "ctr",
       "host": "px20",
       "kind": "VM",
-      "titleSuffix": " / Docker + Portainer",
+      "titleSuffix": " / Docker Compose",
       "slot": [
         596,
         95

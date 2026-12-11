@@ -48,6 +48,11 @@ Host networking uses native systemd-networkd only for eno1; keep Docker/WireGuar
 links unmanaged by it. DNS belongs in the same .network file and flows through
 systemd-resolved's generated uplink file, with stub/public fallback disabled.
 Do not restore ifupdown/resolvconf or add Netplan as another configuration layer.
+Manage Docker stacks with native Compose from `/srv/compose/<stack>/docker-compose.yaml`.
+Keep credentials in protected `secrets.env` files when needed and application
+state under `/data/apps`. New private Docker networks use explicit single-word
+names; preserve `l3b` for ingress and required cross-stack connections.
+
 Use generic single-word stack names and actual single-word service/container
 names. The owner has now authorized OpenViking memory restoration/integration
 for OpenCode and the native OpenCode HTTPS remote UI; keep existing identities

@@ -1,5 +1,20 @@
 # Portainer
 
+## Retired on l3b — 11 December 2026
+
+All 29 running projects (42 containers) were verified through native Compose
+under `/srv/compose/<stack>/docker-compose.yaml` without container recreation.
+Use `--env-file secrets.env` from the stack directory where that protected file
+exists. Existing bind mounts, network names, and running images were preserved.
+For n8n, the handover targeted the five running services using `--no-deps` to
+avoid rerunning the certificate initializer; the existing TLS volume matched.
+Caddy and the AdGuard/Unbound project were the final handovers.
+
+Portainer was stopped, archived cold, verified against the source and by
+checksum, then its container was removed. The archive and checksum are under
+`/BACKUP/portainer-retirement-20261211/`. The original inactive data directory
+and legacy route were left in place. The instructions below are historical.
+
 Portainer EE runs as a Docker Compose service on VM 204 `ctr`, with restored state in `/data/portainer` and its Compose files in `/data/apps/portainer`. It is served privately at `https://portainer.l3b.cc.cd` by Caddy; Portainer retains its own login rather than using a Caddy authentication layer.
 
 ## Identity

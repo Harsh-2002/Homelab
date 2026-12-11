@@ -32,13 +32,13 @@ function layout(inv, addresses = {}) {
   add(0,'backup',1390,1310,'Crucial USB / ext4',['Existing backup mounted temporarily','Not current-node backup coverage']);
   for (const [a,b] of [['clients','lan'],['lan','l3b'],['l3b','docker'],['l3b','wireguard'],['l3b','opencode'],['l3b','nvme'],['l3b','data'],['l3b','backup']]) edge(0,a,b);
   const groups = [
-    ['portainer','Portainer / management',['Saved users / 30 legacy stack files','Browser login and local engine verified']],
+    ['portainer','Docker Compose / management',['One directory per stack on the host','Portainer retired; backup retained']],
     ['core-dns','dns / AdGuard and Unbound',['AdGuard Home → public Unbound image','Only UDP DNS published; UI via Caddy']],
     ['core-proxy','proxy / Caddy',['Custom Caddy binary / saved certificates','Only HTTPS TCP/UDP published']],
     ['core-identity','identity / Pocket ID and Tinyauth',['Container: pocketid / tinyauth','Original identity and OIDC clients']],
     ['homepage','dashboard / Homepage',['Private apex; Tinyauth forward-auth','Only current core service cards']],
     ['memory','memory / OpenViking and Ollama',['Restored context; local embeddings','OpenCode plugin and memory skills']],
-    ['apps','apps / Portainer restores',['17 running app stacks; ASR / Cohere Nano + UI','Forgejo retained stopped; media, docs, automation, HA, git, registry and S3']],
+    ['apps','apps / native Compose',['29 running stacks at handover','Media, docs, automation, HA, registry and S3']],
     ['hermes','Hermes / native',['Anthropic API / Sonnet 5.5 at medium effort','OpenViking provider; Playwright CLI only']],
     ['smb','smb / Samba shares',['Host-native smbd; TCP 445, LAN only','MEDIA + BACKUP (USB SSD, Time Machine)']]
   ];
@@ -72,7 +72,7 @@ function layout(inv, addresses = {}) {
   add(1,'flow-browser',80,620,'Browser',['Existing service subdomains']);
   add(1,'flow-caddy',650,620,'Caddy',['Source denial before auth/proxy','Public DNS: exact names, no wildcard','DNS-01 TLS; no HTTP listener']);
   if (inv.services?.some(service => service.id === 'radio')) {
-    add(0,'radio',945,160,'Radio / Portainer stack',['Shell-less container; no host port','Public HTTPS via Caddy']);
+    add(0,'radio',945,160,'Radio / Compose stack',['Shell-less container; no host port','Public HTTPS via Caddy']);
     edge(0,'docker','radio');
     add(0,'radio-dev',1390,1490,'Radio dev / native host',['Separate public dev station']);
     edge(0,'l3b','radio-dev');
@@ -82,13 +82,13 @@ function layout(inv, addresses = {}) {
     edge(1,'flow-radio','flow-jellyfin-audio');
   }
   if (inv.services?.some(service => service.id === 'music')) {
-    add(0,'music',945,340,'Music / Portainer stack',['Shell-less container; no host port','Public HTTPS via Caddy']);
+    add(0,'music',945,340,'Music / Compose stack',['Shell-less container; no host port','Public HTTPS via Caddy']);
     edge(0,'docker','music');
     add(1,'flow-music',1220,1060,'Music / production',['music.l3b.cc.cd; Jellyfin sign-in','Non-root on Docker bridge']);
     edge(1,'flow-caddy','flow-music');
     if (inv.services?.some(service => service.id === 'radio')) edge(1,'flow-music','flow-jellyfin-audio');
   }
-  add(1,'flow-apps',1220,620,'Portainer / AdGuard UI',['Portainer: native authentication','AdGuard: Tinyauth forward-auth']);
+  add(1,'flow-apps',1220,620,'AdGuard UI',['Tinyauth forward-auth']);
   add(1,'flow-tinyauth',650,870,'Tinyauth',['DNS / Homepage UI forward-auth']);
   add(1,'flow-homepage',1790,620,'Homepage / private apex',['Current core cards and DNS metrics','No host port or Docker socket']);
   edge(1,'flow-caddy','flow-homepage');
@@ -100,7 +100,7 @@ function layout(inv, addresses = {}) {
   edge(1,'flow-opencode','flow-memory');
   add(1,'flow-pocket',1220,870,'Pocket ID',['OIDC / original passkeys','Human sign-in acceptance pending']);
   for (const [a,b] of [['flow-browser','flow-caddy'],['flow-caddy','flow-apps'],['flow-caddy','flow-tinyauth'],['flow-tinyauth','flow-pocket'],['flow-apps','flow-pocket']]) edge(1,a,b);
-  add(1,'flow-portainer',80,1240,'Portainer API',['Reviewed stack definitions','No automatic legacy-stack restore']);
+  add(1,'flow-portainer',80,1240,'Docker Compose CLI',['Reviewed stack definitions','No automatic legacy-stack restore']);
   add(1,'flow-docker',650,1240,'Docker / l3b bridge',['Stack lifecycle; dedicated subnet']);
   add(1,'flow-data',1220,1240,'SATA application data',['Service-specific bind directories']);
   add(1,'flow-runtime',1790,1240,'NVMe Docker state',['Images / runtime / named volumes']);

@@ -85,7 +85,7 @@ const stacks = [
  ['paperless-stack','Paperless stack',['paperless','paperless-valkey']],
  ['n8n-stack','Automation stack',['n8n','n8n-db','searxng','sandbox-api','sandbox-runner']],
  ['memory-stack','Shared memory stack',['openviking','openviking-ollama']],
- ['other-apps','Applications & management',['nivra','nivra-theking','opencloud','forgejo','registry','omni','portainer','watchtower','gitea-mirror']]
+ ['other-apps','Applications & management',['nivra','nivra-theking','opencloud','forgejo','registry','omni','watchtower','gitea-mirror']]
 ];
 for (const [id,label,services] of stacks) {
   add('docker',id,label,'logical');
