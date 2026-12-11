@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly compose_root=/srv/compose
+
+die() {
+    printf 'stack: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    cat <<'EOF'
+Usage: scripts/stack <command>
+  ls
+  ps [stack]
+  config <stack>
+  logs <stack> [service] [--since 15m]
+  pull <stack> [service]
+  up <stack> [service...]
+  restart <stack> <service>
+  images
+EOF
+}
+
+select_stack() {
+    [[ $1 =~ ^[a-z0-9]+$ ]] || die 'stack names must match ^[a-z0-9]+$'
+    local directory=$compose_root/$1
+    sudo test -d "$directory" || die "stack directory unavailable: $directory"
+    sudo test -f "$directory/docker-compose.yaml" || die "missing Compose file in $directory"
+    compose=(sudo docker compose -p "$1" --project-directory "$directory" -f "$directory/docker-compose.yaml")
+    if sudo test -f "$directory/secrets.env"; then
+        compose+=(--env-file "$directory/secrets.env")
+    fi
+}
+
+validate_services() {
+    local service
+    for service in "$@"; do
+        [[ $service =~ ^[[:alnum:]_][[:alnum:]_.-]*$ ]] || die 'invalid service name or unsupported option'
+    done
+}
+
+command=${1:-help}
+if (( $# )); then
+    shift
+fi
+
+case $command in
+    down|rm|prune) die 'destructive commands are refused; this helper does not delete volumes' ;;
+esac
+for argument in "$command" "$@"; do
+    case $argument in
+        -v|--volumes|--volumes=*|--renew-anon-volumes|--renew-anon-volumes=*|-V)
+            die 'volume removal or replacement is refused'
+            ;;
+    esac
+done
+
+case $command in
+    help|-h|--help)
+        (( $# == 0 )) || die 'help takes no arguments'
+        usage
+        ;;
+    ls)
+        (( $# == 0 )) || die 'ls takes no arguments'
+        directories=$(sudo find "$compose_root" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | LC_ALL=C sort)
+        printf 'STACK\tSERVICES\n'
+        while IFS= read -r stack; do
+            [[ $stack =~ ^[a-z0-9]+$ ]] || continue
+            sudo test -f "$compose_root/$stack/docker-compose.yaml" || continue
+            select_stack "$stack"
+            if ! services=$("${compose[@]}" config --services 2>/dev/null); then
+                die "could not read service list for $stack"
+            fi
+            count=$(awk 'NF { count++ } END { print count + 0 }' <<< "$services")
+            printf '%s\t%s\n' "$stack" "$count"
+        done <<< "$directories"
+        ;;
+    images)
+        (( $# == 0 )) || die 'images takes no arguments'
+        sudo docker ps --filter label=com.docker.compose.project \
+            --format 'table {{.Label "com.docker.compose.project"}}\t{{.Label "com.docker.compose.service"}}\t{{.Image}}'
+        ;;
+    ps)
+        (( $# <= 1 )) || die 'usage: ps [stack]'
+        if (( $# == 0 )); then
+            sudo docker ps -a --filter label=com.docker.compose.project \
+                --format 'table {{.Names}}\t{{.Label "com.docker.compose.project"}}\t{{.Label "com.docker.compose.service"}}\t{{.Status}}'
+        else
+            select_stack "$1"
+            "${compose[@]}" ps -a --format 'table {{.Name}}\t{{.Service}}\t{{.Image}}\t{{.Status}}'
+        fi
+        ;;
+    config|logs|pull|up|restart)
+        (( $# >= 1 )) || die "$command requires a stack name"
+        select_stack "$1"
+        shift
+        case $command in
+            config)
+                (( $# == 0 )) || die 'usage: config <stack>'
+                "${compose[@]}" config --quiet >/dev/null 2>&1 || die 'Compose validation failed'
+                ;;
+            logs)
+                service=()
+                since=()
+                if (( $# )) && [[ $1 != --since ]]; then
+                    validate_services "$1"
+                    service=("$1")
+                    shift
+                fi
+                if (( $# )); then
+                    [[ $# == 2 && $1 == --since && -n $2 && $2 != -* ]] ||
+                        die 'usage: logs <stack> [service] [--since 15m]'
+                    since=(--since "$2")
+                fi
+                "${compose[@]}" logs "${since[@]}" "${service[@]}"
+                ;;
+            pull)
+                (( $# <= 1 )) || die 'usage: pull <stack> [service]'
+                validate_services "$@"
+                "${compose[@]}" pull "$@"
+                ;;
+            up)
+                validate_services "$@"
+                if (( $# )); then
+                    "${compose[@]}" up -d --no-deps --pull never "$@"
+                else
+                    "${compose[@]}" up -d
+                fi
+                ;;
+            restart)
+                (( $# == 1 )) || die 'usage: restart <stack> <service>'
+                validate_services "$1"
+                "${compose[@]}" restart "$1"
+                ;;
+        esac
+        ;;
+    *) die 'unknown command; see scripts/stack help' ;;
+esac
