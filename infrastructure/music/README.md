@@ -102,7 +102,7 @@ running service; recent writes may still be in `music.db-wal`.
 
 ## First production deployment, 2026-12-11
 
-Build `76e6d8c` of the Music repository was built with
+Build `0e667a7` of the Music repository was built with
 `docker build --network host`, pushed to the private registry and deployed as
 Portainer stack `music` (ID 186) with the digest above. The tracked
 [Caddyfile](../l3b/Caddyfile) lags the live file, so the Music handler was
@@ -119,13 +119,13 @@ none`. Physical iPhone/Android and Safari/Firefox checks are owner-run.
 
 ## Update 2026-12-11: Mono default, sign-in redesign, launch screen
 
-Build `9862057` (digest above, deployed to stack 186 with only `MUSIC_IMAGE`
+Build `f040f96` (digest above, deployed to stack 186 with only `MUSIC_IMAGE`
 changed) adds Mono as the default palette (stored choices are unchanged), the
 `Sign in with Jellyfin` page without the server label, one continuous launch
 screen, dark-tile iOS touch icons for Dark, Tinted and Clear, a quiet Now
 Playing panel and themed sort selects. Verified through `music.l3b.cc.cd`:
 readyz ok, Mono tokens, one logo, no `Server:` line, no CSP violations.
-Previous image (build `76e6d8c`):
+Previous image (build `0e667a7`):
 `registry.l3b.cc.cd/music@sha256:3e75785486ddba3386a9925050cf069bedec574bda9874673e20e027931a6f6a`.
 Installed iOS apps keep their old icon and launch image until removed and
 re-added.
@@ -143,3 +143,15 @@ IDs. The container was stopped briefly; the merge ran on a staged copy with an
 `integrity_check` before the swap. Backup of the pre-merge database:
 `/var/tmp/archive/music-prod-db-before-history-merge-20261211.tar.zst`; the
 preview data archive is `/var/tmp/archive/music-preview-data-20261211.tar.zst`.
+
+## Git history rewritten, 2026-12-11
+
+The Music repository history was rewritten once: commit authorship now uses the
+GitHub noreply address and the superseded launch-image blobs were dropped
+(pack size 67 MB to 3.8 MB; the final tree is byte-identical). Every commit hash
+changed, so the build hashes above are the new ones; the registry image tags
+(`music:76e6d8c`, `music:9862057`) keep the old short hashes, and the image
+digests are authoritative. The pre-rewrite repository is kept offline as
+`/var/tmp/archive/Music-before-rewrite-20261211.bundle` (restore with
+`git clone <bundle>`). Old object IDs may stay retrievable on GitHub until its
+garbage collection.
