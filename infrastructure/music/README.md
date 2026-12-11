@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:833c27070109431093ee609088d41c0ff516c07f7125d6725fb1d09fceb34040` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:e7c1604035a24402b624532be06915ee38c6f91ed33be708e67f2ee4195a0c35` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -155,3 +155,17 @@ digests are authoritative. The pre-rewrite repository is kept offline as
 `/var/tmp/archive/Music-before-rewrite-20261211.bundle` (restore with
 `git clone <bundle>`). Old object IDs may stay retrievable on GitHub until its
 garbage collection.
+
+## Update 2026-12-11 (second release): no flicker, guest phone audio
+
+Digest above (repository build `df18fac` after the history rewrite; registry tag
+`music:df18fac`) deployed to stack 186 with only `MUSIC_IMAGE` changed. It adds
+in-place like and playlist updates (no catalog purge or page refetch, covers
+never recreated) and opt-in guest phone listening in public Party rooms: a
+host switch, off by default, lets guests stream the room's current and next
+song through Music using the host's upstream session, authorised only by the
+guest room cookie (caps: 2 per guest, 12 per room, 32 process-wide; audio ends
+on kick, leave, private switch, room end or switch off). No new configuration.
+Verified through `music.l3b.cc.cd`: readyz ok, sign-in page, no CSP violations.
+Previous image (digest `833c2707...`, repository build `f040f96`):
+`registry.l3b.cc.cd/music@sha256:833c27070109431093ee609088d41c0ff516c07f7125d6725fb1d09fceb34040`.
