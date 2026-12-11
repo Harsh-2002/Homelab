@@ -33,7 +33,7 @@ These require an exact public `A` to `10.1.1.10`:
 
 These use an exact public `A` to `150.129.31.154` with a matching public Caddy handler:
 
-`notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media`, `home`, `dev` ([Radio](../radio/README.md)), and `stt` (public ASR UI).
+`notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media`, `home`, `dev` ([Radio](../radio/README.md)), `music` ([Music](../music/README.md)), and `stt` (public ASR UI).
 
 `theking` is the separate friend-owned Nivra instance, public by owner request.
 Its separate data directory is populated; onboarding/account state was not

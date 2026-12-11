@@ -24,6 +24,7 @@
 <path d="M435 1239L500 1239" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1390 231.5L1325 219" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1325 691.5L1390 1549" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1390 231.5L1325 399" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <g data-node="true"><rect x="55" y="620" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="69" y="647" font-size="19" fill="#18252c">Phone / workstation</text>
 <text x="69" y="672" font-size="16" fill="#18252c">Private LAN access</text>
@@ -156,5 +157,10 @@
 <g data-node="true"><rect x="1390" y="1490" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1404" y="1517" font-size="19" fill="#18252c">Radio dev / native host</text>
 <text x="1404" y="1542" font-size="16" fill="#18252c">Separate public dev station</text>
+</g>
+<g data-node="true"><rect x="945" y="340" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="959" y="367" font-size="19" fill="#18252c">Music / Portainer stack</text>
+<text x="959" y="392" font-size="16" fill="#18252c">Shell-less container; no host port</text>
+<text x="959" y="417" font-size="16" fill="#18252c">Public HTTPS via Caddy</text>
 </g>
 <text x="55" y="1730" font-size="20">Existing backups preserved; passkey/OIDC and paid model acceptance require separate tests.</text></g></svg>

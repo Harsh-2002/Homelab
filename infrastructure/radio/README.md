@@ -8,7 +8,7 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `86dd84f` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `b4e5cd7` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 
 The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
@@ -17,8 +17,10 @@ authenticated admin. The former native dev station is disabled and its public
 proxy route was removed. Its separate data directory is retained.
 
 - Production image:
-  `registry.l3b.cc.cd/radio@sha256:8bd2f799256a4c9ed4fde55c7dba0585f56dfe3d4f85fec4e0fccdce0b29ff21`.
-- Production rollback image (`d059cd4`):
+  `registry.l3b.cc.cd/radio@sha256:22e079bc32d76253665108127b58025f212ac46f4b3ec82e9bda6bf97629d7f4`
+  (`b4e5cd7`, footer credits removed, promoted 2026-12-11).
+- Production rollback image (`86dd84f`, `sha256:8bd2f799256a4c9ed4fde55c7dba0585f56dfe3d4f85fec4e0fccdce0b29ff21`):
+  `registry.l3b.cc.cd/radio@sha256:8bd2f799256a4c9ed4fde55c7dba0585f56dfe3d4f85fec4e0fccdce0b29ff21`; older rollback (`d059cd4`):
   `registry.l3b.cc.cd/radio@sha256:fdff1840829ae7000a5289e71be837f1ad683f806fe47e09eec852ea104eca6e`.
 - Production runs non-root as UID 65532 in a shell-less, read-only image.
   `/data/apps/radio-production/jellyfin.key` is mounted read-only and points
@@ -47,7 +49,7 @@ routing are restored.
    instance for preflight testing when needed.
 2. Check readiness, real audio for playback changes, and the changed feature.
    Promote only when production is authorized.
-3. Push the same image to the private registry, pull the pinned digest on
+3. Build with `docker build --network host` (the host has no default Docker bridge). Push the same image to the private registry, pull the pinned digest on
    the Docker host, and redeploy the existing Portainer stack with the new
    `RADIO_IMAGE`. The stack uses a pre-pulled image.
 4. Confirm the running digest and compare the production executable with the

@@ -116,7 +116,10 @@ records and narrow public Caddy handlers, while each application still enforces
 its native authentication/OIDC. Public services are opted in with
 `import public <host> <upstream> <id>` in `Caddyfile`; the default is private.
 **Orva** remains behind the private Caddy source gate; its historical public
-DNS record was preserved but does not grant a route.
+DNS record was preserved but does not grant a route. **Music**
+(`music.l3b.cc.cd`) and production **Radio** are likewise owner-approved
+public origins with narrow Caddy handlers before the private gate and
+native app authentication; see `infrastructure/music/README.md`.
 
 **OpenCode** (`oc.l3b.cc.cd`) became a public origin on 3 November 2026 at the
 owner's request. It is the one public host that is not wired through the generic

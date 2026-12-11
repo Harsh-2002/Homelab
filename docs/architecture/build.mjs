@@ -12,6 +12,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // Browser Use is a single Docker runtime used by both native agents.
   // mdx is an explicitly approved native public Markdown sharing exception.
   // Production Radio uses the Docker bridge; its separate dev station stays native.
+  // Production Music likewise runs on the bridge behind Caddy, with Jellyfin sign-in.
   const {renderSingleNodeSheets} = await import('./single-node.mjs');
   renderSingleNodeSheets(out, inventory.currentDeployment, process.argv.includes('--internal'));
   process.exit(0);

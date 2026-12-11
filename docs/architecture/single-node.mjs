@@ -77,9 +77,16 @@ function layout(inv, addresses = {}) {
     add(0,'radio-dev',1390,1490,'Radio dev / native host',['Separate public dev station']);
     edge(0,'l3b','radio-dev');
     add(1,'flow-radio',1220,440,'Radio / production',['radio.l3b.cc.cd; guest listening','Non-root on Docker bridge']);
-    add(1,'flow-jellyfin-audio',1790,440,'Jellyfin audio',['Internal upstream for Radio']);
+    add(1,'flow-jellyfin-audio',1790,440,'Jellyfin audio',['Internal upstream for Radio and Music']);
     edge(1,'flow-caddy','flow-radio');
     edge(1,'flow-radio','flow-jellyfin-audio');
+  }
+  if (inv.services?.some(service => service.id === 'music')) {
+    add(0,'music',945,340,'Music / Portainer stack',['Shell-less container; no host port','Public HTTPS via Caddy']);
+    edge(0,'docker','music');
+    add(1,'flow-music',1220,1060,'Music / production',['music.l3b.cc.cd; Jellyfin sign-in','Non-root on Docker bridge']);
+    edge(1,'flow-caddy','flow-music');
+    if (inv.services?.some(service => service.id === 'radio')) edge(1,'flow-music','flow-jellyfin-audio');
   }
   add(1,'flow-apps',1220,620,'Portainer / AdGuard UI',['Portainer: native authentication','AdGuard: Tinyauth forward-auth']);
   add(1,'flow-tinyauth',650,870,'Tinyauth',['DNS / Homepage UI forward-auth']);

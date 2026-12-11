@@ -1,0 +1,118 @@
+# Music deployment
+
+Use this runbook for the production Music service at
+[https://music.l3b.cc.cd](https://music.l3b.cc.cd/). Application behaviour,
+the wire contract, and security limits are maintained in the Music
+repository (`docs/OPERATIONS.md` there); this file covers only the tracked
+host deployment.
+
+## Current deployment
+
+| Service | Serving build | Runtime and persistent state |
+| --- | --- | --- |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:3e75785486ddba3386a9925050cf069bedec574bda9874673e20e027931a6f6a` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+
+- The image is pinned by digest in the Portainer stack variable
+  `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
+  the pre-pulled verified image. Keep the previous digest recorded for
+  rollback.
+- Production runs non-root as UID/GID 65532 in a shell-less Distroless
+  image with a read-only root filesystem. There is no container
+  `HEALTHCHECK`; probe `/healthz` and `/readyz` from outside the container.
+- `/data/apps/music-player/data` (bind-mounted at `/data`) must be writable by
+  UID/GID 65532 with directory mode `0700`. It holds `music.db` (plus
+  `-wal`/`-shm`), `secret.key`, `token.key`, and cached `artifacts/`.
+  The database and both keys belong together; treat any copy as a secret.
+
+## Network and access
+
+Caddy sends `music.l3b.cc.cd` to `music:8090` on Docker's `l3b` network;
+Music publishes no host port. The handler in the
+[Caddyfile](../l3b/Caddyfile) runs before the private source gate, with
+`flush_interval -1` for the `/events` Server-Sent Events streams and no
+response compression or request-body limit (audio downloads are GETs).
+
+Production has an exact DNS-only Cloudflare `A` record using the public WAN
+address; AdGuard's internal wildcard resolves to the LAN address. The
+service is public by owner decision: every browser user signs in with
+Jellyfin, and Party rooms reach guests through in-app links. There is no
+Tinyauth gate in front of it.
+
+Portainer stores `MUSIC_IMAGE` and `MUSIC_TRUSTED_PROXY`. Caddy overwrites
+`X-Forwarded-For` with one client address, and Music only accepts that
+header from `MUSIC_TRUSTED_PROXIES`. Set the stack variable to the current
+Caddy bridge IP (a single IP or CIDR; the app accepts a comma-separated
+list of IPs or CIDRs). Recheck the exact Caddy bridge address if the proxy
+is recreated; with an empty list every client would share one set of rate
+limits.
+
+## Environment
+
+| Variable | Source | Meaning |
+| --- | --- | --- |
+| `MUSIC_IMAGE` | Portainer stack variable | Verified image digest, pre-pulled on the host |
+| `MUSIC_TRUSTED_PROXY` | Portainer stack variable | Current Caddy address on the `l3b` network |
+| `MUSIC_PUBLIC_ORIGIN` | `compose.yaml` | `https://music.l3b.cc.cd` |
+| `MUSIC_JELLYFIN_URL` | `compose.yaml` | `http://jellyfin:8096` on the Docker network |
+| `MUSIC_TRUSTED_PROXIES` | `compose.yaml`, from `MUSIC_TRUSTED_PROXY` | Proxies allowed to supply `X-Forwarded-For` |
+| `MUSIC_ADDR`, `MUSIC_DATA_DIR` | Image defaults | Kept unset in the stack: `0.0.0.0:8090` and `/data` |
+
+## Release and rollback
+
+1. Build once from the tested Music git commit (`make test`, `make build`,
+   then the production image). Use a disposable instance for preflight
+   testing when needed; the production image has no fixture mode.
+2. Push the image to `registry.l3b.cc.cd/music`, pull the pinned digest on
+   the Docker host, and redeploy the Portainer stack `music` with the new
+   `MUSIC_IMAGE`.
+3. Confirm the running digest matches the tested digest. Check
+   `/healthz`, `/readyz`, sign-in, playback, and the changed feature.
+
+Take a stopped backup of `/data/apps/music-player/data` before changing the
+image. Roll back by redeploying the previous digest and preserving the
+data directory and keys. Music records no schema version; if the previous
+binary cannot read the current database, restore the pre-rollout backup
+instead of pointing it at the newer database.
+
+## Health and verification
+
+- `GET /healthz` checks the process; `GET /readyz` checks SQLite and the
+  Jellyfin ping. Use `docker logs -f music`.
+- `curl -fsS https://music.l3b.cc.cd/readyz` returns
+  `{"status":"ok","checks":{"database":"ok","jellyfin":"ok"}}`.
+- Check the response security headers on `/`.
+- Sign in with Jellyfin and play a track; confirm real audio through the
+  proxy, not only a ready probe.
+- Party drill: create a public room, join with its link from a second
+  browser or device as a guest, confirm the guest sees no library/auth
+  state, then make the room private or rotate the link. Joining from two
+  networks should show different hashed source addresses in the
+  `party.guest.join` log lines.
+- Physical-device checks (iPhone/Android, Safari/Firefox, installed PWA,
+  background audio) are owner-run; browser checks here do not cover them.
+
+## Backups
+
+Include `/data/apps/music-player/data` in the existing host backup (see
+[`DATA-MAP.md`](../DATA-MAP.md)). The safest snapshot is stopped: stop the
+container (allow at least 20 s), archive the whole data directory —
+database, WAL/SHM files if present, both keys, and `artifacts/` — keep the
+archive off-host, then start it again. Do not copy only `music.db` from a
+running service; recent writes may still be in `music.db-wal`.
+
+## First production deployment, 2026-12-11
+
+Build `76e6d8c` of the Music repository was built with
+`docker build --network host`, pushed to the private registry and deployed as
+Portainer stack `music` (ID 186) with the digest above. The tracked
+[Caddyfile](../l3b/Caddyfile) lags the live file, so the Music handler was
+inserted into `/data/apps/caddy/Caddyfile` directly (backup
+`Caddyfile.bak.music-20261211`), validated and gracefully reloaded; the exact
+DNS-only `A` record `music.l3b.cc.cd` was created in Cloudflare.
+
+Checked through the public hostname: TLS valid, `/readyz` ok (database and
+Jellyfin), password sign-in with the `__Host-music_session` cookie (Secure,
+HttpOnly, path `/`), first library build in about six seconds, signed-out
+library `401`, sign-out `204`. Security headers on the shell: hashed script
+policy without `unsafe-inline`, `no-referrer`, `nosniff`, `frame-ancestors
+none`. Physical iPhone/Android and Safari/Firefox checks are owner-run.

@@ -25,6 +25,7 @@ per the host policy.
 | `karakeep-meilisearch` | karakeep | `/data/apps/karakeep/meilisearch` -> `/meili_data` |
 | `motrix` | motrix | `/data/apps/motrix/motrix-data` -> `/data`; `/data/apps/smb/downloads` -> `/downloads`; `/data/apps/smb` -> `/media` |
 | `mqtt` | mqtt | `/data/apps/mqtt/config` -> `/mosquitto/config`; `/data/apps/mqtt/data` -> `/mosquitto/data`; `/data/apps/mqtt/log` -> `/mosquitto/log` |
+| `music` | music | `/data/apps/music-player/data` -> `/data` |
 | `n8n` | n8n | `/data/apps/n8n/files` -> `/files`; `/data/apps/n8n/data` -> `/home/node/.n8n` |
 | `n8n-db` | n8n | `/data/apps/n8n/db` -> `/var/lib/postgresql` |
 | `nivra` | nivra | `/data/apps/nivra` -> `/data` |

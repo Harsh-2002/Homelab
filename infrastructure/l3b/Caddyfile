@@ -59,6 +59,15 @@
 			}
 		}
 
+		# Owner-approved production Music on the internal Docker network.
+		@music host music.l3b.cc.cd
+		handle @music {
+			reverse_proxy music:8090 {
+				header_up X-Forwarded-For {remote_host}
+				flush_interval -1
+			}
+		}
+
 		# Public STT UI. This handler is deliberately before @outside and only
 		# exposes the UI/static paths. API paths on this host are not listed and
 		# therefore fall through to the private source gate.

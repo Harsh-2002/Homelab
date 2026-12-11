@@ -18,6 +18,7 @@ A	mdx.l3b.cc.cd	150.129.31.154	no	300
 A	media.l3b.cc.cd	150.129.31.154	no	300
 A	memory.l3b.cc.cd	10.1.1.10	no	300
 A	motrix.l3b.cc.cd	10.1.1.10	no	300
+A	music.l3b.cc.cd	150.129.31.154	no	auto
 A	n8n.l3b.cc.cd	10.1.1.10	no	300
 A	notes.l3b.cc.cd	150.129.31.154	no	auto
 A	ntfy.l3b.cc.cd	8.235.70.28	no	auto
@@ -28,6 +29,7 @@ A	photos.l3b.cc.cd	150.129.31.154	no	auto
 A	pin.l3b.cc.cd	150.129.31.154	no	auto
 A	portainer.l3b.cc.cd	10.1.1.10	no	300
 A	preview.l3b.cc.cd	10.1.1.10	no	300
+A	radio.l3b.cc.cd	150.129.31.154	no	300
 A	registry.l3b.cc.cd	10.1.1.10	no	300
 A	rustfs.l3b.cc.cd	10.1.1.10	no	300
 A	s3.l3b.cc.cd	10.1.1.10	no	300

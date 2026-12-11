@@ -8,6 +8,8 @@
 <path d="M1600 319L1790 319" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1220 499" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1600 499L1790 499" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1030 679L1220 1119" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1600 1119L1790 499" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M840 738L840 823L1980 823L1980 738" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 738L1980 870" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1790 1689" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -72,7 +74,13 @@
 </g>
 <g data-node="true"><rect x="1790" y="440" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="467" font-size="19" fill="#18252c">Jellyfin audio</text>
-<text x="1804" y="492" font-size="16" fill="#18252c">Internal upstream for Radio</text>
+<text x="1804" y="492" font-size="16" fill="#18252c">Internal upstream for Radio and</text>
+<text x="1804" y="517" font-size="16" fill="#18252c">Music</text>
+</g>
+<g data-node="true"><rect x="1220" y="1060" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="1234" y="1087" font-size="19" fill="#18252c">Music / production</text>
+<text x="1234" y="1112" font-size="16" fill="#18252c">music.l3b.cc.cd; Jellyfin sign-in</text>
+<text x="1234" y="1137" font-size="16" fill="#18252c">Non-root on Docker bridge</text>
 </g>
 <g data-node="true"><rect x="1220" y="620" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1234" y="647" font-size="19" fill="#18252c">Portainer / AdGuard UI</text>

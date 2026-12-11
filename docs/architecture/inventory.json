@@ -222,6 +222,13 @@
         "evidence": "infrastructure/radio/README.md"
       },
       {
+        "id": "music",
+        "label": "Music",
+        "stack": "music",
+        "state": "production Distroless container; public HTTPS at music.l3b.cc.cd via Caddy; Jellyfin sign-in and internal Jellyfin upstream; Party guest links are in-app",
+        "evidence": "infrastructure/music/README.md"
+      },
+      {
         "id": "desktop",
         "label": "XFCE desktop (localdesk:1)",
         "stack": "desktop",
@@ -233,7 +240,7 @@
       "clients": "host, Docker embedded DNS and generated WireGuard profiles use internal AdGuard only",
       "hostResolverManagement": "native systemd-networkd owns only physical eno1 static IP/gateway/DNS; systemd-resolved generates uplink resolver file with stub/fallback disabled; ifupdown/resolvconf removed, no Netplan",
       "upstream": "AdGuard to Unbound recursive DNSSEC; no public fallback",
-      "exposure": "private by default; exact owner-approved public routes include production Radio",
+      "exposure": "private by default; exact owner-approved public routes include production Radio and Music",
       "cloudflare": "no public wildcard DNS; exact DNS-only records direct public origins to WAN and private origins to their internal addresses",
       "publicDnsEvidence": "infrastructure/l3b/PUBLIC-DNS-VERIFICATION-2026-11-02.json",
       "ownerStep": "re-import updated MacBook/iPhone vault Documents; existing imported tunnels cannot be changed remotely",
