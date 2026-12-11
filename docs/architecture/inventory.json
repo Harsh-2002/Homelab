@@ -54,7 +54,7 @@
       },
       {
         "id": "pocketid",
-        "label": "Pocket ID",
+        "label": "Pocket ID v3.0.0",
         "stack": "identity",
         "state": "healthy; container pocketid; original identity and encryption key retained"
       },
@@ -66,7 +66,7 @@
       },
       {
         "id": "homepage",
-        "label": "Homepage 2.7.0",
+        "label": "Homepage v2.10.0",
         "stack": "dashboard",
         "state": "healthy; private apex behind Tinyauth; service cards current"
       },
@@ -78,7 +78,7 @@
       },
       {
         "id": "openviking",
-        "label": "OpenViking 0.4.22 / Ollama",
+        "label": "OpenViking 0.4.22 / Ollama 0.40.21",
         "stack": "memory",
         "state": "healthy; restored memory/index; local embeddings; official OpenCode plugin/MCP/three skills; automatic capture chosen by owner"
       },
@@ -102,9 +102,9 @@
       },
       {
         "id": "karakeep",
-        "label": "Karakeep / bookmarks",
+        "label": "Karakeep 0.36.0 / bookmarks",
         "stack": "karakeep",
-        "state": "Public HTTPS and local asset store; Meilisearch is reachable only on the internal karakeep network"
+        "state": "Public HTTPS and local asset store; Meilisearch v1.60.1 is reachable only on the internal karakeep network"
       },
       {
         "id": "immich",
@@ -120,15 +120,15 @@
       },
       {
         "id": "paperless",
-        "label": "Paperless 3.4.2",
+        "label": "Paperless 3.6.0",
         "stack": "paperless",
         "state": "Private HTTPS on l3b; Paperless also joins the internal paperless network, and its Valkey broker is internal only"
       },
       {
         "id": "n8n",
-        "label": "n8n 2.45.7 / sandbox 1.4.0",
+        "label": "n8n 3.5.6 / sandbox API and runner 1.19.0",
         "stack": "n8n",
-        "state": "Private HTTPS; PostgreSQL on the internal n8n network; web search and sandbox API/runner keep existing connections"
+        "state": "Private HTTPS; PostgreSQL 18.7 on the internal n8n network; web search and sandbox API/runner keep existing connections"
       },
       {
         "id": "qbittorrent",
@@ -138,7 +138,7 @@
       },
       {
         "id": "motrix",
-        "label": "Motrix 2.2.0",
+        "label": "Motrix 2.5.2",
         "stack": "motrix",
         "state": "stable image; restored config/downloads; private MDXP"
       },
@@ -150,9 +150,9 @@
       },
       {
         "id": "registry",
-        "label": "Registry 2.8.3",
+        "label": "Registry 3.1.4",
         "stack": "registry",
-        "state": "S3 backend via RustFS docker-registry bucket; authenticated catalog verified; private HTTPS"
+        "state": "Path-style S3 backend via RustFS docker-registry bucket; authenticated catalog verified; private HTTPS"
       },
       {
         "id": "forgejo",
@@ -168,7 +168,7 @@
       },
       {
         "id": "rustfs",
-        "label": "RustFS / S3",
+        "label": "RustFS 1.0.7 / S3",
         "stack": "rustfs",
         "state": "restored buckets/data; authenticated S3 listing passed"
       },
@@ -180,15 +180,15 @@
       },
       {
         "id": "frigate",
-        "label": "Frigate 0.18.2",
+        "label": "Frigate 0.18.4",
         "stack": "frigate",
         "state": "healthy; outdoor camera live; HA camera/sensors working through MQTT and proxy auth; private HTTPS"
       },
       {
         "id": "homeassistant",
-        "label": "Home Assistant 2026.10.4",
+        "label": "Home Assistant 2026.12.2",
         "stack": "homeassistant",
-        "state": "Docker stack 179; public HTTPS via Caddy with native login; internal app port; MQTT and Frigate working; PC plug on local Tuya 3.5 with shared filtered Smart Plugs dashboard; no Supervisor/add-ons"
+        "state": "Native Compose; public HTTPS via Caddy with native login; internal app port; MQTT and Frigate working; PC plug on local Tuya 3.5 with shared filtered Smart Plugs dashboard; no Supervisor/add-ons"
       },
       {
         "id": "mqtt",
@@ -198,9 +198,9 @@
       },
       {
         "id": "beszel",
-        "label": "Beszel 0.21.1",
+        "label": "Beszel hub 0.21.2",
         "stack": "beszel",
-        "state": "healthy; Docker hub + native systemd agent on 10.1.1.10:45876 with daily auto-update; monitors root NVMe and /data SATA; fan RPM, iGPU usage and SMART available; private HTTPS behind Tinyauth; VictoriaMetrics/Grafana retired"
+        "state": "healthy; Docker hub + native systemd agent with daily auto-update; monitors root NVMe and /data SATA; fan RPM, iGPU usage and SMART available; private HTTPS behind Tinyauth; VictoriaMetrics/Grafana retired"
       },
       {
         "id": "samba",

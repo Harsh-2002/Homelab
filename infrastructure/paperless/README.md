@@ -1,5 +1,9 @@
 # Paperless-ngx
 
+The native Compose container upgraded to 3.6.0 on 11 December 2026. If
+rolling back, pair the previous image with the pre-upgrade application state
+from the [cold backups](../portainer/README.md#image-upgrades--11-december-2026).
+
 Paperless-ngx runs at `https://docs.l3b.cc.cd`, private to LAN and Tailscale.
 Portainer owns Stack `paperless` (ID 149) on the `ctr` endpoint (`10.1.1.4`,
 endpoint ID 2). The repository's `compose.yaml` is the non-secret source of

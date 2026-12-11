@@ -27,7 +27,7 @@ services:
       retries: 3
 
   ollama:
-    image: ollama/ollama:0.40.15
+    image: ollama/ollama:0.40.21
     container_name: openviking-ollama
     labels:
       com.centurylinklabs.watchtower.enable: "true"

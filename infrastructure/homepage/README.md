@@ -1,5 +1,7 @@
 # Homepage dashboard (l3b)
 
+The native Compose deployment was verified on v2.10.0 on 11 December 2026.
+
 Quick-glance dashboard for the whole host: **https://l3b.cc.cd** (private,
 behind Tinyauth at `login.l3b.cc.cd`).
 

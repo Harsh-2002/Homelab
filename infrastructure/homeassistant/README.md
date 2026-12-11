@@ -1,5 +1,8 @@
 # Home Assistant OS
 
+The current l3b native Compose deployment uses the `stable` container image;
+the running version verified on 11 December 2026 was 2026.12.2.
+
 Smart plugs (2026-11-09): gaming-PC 10A plug authenticated through Tuya Local 3.5,
 current address reserved without power interruption. One shared **Smart Plugs**
 dashboard at `/smart-plugs/monitor` has a plug filter, live readings, clearly

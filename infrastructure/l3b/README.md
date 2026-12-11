@@ -1,7 +1,7 @@
 # l3b core services — 2 November 2026
 
 Current target: **one Debian host**, with the core applications managed through
-Portainer stacks. OpenCode and the separately completed WireGuard installation
+native Compose under `/srv/compose/<stack>/`. OpenCode and WireGuard
 remain **host-native**. Historical Proxmox/VM/LXC instructions are not deployment
 instructions for this node.
 
@@ -59,37 +59,40 @@ are applied and tested; see [DNS policy](DNS-POLICY.md) and
 
 ## Deployed core
 
+Portainer was retired on 11 December 2026. Stack IDs below identify the former
+Portainer records; current operations use native Compose. See the
+[retirement and image upgrade record](../portainer/README.md).
+
 | Service | Placement / definition | Access |
 | --- | --- | --- |
-| Portainer BE 2.45.3 | `portainer` bootstrap; [Compose](portainer.compose.yaml) | `https://portainer.l3b.cc.cd`; internal `portainer:9000` |
 | Samba | Host-native `smbd.service` | Share **`L3B`** on TCP **445** (LAN), path `/data/apps/smb`; Jellyfin, Motrix and qBittorrent mount the same tree. See [../smb/README.md](../smb/README.md) |
 | Watchtower 1.23.2 | Portainer `watchtower`, ID62; `nickfedor/watchtower:latest` | No published port; mounts the Docker socket, updates every running container daily at **04:00 IST** and prunes replaced images. See [../watchtower/README.md](../watchtower/README.md) |
 | AdGuard Home 0.107.79 | Portainer `dns`, ID169; [stack](dns.compose.yaml) | Host **53/UDP only**; UI `adguard:3000` through `https://dns.l3b.cc.cd` |
 | Unbound 1.26.2 | Same `dns` stack | Internal `unbound:5335`; no host port |
 | Caddy 2.11.9 + saved custom plugins | Portainer `proxy`, ID171; [stack](proxy.compose.yaml) | Host **443/TCP and 443/UDP only** |
-| Pocket ID 2.19.2 | Portainer `identity`, ID170; [stack](identity.compose.yaml) | Internal `pocketid:1411`; `https://auth.l3b.cc.cd` |
+| Pocket ID v3.0.0 | `identity`; [stack](identity.compose.yaml) | Internal `pocketid:1411`; `https://auth.l3b.cc.cd` |
 | Tinyauth 5.2.0 | Same `identity` stack | Internal `tinyauth:3000`; `https://login.l3b.cc.cd` |
-| Homepage 2.7.0 | Portainer `dashboard`, ID172; [stack](dashboard.compose.yaml) | Internal `homepage:3000`; `https://l3b.cc.cd` behind Tinyauth |
-| OpenViking 0.4.22 / Ollama 0.34.4 | Portainer `memory`, ID174; [stack](memory.compose.yaml) | Internal `openviking:1933` / `ollama:11434`; `https://memory.l3b.cc.cd` |
+| Homepage v2.10.0 | `dashboard`; [stack](dashboard.compose.yaml) | Internal `homepage:3000`; `https://l3b.cc.cd` behind Tinyauth |
+| OpenViking 0.4.22 / Ollama 0.40.21 | `memory`; [stack](memory.compose.yaml) | Internal `openviking:1933` / `ollama:11434`; `https://memory.l3b.cc.cd` |
 | Nivra latest | Portainer `nivra`, ID157; [stack](nivra.compose.yaml) | Restored SQLite/notes; internal `nivra:3000`; `https://notes.l3b.cc.cd` |
 | Orva v2026.11.30 | Portainer `orva`, ID175; [stack](orva.compose.yaml) | Private HTTPS at `https://orva.l3b.cc.cd`; internal `orva:8443`; [upgrade and recovery record](../orva/README.md#2026-11-30-upgrade-to-v20261130) |
-| Karakeep 0.34.1 | Portainer `karakeep`, ID80; [stack](karakeep.compose.yaml) | Restored bookmarks/assets; internal `karakeep:3000`; `https://pin.l3b.cc.cd` |
-| Immich 3.3.5 | Portainer `immich`, ID147; [stack](immich.compose.yaml) | Restored 9,383 assets/43 albums; internal `immich:2283`; `https://photos.l3b.cc.cd` |
+| Karakeep 0.36.0 / Meilisearch v1.60.1 | `karakeep`; [stack](karakeep.compose.yaml) | Restored bookmarks/assets; internal `karakeep:3000`; `https://pin.l3b.cc.cd` |
+| Immich v3.4.2 | `immich`; [stack](immich.compose.yaml) | Restored 9,383 assets/43 albums; internal `immich:2283`; `https://photos.l3b.cc.cd` |
 | OpenCloud 7.2.4 | Portainer `opencloud`, ID148; [stack](opencloud.compose.yaml) | Restored decomposed storage; internal `opencloud:9200`; `https://drive.l3b.cc.cd` |
-| Paperless 3.4.1 | Portainer `paperless`, ID149; [stack](paperless.compose.yaml) | Restored documents; internal `paperless:8000`; `https://docs.l3b.cc.cd` |
-| n8n 2.45.7 / Sandbox 1.4.0 | Portainer `n8n`, ID85; [stack](n8n.compose.yaml) | Automation/Postgres/SearXNG and sandbox API/runner restored; `https://n8n.l3b.cc.cd` |
+| Paperless 3.6.0 | `paperless`; [stack](paperless.compose.yaml) | Restored documents; internal `paperless:8000`; `https://docs.l3b.cc.cd` |
+| n8n 3.5.6 / Sandbox API and runner 1.19.0 | `n8n`; [stack](n8n.compose.yaml) | Automation/PostgreSQL/SearXNG and sandbox API/runner; `https://n8n.l3b.cc.cd` |
 | qBittorrent latest | Portainer `qbittorrent`, ID160; [stack](qbittorrent.compose.yaml) | Restored config/media; `https://downloads.l3b.cc.cd` |
-| Motrix 2.2.0 | Portainer `motrix`, ID152; [stack](motrix.compose.yaml) | Restored config/downloads; `/mdxp` through `downloads` |
-| Jellyfin 12.4 | Portainer `jellyfin`, ID94; [stack](jellyfin.compose.yaml) | Restored config/media; `https://media.l3b.cc.cd` |
-| Registry 2.8.3 | Portainer `registry`, ID9; [stack](registry.compose.yaml) | Restored htpasswd auth; S3 storage in RustFS `docker-registry`; authenticated catalog verified; `https://registry.l3b.cc.cd` |
+| Motrix 2.5.2 | `motrix`; [stack](motrix.compose.yaml) | Restored config/downloads; `/mdxp` through `downloads` |
+| Jellyfin 12.4 | `jellyfin`; [stack](jellyfin.compose.yaml) | Restored config/media; `https://media.l3b.cc.cd` |
+| Registry 3.1.4 | `registry`; [stack](registry.compose.yaml) | Restored htpasswd auth; path-style S3 storage in RustFS `docker-registry`; `https://registry.l3b.cc.cd` |
 | Forgejo 14 | Portainer `forgejo`, ID135; [stack](forgejo.compose.yaml) | Restored SQLite/repositories; `https://git.l3b.cc.cd` |
 | Nivra The King latest | Portainer `theking`, ID178; [stack](theking.compose.yaml) | Secondary Nivra; `https://theking.l3b.cc.cd` |
-| RustFS 1.0.4 | Portainer `rustfs`, ID177; [stack](rustfs.compose.yaml) | Restored buckets; `https://s3.l3b.cc.cd` private, console `rustfs` |
+| RustFS 1.0.7 | `rustfs`; [stack](rustfs.compose.yaml) | Restored buckets; `https://s3.l3b.cc.cd` private, console `rustfs` |
 | Cairn v2026.11.16 | Portainer `cairn`, ID176; [stack](cairn.compose.yaml) | Upgraded from v2026.09.13 on 2026-11-16 (schema v39 to v45, data preserved, S3/console/Quick Share verified); `https://cairn-s3.l3b.cc.cd`; see [../cairn/README.md](../cairn/README.md) |
-| Frigate 0.18.2 | Portainer `frigate`, ID137; [stack](frigate.compose.yaml) | Restored data/config; outdoor camera live at 5 fps; `https://frigate.l3b.cc.cd` behind Tinyauth with an HA proxy-auth bypass |
-| Beszel 0.21.1 | Portainer `beszel`, ID181; [stack](beszel.compose.yaml) | Docker hub only; native `beszel-agent.service` on `10.1.1.10:45876` with daily auto-update; monitors `/` (NVMe) and `/data` (SATA), fan RPM, iGPU usage and SMART; private `https://beszel.l3b.cc.cd` behind Tinyauth |
+| Frigate 0.18.4 | `frigate`; [stack](frigate.compose.yaml) | Restored data/config; outdoor camera live at 5 fps; `https://frigate.l3b.cc.cd` behind Tinyauth with an HA proxy-auth bypass |
+| Beszel hub 0.21.2 | `beszel`; [stack](beszel.compose.yaml) | Docker hub only; native `beszel-agent.service` on `10.1.1.10:45876` with daily auto-update; monitors `/` (NVMe) and `/data` (SATA), fan RPM, iGPU usage and SMART; private `https://beszel.l3b.cc.cd` behind Tinyauth |
 | Mosquitto 2.1.2 | Portainer `mqtt`, ID180; [stack](mqtt.compose.yaml) | Internal `mqtt:1883`; Frigate and Home Assistant authenticated with the existing `frigate` credential |
-| Home Assistant 2026.10.4 | Portainer `homeassistant`, ID179; [stack](homeassistant.compose.yaml) | Restored config/DB/dashboards; internal `homeassistant:8123`; `https://home.l3b.cc.cd` public with native login; MQTT and Frigate camera/sensors working; HAOS add-ons not restored |
+| Home Assistant 2026.12.2 | `homeassistant`; [stack](homeassistant.compose.yaml) | Restored config/DB/dashboards; internal `homeassistant:8123`; `https://home.l3b.cc.cd` public with native login; MQTT and Frigate camera/sensors working; HAOS add-ons not restored |
 
 On 2 November the safe in-place upgrades were completed and verified healthy:
 Homepage 2.7.0, Paperless 3.4.1 (28 documents preserved across the SQLite

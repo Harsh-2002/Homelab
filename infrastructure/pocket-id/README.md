@@ -138,6 +138,21 @@ curl -I https://longhorn.l3b.cc.cd
 
 ## Upgrade
 
+### 11 December 2026 — v3.0.0
+
+Pocket ID migrated successfully from 2.19.2 to v3.0.0. The digest-pinned
+container still runs as `1000:1000`. Set `DB_CONNECTION_STRING=/app/data`
+(the directory, formerly `/app/data/pocket-id.db`), remove `GEOLITE_DB_PATH`
+from the protected environment, and mount `/data/apps/pocket-id/cache` at
+`/app/cache`.
+
+The database migration is one-way. To roll back, restore the pre-upgrade cold
+copy at `/BACKUP/upgrade-20261211/pocket-id` together with the old image
+digest (`sha256:3ee23895d6a3adb5dd5de801a4fd31fc31b960e6dfbea9b5200e33cf477695eb`)
+and pre-upgrade configuration. Do not open the migrated database using v2.
+
+### Earlier upgrade procedure
+
 Read the release notes and migration guide, then pass an explicit release tag:
 
 ```bash

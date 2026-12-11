@@ -83,7 +83,8 @@ reads, MCP and the model credential all worked, so v0.4.22 with the
 mount must stay while on v0.4.22 and must be dropped, not carried over, on any
 v0.5.x. Details, evidence and the pre-retry test are in
 [../l3b/UPGRADE-2026-11-07.md](../l3b/UPGRADE-2026-11-07.md). Ollama is now
-0.40.15; the `all-minilm` embeddings are unchanged.
+0.40.15; the `all-minilm` embeddings are unchanged. On 11 December 2026
+the live Ollama image was updated to 0.40.21.
 
 Health check for extraction after any change: commit a short note and confirm
 `GET /api/v1/sessions/<id>` shows `memories_extracted` with at least one write or

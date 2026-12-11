@@ -1,5 +1,17 @@
 # Docker Registry
 
+## Native Compose upgrade — 11 December 2026
+
+The live `registry` stack runs Distribution 3.1.4 (`registry:3`, pinned by
+digest). The protected `/data/apps/registry/config.yml` is mounted read-only
+at `/etc/distribution/config.yml`. Its `storage.s3.forcepathstyle: true` is
+required for the RustFS S3 endpoint; preserve the bucket and `/registry`
+prefix. For rollback, pair the previous image with its pre-upgrade
+configuration and the old mount target `/etc/docker/registry/config.yml`.
+See the [cold backup record](../portainer/README.md#image-upgrades--11-december-2026).
+
+## Earlier deployment notes
+
 Future work: [minimal Go-based Registry UI](UI-PLAN.md), recorded2026-10-22.
 This is a plan only; no UI has been built or deployed. Existing API behavior was
 verified read-only, with limitations and security boundaries recorded there.

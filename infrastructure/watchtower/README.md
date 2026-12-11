@@ -38,7 +38,7 @@ than Compose. Both are still updated by default.
 | --- | --- | --- |
 | `n8n-db` | `postgres:18-alpine` | database; restarts mid-write are not worth an unattended patch |
 | `immich-postgres` | `immich-app/postgres:14-vectorchord…` | database, pinned digest |
-| `karakeep-meilisearch` | `getmeili/meilisearch:v1.56.1` | persistent search index; version changes and checkpoint updates are deliberate |
+| `karakeep-meilisearch` | `getmeili/meilisearch:v1.60.1` | persistent search index; version changes and checkpoint updates are deliberate |
 
 Everything else updates automatically. Adding another exclusion is one label on
 that service:

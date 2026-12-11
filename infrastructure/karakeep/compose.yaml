@@ -1,6 +1,6 @@
 services:
   karakeep:
-    image: ghcr.io/karakeep-app/karakeep:0.34.1
+    image: ghcr.io/karakeep-app/karakeep:0.36.0
     container_name: karakeep
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -63,7 +63,7 @@ services:
     networks:
     - l3b
   karakeep-meilisearch:
-    image: getmeili/meilisearch:v1.56.1
+    image: getmeili/meilisearch:v1.60.1
     container_name: karakeep-meilisearch
     labels:
       com.centurylinklabs.watchtower.enable: "false"

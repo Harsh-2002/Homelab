@@ -40,6 +40,12 @@ The credentials are the existing bucket-scoped values in the `Karakeep` 1Passwor
 
 ## Restore and upgrade notes
 
+On 11 December 2026, Karakeep upgraded to 0.36.0 and Meilisearch to v1.60.1.
+`MEILI_UPGRADE_DB=true` was a one-time migration setting and is absent from
+the steady-state Compose references. Roll back the search image together
+with its pre-upgrade index data from the
+[cold backups](../portainer/README.md#image-upgrades--11-december-2026).
+
 During recovery, the correct source was `/EX/RECOVERY/2026-09-15/SSD/Karakeep/data`, not the older in-container Hoarder tree. It contained the September 2026 SQLite snapshot and asset tree. The Hoarder database was a February 2025 rollback source only. The mistakenly restored live tree was removed on 2026-09-21 after the corrected source, SQLite integrity, bookmark data, and browser sign-in were verified. Both historical `/EX/RECOVERY` sources were erased when the external SSD was reformatted on 2026-09-23.
 
 The original stack used the legacy Hoarder product name. Karakeep is its successor, so the correct SQLite data is copied intact rather than exported/imported. The legacy Alpine Chrome image is replaced with Karakeep's maintained Chrome image; this does not change application data.

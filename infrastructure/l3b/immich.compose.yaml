@@ -1,6 +1,6 @@
 services:
   immich:
-    image: ghcr.io/immich-app/immich-server:v3.3.6
+    image: ghcr.io/immich-app/immich-server:v3.4.2
     container_name: immich
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -24,7 +24,7 @@ services:
       - immich
 
   immich-ml:
-    image: ghcr.io/immich-app/immich-machine-learning:v3.3.6
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
     container_name: immich-ml
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -37,7 +37,7 @@ services:
       - l3b
 
   immich-redis:
-    image: docker.io/valkey/valkey:9@sha256:c123e3715db63d06d4ad6964884037aa0d5d4d703939b9929954112889708e1d
+    image: docker.io/valkey/valkey:9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
     container_name: immich-redis
     labels:
       com.centurylinklabs.watchtower.enable: "true"

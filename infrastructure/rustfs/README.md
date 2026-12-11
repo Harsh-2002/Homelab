@@ -61,6 +61,12 @@ The `s3-admin` identity has RustFS's built-in `consoleAdmin` policy. Create limi
 
 ## Upgrade and recovery
 
+On 11 December 2026 the live RustFS Compose service upgraded from 1.0.4 to
+1.0.7. Distribution 3.1.4 uses path-style S3 requests to this endpoint:
+preserve `forcepathstyle: true` under `storage.s3` in the protected Registry
+configuration. See the [Registry upgrade](../registry/README.md#native-compose-upgrade--11-december-2026)
+and the [cold backup record](../portainer/README.md#image-upgrades--11-december-2026).
+
 Pin and verify a stable RustFS release before changing it. Do not deploy preview builds automatically. Take a Proxmox backup or confirm a recent `105-0` replication first, download the matching release checksum, verify it, install the package, and restart only after reviewing release notes:
 
 ```bash

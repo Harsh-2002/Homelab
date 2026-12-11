@@ -23,7 +23,7 @@ services:
       start_period: 120s
       retries: 3
   ollama:
-    image: ollama/ollama@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761
+    image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
     container_name: ollama
     labels:
       com.centurylinklabs.watchtower.enable: "true"

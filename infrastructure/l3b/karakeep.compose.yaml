@@ -1,6 +1,6 @@
 services:
   karakeep:
-    image: ghcr.io/karakeep-app/karakeep:0.34.1
+    image: ghcr.io/karakeep-app/karakeep:0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
     container_name: karakeep
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -47,7 +47,7 @@ services:
       - l3b
 
   karakeep-meilisearch:
-    image: getmeili/meilisearch:v1.56.1
+    image: getmeili/meilisearch:v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
     container_name: karakeep-meilisearch
     labels:
       com.centurylinklabs.watchtower.enable: "true"

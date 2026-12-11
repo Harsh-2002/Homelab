@@ -129,6 +129,9 @@ the tags in the live stack. The paths in the older sections above (`/data/immich
 are from the retired layout; the host paths are `/data/apps/immich/{media,postgres}`.
 ## Native Compose backend isolation
 
+On 11 December 2026 the Valkey 9 image digest was refreshed. Both Immich
+application images remain on v3.4.2.
+
 The live stack is `/srv/compose/immich/docker-compose.yaml`. Its external
 `immich` network was created with `docker network create --internal immich`.
 Postgres and Valkey attach only to `immich`; the web service attaches to

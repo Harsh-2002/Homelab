@@ -27,7 +27,20 @@ Portainer was stopped, archived cold, verified against the source and by
 checksum, then its container was removed. The archive and checksum are under
 `/BACKUP/portainer-retirement-20261211/`. The original data directory, Caddy route, exact Cloudflare record, and Homepage tile were removed after verification. The instructions below are historical.
 
-Portainer EE runs as a Docker Compose service on VM 204 `ctr`, with restored state in `/data/portainer` and its Compose files in `/data/apps/portainer`. It is served privately at `https://portainer.l3b.cc.cd` by Caddy; Portainer retains its own login rather than using a Caddy authentication layer.
+## Image upgrades — 11 December 2026
+
+Native Compose upgrades: Beszel hub 0.21.2, Frigate 0.18.4, Paperless-ngx
+3.6.0, Karakeep 0.36.0 with Meilisearch v1.60.1, RustFS 1.0.7, Registry
+3.1.4 (`registry:3`), Pocket ID v3.0.0, n8n 3.5.6 with PostgreSQL 18.7,
+refreshed SearXNG `latest` and sandbox API/runner 1.19.0, refreshed Valkey
+for Immich v3.4.2, and Ollama 0.40.21. Also verified Motrix 2.5.2, Homepage
+v2.10.0, Home Assistant 2026.12.2, and Jellyfin 12.4. Cold rollback copies
+are under `/BACKUP/upgrade-20261211/`; they contain credentials and must never
+be committed or imported.
+
+## Historical deployment
+
+Portainer EE ran as a Docker Compose service on VM 204 `ctr`, with restored state in `/data/portainer` and its Compose files in `/data/apps/portainer`. It was served privately at `https://portainer.l3b.cc.cd` by Caddy, with its own login.
 
 ## Identity
 

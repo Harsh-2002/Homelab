@@ -1,5 +1,8 @@
 # Beszel monitoring
 
+The Docker hub upgraded to 0.21.2 on 11 December 2026 and is pinned by digest
+in the [l3b Compose reference](../l3b/beszel.compose.yaml).
+
 > **2026-11-02:** The active deployment is the Docker/Portainer hub `beszel`
 > (ID 181) plus a **native** `beszel-agent.service` on l3b. The agent binary is
 > `/opt/beszel-agent/beszel-agent` (0.21.1), listens on `10.1.1.10:45876`, and has

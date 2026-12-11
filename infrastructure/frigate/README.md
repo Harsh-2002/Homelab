@@ -1,5 +1,7 @@
 # Frigate
 
+The native Compose container upgraded to 0.18.4 on 11 December 2026.
+
 Home Assistant integration added2026-10-22. MQTT broker is now HAOS10.1.1.13:1883
 (the prior10.1.1.40 target was unreachable), with existing concealed login.
 Password-protected RTSP is LAN-bound10.1.1.4:8554, with credentials concealed in

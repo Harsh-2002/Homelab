@@ -1,6 +1,6 @@
 services:
   registry:
-    image: registry:2
+    image: registry:3@sha256:66d78699d82f4e3d727920a71d4eea2fca96629a9179a92e3e5374c93283fdf5
     container_name: registry
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -10,7 +10,7 @@ services:
     volumes:
       - /data/apps/registry/auth:/auth:ro
       - /data/apps/registry/storage:/var/lib/registry
-      - /data/apps/registry/config.yml:/etc/docker/registry/config.yml:ro
+      - /data/apps/registry/config.yml:/etc/distribution/config.yml:ro
     healthcheck:
       test: [CMD-SHELL, "wget -qO- http://127.0.0.1:5000/v2/ 2>&1 | grep -q 401"]
       interval: 30s

@@ -35,10 +35,10 @@ per the host policy.
 | `orva` | orva | `/data/apps/orva` -> `/var/lib/orva` |
 | `paperless` | paperless | `/data/apps/paperless/consume` -> `/usr/src/paperless/consume`; `/data/apps/paperless/data` -> `/usr/src/paperless/data`; `/data/apps/paperless/export` -> `/usr/src/paperless/export`; `/data/apps/paperless/media` -> `/usr/src/paperless/media` |
 | `paperless-broker` | paperless | `/data/apps/paperless/valkey` -> `/data` |
-| `pocketid` | identity | `/data/apps/pocket-id/data` -> `/app/data`; `/data/apps/pocket-id/encryption-key` -> `/run/secrets/pocket-id-key` |
+| `pocketid` | identity | `/data/apps/pocket-id/data` -> `/app/data`; `/data/apps/pocket-id/cache` -> `/app/cache`; `/data/apps/pocket-id/encryption-key` -> `/run/secrets/pocket-id-key` |
 | `portainer` | portainer | `/data/apps/portainer` -> `/data` |
 | `qbittorrent` | qbittorrent | `/data/apps/qbittorrent` -> `/config`; `/data/apps/smb` -> `/data` |
-| `registry` | registry | `/data/apps/registry/auth` -> `/auth`; `/data/apps/registry/storage` -> `/var/lib/registry`; `/data/apps/registry/config.yml` -> `/etc/docker/registry/config.yml` |
+| `registry` | registry | `/data/apps/registry/auth` -> `/auth`; `/data/apps/registry/storage` -> `/var/lib/registry`; `/data/apps/registry/config.yml` -> `/etc/distribution/config.yml` |
 | `rustfs` | rustfs | `/data/apps/rustfs/data` -> `/data`; `/data/apps/rustfs/logs` -> `/logs` |
 | `sandbox-api` | n8n | `/data/apps/n8n-sandbox/api` -> `/var/lib/n8n-sandbox-api`; volume `n8n_sandbox-tls` -> `/tls` |
 | `sandbox-runner` | n8n | volume `n8n_sandbox-tls` -> `/tls`; volume `db07d6e9a4319763abae782f9477fc025bc4648f3a4e956f1c10b9af93ff39d5` -> `/var/lib/docker` |
