@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:09944b755430ef01aca35bbe6e6b88b9af5981668e87ccda5f93012e6b4a877f` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:ceed21949fb449c62d6ce11495897cc992d7d6108009f0f2b2281e17d5b1013e` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -250,3 +250,27 @@ schemes, live-sync code served. Rollback image (previous release, build
 `registry.l3b.cc.cd/music@sha256:5392aba61f460ba72a96fb0da87afa1c60b53d9561edec38b98033c7954388b4`.
 Not verified: an authenticated check against the real library, and phones
 (background and lock-screen behaviour, the installed app).
+
+## Handoff, device detection and Party redesign, 2026-12-11
+
+Build `bc81f6a` (digest in the table above) deployed with the Compose procedure
+(`MUSIC_IMAGE` in `/srv/compose/music/secrets.env`; `scripts/stack config music`;
+`scripts/stack up music`). Cold backup `/BACKUP/music-pre-handoff-20261211`
+(`music.db`, verified byte-identical). The backup was taken about a minute
+after the swap because the first copy step failed on file permissions (the
+container was stopped throughout, and nothing had written yet). It changes:
+failed state reports retry and the active player reconciles the server record;
+handoff negotiates from the command payload and pre-warms paused loads;
+device rename is removed (`PUT /api/v1/devices/{id}` returns 405; the
+`name_custom` column stays and is cleared on re-registration); device naming
+and detection are hardened (Brave, Edge/Opera on phones, webviews, ghost
+duplicates); the Output row shows the chosen sink or System default/AirPlay/
+Cast; the Party room has one Invite sheet, one people list and one Listen
+control; account stores resync when the device stream reopens. No schema
+change. Verified after the swap: readyz and healthz 200, no errors in the
+log, new client code served (`System default`, handoff marks), rename route
+405. Rollback image (previous release, build `677b552`):
+`registry.l3b.cc.cd/music@sha256:09944b755430ef01aca35bbe6e6b88b9af5981668e87ccda5f93012e6b4a877f`.
+Not verified: an authenticated check against the real library, phones
+(background and lock-screen behaviour, AirPlay, installed app) and real
+Jellyfin transcode start times.
