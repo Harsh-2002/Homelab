@@ -52,6 +52,8 @@ Manage Docker stacks with native Compose from `/srv/compose/<stack>/docker-compo
 Keep credentials in protected `secrets.env` files when needed and application
 state under `/data/apps`. New private Docker networks use explicit single-word
 names; preserve `l3b` for ingress and required cross-stack connections.
+To deploy or update a service use `scripts/stack` and `infrastructure/compose/README.md`
+(backup, pin by digest, verify, roll back on failure). Deploy Music and Radio only when told.
 
 Use generic single-word stack names and actual single-word service/container
 names. The owner has now authorized OpenViking memory restoration/integration

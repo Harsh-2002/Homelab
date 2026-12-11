@@ -67,3 +67,20 @@ upgraded last; see the retirement record in `infrastructure/portainer/README.md`
 
 Cold copies under `/BACKUP/upgrade-20261211` contain credentials. Never commit
 or import them. Delete them after the owner's review period.
+
+## Agent handoff prompt
+
+Give any agent that must deploy or update a service this text:
+
+> Docker stacks are native Compose files at `/srv/compose/<stack>/docker-compose.yaml` (root-only; use `sudo` or
+> `scripts/stack`). Portainer is retired. Read `infrastructure/compose/README.md` first. To change a service:
+> (1) inspect with `scripts/stack ps <stack>`; (2) pull the new image and pin tag plus digest in the live file;
+> for stateful services take a cold backup under `/BACKUP/<name>` first; (3) apply with
+> `scripts/stack up <stack> <service>` (never `down`, never `-v`, never prune volumes); (4) verify container health
+> and one real request; roll back by restoring the file and data; (5) mirror the change into
+> `infrastructure/l3b/<stack>.compose.yaml` and the runbook, commit and push. Credentials live only in
+> `/srv/compose/<stack>/secrets.env` (0600) and never in Git or chat. New private networks are single-word and
+> `--internal`. Do not deploy Music or Radio unless told: for those, change the `MUSIC_IMAGE`/`RADIO_IMAGE` digest in
+> that stack's `secrets.env`, then `scripts/stack up <stack>`. Every container has a fixed `container_name`; do not
+> leave unnamed or orphaned containers, dangling images or unused volumes behind.
+

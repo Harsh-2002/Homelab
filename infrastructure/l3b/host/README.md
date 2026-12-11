@@ -34,7 +34,7 @@ the timeline, evidence and conclusions.
 Install `mcp-proxy@6.7.21` into the `dev` npm prefix so
 `/home/dev/.local/bin/mcp-proxy` exists, then enable
 `olx-mcp-gateway.service` (tracked beside this file). It serves `/mcp` on
-loopback and owns one shared OLX stdio container on `l3b`; Hermes, OpenCode and
+loopback and owns one shared OLX stdio container named `olx-mcp` on `l3b` (removed and recreated on every gateway start/stop); Hermes, OpenCode and
 Claude Code all use `http://127.0.0.1:8811/mcp`.
 
 ## Beszel sensors
