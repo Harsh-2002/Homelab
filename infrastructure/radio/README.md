@@ -8,7 +8,7 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `13aca92` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `09bef89` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 
 The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
@@ -17,10 +17,14 @@ authenticated admin. The former native dev station is disabled and its public
 proxy route was removed. Its separate data directory is retained.
 
 - Production image:
-  `registry.l3b.cc.cd/radio@sha256:d4cec4a8ebc53f5593661b7a99f980c6aea6f818ac3263db6c5423df7c037245`
-  (`13aca92`: the player timer re-anchors to the station clock when the media
-  playhead stops matching the audio, so it can no longer freeze at `0:00`;
-  promoted 2026-12-11). Previous image `b4e5cd7` (footer credits removed):
+  `registry.l3b.cc.cd/radio@sha256:cf6659cdcdf3d567a2038d829afdea47129e77fcbf822ba3ffb83d842b0643a7`
+  (`09bef89`: before **Tap to listen** the timer shows the audible position,
+  the station position minus the target delay, so it no longer steps back by
+  about 13.5 s when the listener joins; promoted 2026-12-11). Previous image
+  `13aca92` (the timer re-anchors to the station clock so it cannot freeze at
+  `0:00`):
+  `registry.l3b.cc.cd/radio@sha256:d4cec4a8ebc53f5593661b7a99f980c6aea6f818ac3263db6c5423df7c037245`.
+  Older image `b4e5cd7` (footer credits removed):
   `registry.l3b.cc.cd/radio@sha256:22e079bc32d76253665108127b58025f212ac46f4b3ec82e9bda6bf97629d7f4`.
 - Production rollback image (`86dd84f`, `sha256:8bd2f799256a4c9ed4fde55c7dba0585f56dfe3d4f85fec4e0fccdce0b29ff21`):
   `registry.l3b.cc.cd/radio@sha256:8bd2f799256a4c9ed4fde55c7dba0585f56dfe3d4f85fec4e0fccdce0b29ff21`; older rollback (`d059cd4`):

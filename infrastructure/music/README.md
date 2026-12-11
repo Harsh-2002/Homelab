@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:3e75785486ddba3386a9925050cf069bedec574bda9874673e20e027931a6f6a` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:833c27070109431093ee609088d41c0ff516c07f7125d6725fb1d09fceb34040` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -116,3 +116,16 @@ HttpOnly, path `/`), first library build in about six seconds, signed-out
 library `401`, sign-out `204`. Security headers on the shell: hashed script
 policy without `unsafe-inline`, `no-referrer`, `nosniff`, `frame-ancestors
 none`. Physical iPhone/Android and Safari/Firefox checks are owner-run.
+
+## Update 2026-12-11: Mono default, sign-in redesign, launch screen
+
+Build `9862057` (digest above, deployed to stack 186 with only `MUSIC_IMAGE`
+changed) adds Mono as the default palette (stored choices are unchanged), the
+`Sign in with Jellyfin` page without the server label, one continuous launch
+screen, dark-tile iOS touch icons for Dark, Tinted and Clear, a quiet Now
+Playing panel and themed sort selects. Verified through `music.l3b.cc.cd`:
+readyz ok, Mono tokens, one logo, no `Server:` line, no CSP violations.
+Previous image (build `76e6d8c`):
+`registry.l3b.cc.cd/music@sha256:3e75785486ddba3386a9925050cf069bedec574bda9874673e20e027931a6f6a`.
+Installed iOS apps keep their old icon and launch image until removed and
+re-added.
