@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:6018f2afd7f749f70249d2d89a0cbf97bf7597db8dd99c65f3a903761dd96940` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:cf510fcda642b06cb9842d8806c1ecf2597fc95a5f1fea8f9f1d603c5430eda3` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -176,3 +176,31 @@ Build `75f6b4d` (digest in the table above, deployed with only `MUSIC_IMAGE`
 changed) removes the duplicate search field from the desktop sidebar: Search is
 now one menu item. Previous image (build `df18fac`):
 `registry.l3b.cc.cd/music@sha256:e7c1604035a24402b624532be06915ee38c6f91ed33be708e67f2ee4195a0c35`.
+
+## Update 2026-12-11 (fourth release): Devices, synced theme mode, player fixes
+
+Digest in the table above (repository build `b32bbc4`, registry tag
+`music:b32bbc4`) adds **Devices / Play on** (multi-device control: device list,
+live presence, remote transport, take-over, transfer with proof before the old
+player stops, server-held queue and shuffle/repeat/autoplay, a combined Play on
+and Party sheet), account-synced theme mode (default `system`, signed-out pages
+always System+Mono), the left-aligned sign-in header, the reload-restore fix
+(pending playback report flushed on page hide; fresher state wins) and a single
+sidebar Search entry. **Schema:** additive only (`devices`, `account_playback`,
+`connect_command_log`, `appearance_preferences.mode/mode_set`,
+`history_events.segment_id`); older binaries ignore the new columns. Verified
+after the swap: readyz ok, 698 history events kept, profile name and Mono
+appearance row intact, sign-in page left-aligned and following the system colour
+scheme in Mono, no CSP violations.
+
+**Deployment path changed (Portainer retired 2026-12-11):** the stack now lives
+in `/srv/compose/music/` (root-only). Update `MUSIC_IMAGE` in `secrets.env`, then
+`sudo sh -c 'cd /srv/compose/music && docker compose --env-file secrets.env up -d'`.
+Take a database backup first with the container stopped (`docker stop music`;
+archive `/data/apps/music-player/data/music.db*`). Rollback image (previous
+release, build `75f6b4d`):
+`registry.l3b.cc.cd/music@sha256:6018f2afd7f749f70249d2d89a0cbf97bf7597db8dd99c65f3a903761dd96940`.
+Pre-release database backup: `/var/tmp/archive/music-prod-db-before-devices-release-20261211.tar.zst`;
+previous `secrets.env` values: `/var/tmp/archive/music-secrets.env.before-devices-20261211`.
+Not verified: an authenticated smoke test of Devices against the real library
+(1Password CLI was not signed in), and everything that needs a physical phone.
