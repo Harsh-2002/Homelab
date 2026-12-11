@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:5392aba61f460ba72a96fb0da87afa1c60b53d9561edec38b98033c7954388b4` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:09944b755430ef01aca35bbe6e6b88b9af5981668e87ccda5f93012e6b4a877f` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -229,3 +229,24 @@ profile and Mono/system appearance intact, sign-in page left-aligned in both
 colour schemes, new client code served. Previous image (rollback, build
 `f040f96` lineage `b32bbc4`):
 `registry.l3b.cc.cd/music@sha256:cf510fcda642b06cb9842d8806c1ecf2597fc95a5f1fea8f9f1d603c5430eda3`.
+
+## Update 2026-12-11 (sixth release): live account sync
+
+Build `677b552` (digest in the table above), deployed with the native Compose
+procedure (cold backup `/BACKUP/music-pre-livesync-20261211`, verified
+byte-identical; `MUSIC_IMAGE` in `/srv/compose/music/secrets.env`;
+`scripts/stack config music`; `scripts/stack up music`). Likes, playlists, the
+profile name, the appearance and the library settings now change live on an
+account's other open devices: the Go service publishes an `account` event on
+the per-account device stream after each successful change (`favorite-track`,
+`favorite-album`, `playlists`, `profile`, `appearance`, `library`), and the
+tab that made the change skips its own echo through the `X-Music-Client` header.
+A waiting app update is also applied silently when the app is hidden and
+nothing is playing, downloading or in a Party room. No schema change.
+Verified after the swap: readyz ok, integrity ok, 733 history events, profile
+and Mono/system appearance intact, sign-in page left-aligned in both colour
+schemes, live-sync code served. Rollback image (previous release, build
+`454818d`):
+`registry.l3b.cc.cd/music@sha256:5392aba61f460ba72a96fb0da87afa1c60b53d9561edec38b98033c7954388b4`.
+Not verified: an authenticated check against the real library, and phones
+(background and lock-screen behaviour, the installed app).
