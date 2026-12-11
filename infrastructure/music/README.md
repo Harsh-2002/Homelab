@@ -129,3 +129,17 @@ Previous image (build `76e6d8c`):
 `registry.l3b.cc.cd/music@sha256:3e75785486ddba3386a9925050cf069bedec574bda9874673e20e027931a6f6a`.
 Installed iOS apps keep their old icon and launch image until removed and
 re-added.
+
+## Preview history merged into production, 2026-12-11
+
+The preview instance's play history (485 `history_events`, same Jellyfin server
+and account, deterministic track IDs) was merged into the production database
+with `INSERT OR IGNORE` (`UNIQUE(user_id, event_id)`), taking production from 54
+to 539 events. Production's profile name, appearance, library preferences and
+resume position were kept, and the preview's play sessions, download artifacts
+and derived `rec_*` tables were not copied: the recommender rebuilds its profile
+on the next catalog request because the imported rows carry newer insertion
+IDs. The container was stopped briefly; the merge ran on a staged copy with an
+`integrity_check` before the swap. Backup of the pre-merge database:
+`/var/tmp/archive/music-prod-db-before-history-merge-20261211.tar.zst`; the
+preview data archive is `/var/tmp/archive/music-preview-data-20261211.tar.zst`.
