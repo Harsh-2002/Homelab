@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Report host upgrade status and compare running images with registry metadata."""
 
+import argparse
 import concurrent.futures
 import datetime
 import hashlib
@@ -120,7 +121,7 @@ def image_findings():
     return count, sorted(line for result in results for line in result)
 
 
-def report():
+def package_report():
     properties = dict(line.split("=", 1) for line in output(
         "/usr/bin/systemctl", "show", "apt-daily-upgrade.service",
         "-p", "ActiveState", "-p", "Result", "-p", "ExecMainExitTimestamp",
@@ -132,19 +133,24 @@ def report():
     today = now.strftime("%Y-%m-%d")
     if state == "inactive" and result == "success" and today not in timestamp:
         result = "no completed run recorded today"
-    lines = ["Homelab nightly maintenance", f"Debian upgrades: {state}, {result} ({timestamp or 'no timestamp'})."]
+    lines = ["Homelab Debian upgrades", f"APT: {state}, {result} ({timestamp or 'no timestamp'})."]
     lines.append("REBOOT REQUIRED — schedule it when convenient." if Path("/run/reboot-required").exists()
                  else "No Debian reboot flag.")
+    return "\n".join(lines)
+
+
+def docker_report():
+    lines = ["Homelab Docker update candidates"]
     try:
         count, findings = image_findings()
-        lines.append(f"\nDocker ({count} running containers; report only):")
+        lines.append(f"{count} running containers checked; report only.")
         lines.extend(findings or ["No update detected within the checked tags."])
     except (subprocess.SubprocessError, ValueError, KeyError):
         lines.append("Docker inventory could not be checked.")
     return "\n".join(lines)
 
 
-def notify(message):
+def notify(mode, message):
     config = {}
     for line in (Path.home() / ".hermes/.env").read_text().splitlines():
         key, _, value = line.partition("=")
@@ -160,7 +166,7 @@ def notify(message):
         with urllib.request.urlopen(request, timeout=15):
             return
     except (OSError, ValueError):
-        data["notification_id"] = "homelab_nightly_maintenance"
+        data["notification_id"] = f"homelab_nightly_{mode}"
         fallback = urllib.request.Request(
             f"{base}/api/services/persistent_notification/create", json.dumps(data).encode(), headers
         )
@@ -169,10 +175,16 @@ def notify(message):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--notify"]:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("packages", "docker"))
+    parser.add_argument("--notify", action="store_true", help="Deliver a report from stdin")
+    args = parser.parse_args()
+    if args.notify:
         try:
-            notify(sys.stdin.read(4096))
+            notify(args.mode, sys.stdin.read(4096))
         except (OSError, ValueError, KeyError):
             sys.exit("Home Assistant notification delivery failed")
+    elif args.mode == "packages":
+        print(package_report())
     else:
-        print(report())
+        print(docker_report())
