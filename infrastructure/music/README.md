@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:6090a7d6a5534e35cfb1b87b897831592964165eadabcabb1e9af58caf0f24b3` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:3b20acb042c0196f770ec831b2b0c79be77db8c6719217edd29c346367295578` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -298,3 +298,16 @@ tab bar, `/splash/*` is gone. Rollback image (previous release, build
 Not verified: phones (the installed iPhone app still showing its old launch
 image until re-added, the blank moment before first paint, the tab bar on real
 iOS and Android) and an authenticated check against the real library.
+
+## Lock-screen cover and Invite sheet, 2026-12-12
+
+Build `c3e9db1` (digest in the table above) deployed with the Compose procedure
+(cold backup `/BACKUP/music-pre-lockart-20261212`, `music.db` copied with the
+container stopped and verified byte-identical before the swap). The Media
+Session cover is now an embedded 640 px `data:` image with `sizes` and `type`
+(iOS could not load the page's `blob:` URL and showed a generic note), and the
+Invite sheet drops its repeated hints and frames. No schema change. Verified:
+readyz and healthz 200, no log errors, the data-URL artwork code is served.
+Rollback image (previous release, build `e4442e6`):
+`registry.l3b.cc.cd/music@sha256:6090a7d6a5534e35cfb1b87b897831592964165eadabcabb1e9af58caf0f24b3`.
+Not verified: a real iPhone lock screen.
