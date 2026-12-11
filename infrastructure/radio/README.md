@@ -8,7 +8,7 @@ wire protocol, and architecture are maintained in the
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Production](https://radio.l3b.cc.cd/) | `09bef89` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
+| [Production](https://radio.l3b.cc.cd/) | `3aa659e` | [Portainer stack `radio`](compose.yaml), ID `184`; state at `/data/apps/radio-production/data` |
 
 The production binary was compared byte-for-byte with its tested dev artifact
 at promotion.
@@ -17,6 +17,10 @@ authenticated admin. The former native dev station is disabled and its public
 proxy route was removed. Its separate data directory is retained.
 
 - Production image:
+  `registry.l3b.cc.cd/radio@sha256:3c0f299d343d6d41b380e893736c24a394c8ccf256d8f4e4d55f29bcc4638bb9`
+  (`3aa659e`: likes and votes patch in place, so a heart never dims, flips back
+  or shifts the page when you like or when live updates arrive; promoted
+  2026-12-11). Previous image
   `registry.l3b.cc.cd/radio@sha256:cf6659cdcdf3d567a2038d829afdea47129e77fcbf822ba3ffb83d842b0643a7`
   (`09bef89`: before **Tap to listen** the timer shows the audible position,
   the station position minus the target delay, so it no longer steps back by
