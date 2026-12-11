@@ -20,7 +20,7 @@ services:
       SLSKD_SLSK_PASSWORD: ${SOULSEEK_PASSWORD:?required}
       SLSKD_USERNAME: ${SOULSEEK_USERNAME:?required}
       SLSKD_PASSWORD: ${SLSKD_PASSWORD:?required}
-      SLSKD_API_KEY: role=ReadWrite;${SLSKD_API_KEY:?required}
+      SLSKD_API_KEY: ${SLSKD_API_KEY:?required}
       SLSKD_REMOTE_CONFIGURATION: "false"
       SLSKD_NO_HTTPS: "true"
       SLSKD_SLSK_DNET_NO_CHILDREN: "true"

@@ -30,7 +30,7 @@
       },
       {
         "id": "adguard",
-        "label": "AdGuard Home 0.107.80",
+        "label": "AdGuard Home 1.0.2",
         "stack": "dns",
         "state": "running; only UDP DNS published; UI through Caddy"
       },
@@ -42,7 +42,7 @@
       },
       {
         "id": "caddy",
-        "label": "Caddy / custom binary",
+        "label": "Caddy 2.11.9 / custom binary",
         "stack": "proxy",
         "state": "running; HTTPS TCP/UDP only"
       },
@@ -116,7 +116,7 @@
         "id": "opencloud",
         "label": "OpenCloud / files",
         "stack": "opencloud",
-        "state": "7.2.4 stable; restored decomposed storage; public HTTPS"
+        "state": "9.1.2 production release; decomposed storage; public HTTPS"
       },
       {
         "id": "paperless",

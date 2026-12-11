@@ -2,6 +2,9 @@ services:
   openviking:
     image: ghcr.io/volcengine/openviking@sha256:f52ab2c309e46e47a746ffc5715bb280111588ff27bc7c9ae62ef5b915df9de1
     container_name: openviking
+    networks:
+      - default
+      - memory
     labels:
       com.centurylinklabs.watchtower.enable: "true"
     restart: unless-stopped
@@ -25,6 +28,8 @@ services:
   ollama:
     image: ollama/ollama:0.40.21@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
     container_name: ollama
+    networks:
+      - memory
     labels:
       com.centurylinklabs.watchtower.enable: "true"
     restart: unless-stopped
@@ -44,3 +49,6 @@ networks:
   default:
     external: true
     name: l3b
+  memory:
+    external: true
+    name: memory

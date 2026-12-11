@@ -38,6 +38,18 @@ v2.10.0, Home Assistant 2026.12.2, and Jellyfin 12.4. Cold rollback copies
 are under `/BACKUP/upgrade-20261211/`; they contain credentials and must never
 be committed or imported.
 
+Final stage the same day: OpenCloud 7.2.4 -> **9.1.2** (the Production line, not
+the Rolling 9.3.x) after a cold backup, applying the guide's configuration
+patch (adds `auth_guest.service_account`, moves thumbnail settings) and
+rebuilding the search index. `opencloud init --diff` must be run with
+`--insecure false` and stdin closed or it loops on a prompt. AdGuard Home
+0.107.80 -> **1.0.2** (same configuration schema), Unbound refreshed, and the
+Caddy base image refreshed (the mounted custom binary was already the latest
+2.11.9). Ollama moved to the internal `memory` network. A literal Soulseek
+API key found in `infrastructure/arr/compose.yaml` was replaced by a required
+variable; the key remains in Git history, so treat it as exposed and issue a
+new one before the ARR stack is ever redeployed.
+
 ## Historical deployment
 
 Portainer EE ran as a Docker Compose service on VM 204 `ctr`, with restored state in `/data/portainer` and its Compose files in `/data/apps/portainer`. It was served privately at `https://portainer.l3b.cc.cd` by Caddy, with its own login.

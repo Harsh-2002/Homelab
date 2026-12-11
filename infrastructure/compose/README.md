@@ -62,8 +62,8 @@ Put private backends on stack-specific networks (`immich`, `paperless`,
   `com.centurylinklabs.watchtower.enable: "false"`. Digest-pinned images never
   move automatically.
 
-The parent maintenance task is finishing the OpenCloud, AdGuard/Unbound and
-Caddy upgrades and will record their results separately.
+OpenCloud 9.1.2, AdGuard Home 1.0.2, Unbound and the Caddy base image were
+upgraded last; see the retirement record in `infrastructure/portainer/README.md`.
 
 Cold copies under `/BACKUP/upgrade-20261211` contain credentials. Never commit
 or import them. Delete them after the owner's review period.

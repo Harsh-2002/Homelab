@@ -1,6 +1,6 @@
 services:
   unbound:
-    image: klutchell/unbound@sha256:50cbeb32b5838a829a7226b19cb151f9535bd7f9f3190f950780f452fe807478
+    image: klutchell/unbound:latest@sha256:708f2bb58bf9e3939f01b2a56007fbf07a306b966188a651b783d9816135d1cc
     container_name: unbound
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -20,7 +20,7 @@ services:
       retries: 3
       start_period: 15s
   adguard:
-    image: adguard/adguardhome@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c
+    image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
     container_name: adguard
     labels:
       com.centurylinklabs.watchtower.enable: "true"

@@ -6,7 +6,7 @@ OpenCloud is the file-sync and sharing service at `https://drive.l3b.cc.cd`. It 
 
 | Component | Location | Persistence |
 | --- | --- | --- |
-| OpenCloud `7.2.4` production release | `ctr`, `10.1.1.4:9200` | `/data/apps/opencloud/{config,data}` |
+| OpenCloud `9.1.2` production release (upgraded from 7.2.4 on 2026-12-11) | `ctr`, `10.1.1.4:9200` | `/data/apps/opencloud/{config,data}` |
 | OpenCloud built-in user directory | Inside the OpenCloud service | `/data/apps/opencloud/data` |
 | File blobs | RustFS bucket `opencloud` | `s3` LXC replicated by Proxmox |
 | File metadata and system data | OpenCloud data directory | `/data/apps/opencloud/data` |
