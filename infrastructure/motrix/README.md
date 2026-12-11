@@ -89,3 +89,18 @@ automated, and the paired Browse extension was disconnected. Alternative if the
 WebSocket still fails: set `MOTRIX_PUBLIC_URL` to `https://motrix.l3b.cc.cd` and
 redeploy the stack, which restarts aria2 and interrupts active downloads. The tracked
 `infrastructure/l3b/Caddyfile` copy lags the live file and lacks this block.
+# Native Compose migration pilot
+
+The `motrix` project is the first native Compose handover pilot. Its reviewed
+definition is `infrastructure/l3b/motrix.compose.yaml`; the deployed copy at
+`/srv/compose/motrix/docker-compose.yaml` adds `name: motrix` to preserve the
+existing project identity. The saved Portainer definition matched the tracked
+definition, and the definition does not require Compose variable interpolation.
+`docker compose config --quiet` passed, and native Compose recognized the
+existing container. `up -d --no-recreate --no-build --pull never motrix`
+preserved its container ID and start time; Motrix remained healthy. Do not
+redeploy this pilot from Portainer while operating it through native Compose.
+
+The running image is still `2.2.0`. Registry tag `2.5.2` matched both `stable`
+and `latest` and was pulled by digest, but has not been deployed. Verify the
+download queue is idle and back up the Motrix state before the version cutover.
