@@ -101,9 +101,11 @@ existing container. `up -d --no-recreate --no-build --pull never motrix`
 preserved its container ID and start time; Motrix remained healthy. Do not
 redeploy this pilot from Portainer while operating it through native Compose.
 
-The running image is still `2.2.0`. Registry tag `2.5.2` matched both `stable`
-and `latest` and was pulled by digest, but has not been deployed. Verify the
-download queue is idle and back up the Motrix state before the version cutover.
+The running image is `2.5.2`, pinned to the verified stable digest. The native
+Compose cutover stopped Motrix, verified a cold state archive, and recreated
+only Motrix. The expected image is running and healthy. HTTPS returned 401
+without credentials; an authenticated download was not tested. The rollback
+definition and state archive are in `/BACKUP/motrix-before-252/`.
 
 The next no-restart batch validated native Compose files under `/srv/compose`
 for `browser`, `desktop`, `homeassistant`, `jellyfin`, `nivra`, `orva`,

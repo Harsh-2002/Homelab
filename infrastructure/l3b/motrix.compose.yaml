@@ -1,6 +1,6 @@
 services:
   motrix:
-    image: motrixapp/motrix-server:2.2.0
+    image: motrixapp/motrix-server:2.5.2@sha256:45c4e754375261d3ee0dd41e00a700ea37d36305746b4d9d08f060dc006c795a
     container_name: motrix
     labels:
       com.centurylinklabs.watchtower.enable: "true"

@@ -122,7 +122,7 @@
         "id": "paperless",
         "label": "Paperless 3.4.2",
         "stack": "paperless",
-        "state": "healthy; 28 documents preserved after SQLite migration; private HTTPS"
+        "state": "Private HTTPS on l3b; Paperless also joins the internal paperless network, and its Valkey broker is internal only"
       },
       {
         "id": "n8n",
