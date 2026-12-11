@@ -152,7 +152,7 @@ def docker_report():
 
 def notify(mode, message):
     config = {}
-    for line in (Path.home() / ".hermes/.env").read_text().splitlines():
+    for line in (Path.home() / ".config/homelab/homeassistant.env").read_text().splitlines():
         key, _, value = line.partition("=")
         if key in {"HASS_URL", "HASS_TOKEN"}:
             config[key] = value.strip().strip("\"'")

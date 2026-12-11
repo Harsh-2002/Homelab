@@ -16,8 +16,7 @@
 <path d="M1770 231.5L1835 969" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 1154" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 1339" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1770 231.5L1835 1536.5" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1770 231.5L1835 1709" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1770 231.5L1835 1524" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M945 716.5L435 979" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M435 979L500 979" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M945 716.5L435 1239" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -115,18 +114,11 @@
 <text x="1849" y="1357" font-size="16" fill="#18252c">Media, docs, automation, HA,</text>
 <text x="1849" y="1382" font-size="16" fill="#18252c">registry and S3</text>
 </g>
-<g data-node="true"><rect x="1835" y="1465" width="380" height="143" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
-<text x="1849" y="1492" font-size="19" fill="#18252c">Hermes / native</text>
-<text x="1849" y="1517" font-size="16" fill="#18252c">Anthropic API / Sonnet 5.5 at medium</text>
-<text x="1849" y="1542" font-size="16" fill="#18252c">effort</text>
-<text x="1849" y="1567" font-size="16" fill="#18252c">OpenViking provider; Playwright CLI</text>
-<text x="1849" y="1592" font-size="16" fill="#18252c">only</text>
-</g>
-<g data-node="true"><rect x="1835" y="1650" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
-<text x="1849" y="1677" font-size="19" fill="#18252c">smb / Samba shares</text>
-<text x="1849" y="1702" font-size="16" fill="#18252c">Host-native smbd; TCP 445, LAN only</text>
-<text x="1849" y="1727" font-size="16" fill="#18252c">MEDIA + BACKUP (USB SSD, Time</text>
-<text x="1849" y="1752" font-size="16" fill="#18252c">Machine)</text>
+<g data-node="true"><rect x="1835" y="1465" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
+<text x="1849" y="1492" font-size="19" fill="#18252c">smb / Samba shares</text>
+<text x="1849" y="1517" font-size="16" fill="#18252c">Host-native smbd; TCP 445, LAN only</text>
+<text x="1849" y="1542" font-size="16" fill="#18252c">MEDIA + BACKUP (USB SSD, Time</text>
+<text x="1849" y="1567" font-size="16" fill="#18252c">Machine)</text>
 </g>
 <g data-node="true"><rect x="55" y="920" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="69" y="947" font-size="19" fill="#18252c">Home Assistant / local devices</text>
@@ -141,8 +133,8 @@
 </g>
 <g data-node="true"><rect x="55" y="1180" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="69" y="1207" font-size="19" fill="#18252c">Browser Use / Docker</text>
-<text x="69" y="1232" font-size="16" fill="#18252c">OpenCode and Hermes CLI tools</text>
-<text x="69" y="1257" font-size="16" fill="#18252c">Separate local Chromium profiles</text>
+<text x="69" y="1232" font-size="16" fill="#18252c">OpenCode CLI tools</text>
+<text x="69" y="1257" font-size="16" fill="#18252c">Local Chromium profile</text>
 <text x="69" y="1282" font-size="16" fill="#18252c">Bounded Python Agent tasks</text>
 </g>
 <g data-node="true"><rect x="500" y="1180" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>

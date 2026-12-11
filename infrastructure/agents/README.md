@@ -1,5 +1,12 @@
 # Shared coding-agent tools on dev
 
+> **12 December 2026: Hermes was removed.** Its gateway, data, configuration, commands,
+> browser profile and old backup are deleted; OpenCode is the only coding agent and Codex is not
+> installed. The Claude CLI login (`~/.claude`) stays because OpenCode's Claude Agent provider
+> uses it. Home Assistant credentials used by host scripts now live in the 0600 file
+> `~/.config/homelab/homeassistant.env`. Mentions of Hermes below are dated history, not current
+> state. `check-integrations.py` now checks OpenCode only.
+
 ## Tear testing skill — 11 December 2026
 
 OpenCode discovers the upstream Tear skill at `~/.agents/skills/tear/SKILL.md`;

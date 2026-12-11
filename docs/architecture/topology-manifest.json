@@ -1,5 +1,5 @@
 {
-  "sourceHash": "0848c54740a179ccbd5a7e080ff9b2d0e26b5c1e84c591b06755008904562ad0",
+  "sourceHash": "79c55c67ed61b43e38fb604bb76347bb5c0d53deab0dd49392c8f203e5be510d",
   "frames": [
     "tree",
     "core-flow"
@@ -21,7 +21,6 @@
     "homepage",
     "memory",
     "apps",
-    "hermes",
     "smb",
     "homeassistant-local",
     "gaming-pc-plug",

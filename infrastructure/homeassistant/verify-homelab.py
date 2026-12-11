@@ -9,7 +9,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from websockets.sync.client import connect
 
 values={}
-for line in Path('/home/dev/.hermes/.env').read_text().splitlines():
+for line in Path('/home/dev/.config/homelab/homeassistant.env').read_text().splitlines():
     k,s,v=line.partition('=')
     if s and k in ('HASS_URL','HASS_TOKEN'):values[k]=v.strip().strip('\"\'')
 base=values['HASS_URL'].rstrip('/')

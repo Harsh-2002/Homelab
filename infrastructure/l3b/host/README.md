@@ -50,7 +50,7 @@ a Docker outage run outside Docker.
   `/etc/systemd/system/apt-daily-upgrade.{service,timer}.d/`. The tracked
   `50unattended-upgrades` goes in `/etc/apt/apt.conf.d/`, and the Python reporter
   is installed root-owned. The reporter runs as the OpenCode user and reuses
-  the existing protected Home Assistant connection in `~/.hermes/.env`.
+  the protected Home Assistant connection in `~/.config/homelab/homeassistant.env`.
 
 ## Power diagnostics
 

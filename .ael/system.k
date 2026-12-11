@@ -62,7 +62,6 @@ impl.Bind(ref.component("agent_tooling")) {
         impl.glob("infrastructure/openviking/**"),
         impl.glob("infrastructure/l3b/*opencode*"),
         impl.glob("infrastructure/l3b/*agent*"),
-        impl.glob("infrastructure/l3b/*hermes*"),
         impl.glob("infrastructure/l3b/*handover*"),
         impl.glob("infrastructure/l3b/*memory*"),
     ]

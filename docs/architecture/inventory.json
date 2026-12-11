@@ -24,13 +24,13 @@
         "id": "mdx",
         "label": "mdx / public editable Markdown",
         "placement": "native mdx.service; owner-approved 2026-11-10",
-        "state": "anonymous public read/write via Caddy; dedicated shared directory; OpenCode/Hermes skills"
+        "state": "anonymous public read/write via Caddy; dedicated shared directory; OpenCode skill"
       },
       {
         "id": "browser",
         "label": "Browser Use 1.0.0 / Chromium",
         "stack": "browser",
-        "state": "Native Compose; no published ports; OpenCode/Hermes isolated direct profiles and official scoped skills; bounded Python Agent delegation through existing model provider; persistent application bind"
+        "state": "Native Compose; no published ports; OpenCode isolated direct profile and official scoped skills; bounded Python Agent delegation through existing model provider; persistent application bind"
       },
       {
         "id": "adguard",
@@ -85,12 +85,6 @@
         "label": "OpenViking 0.4.22 / Ollama 0.40.21",
         "stack": "memory",
         "state": "healthy; restored memory/index; local embeddings; official OpenCode plugin/MCP/three skills; automatic capture chosen by owner"
-      },
-      {
-        "id": "hermes",
-        "label": "Hermes 0.23.6 (native)",
-        "stack": "hermes",
-        "state": "native /home/dev/.hermes; hermes-gateway.service active; Anthropic API with Sonnet 5.5 at medium effort and no inference fallback; OpenViking memory available; explicit OpenCode handoff via local V2 session CLI; Playwright CLI only"
       },
       {
         "id": "nivra",
@@ -322,11 +316,6 @@
     }
   },
   "agentInference": {
-    "hermesPrimary": {
-      "provider": "anthropic",
-      "model": "claude-haiku-5-5"
-    },
-    "hermesFallback": null,
     "reasoning": "high",
     "opencodePrimary": {
       "provider": "session-selected",

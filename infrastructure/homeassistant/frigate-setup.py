@@ -35,7 +35,7 @@ def api(base, path, headers, data=None, method=None):
 
 
 hv = {}
-for line in Path('/home/dev/.hermes/.env').read_text().splitlines():
+for line in Path('/home/dev/.config/homelab/homeassistant.env').read_text().splitlines():
     k, sep, val = line.partition('=')
     if sep and k in ('HASS_URL', 'HASS_TOKEN'):
         hv[k] = val.strip().strip('\"\'')

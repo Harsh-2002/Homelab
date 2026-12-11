@@ -6,13 +6,13 @@ from pathlib import Path
 import subprocess
 import sys
 
-agent = 'hermes' if Path(sys.argv[0]).name.endswith('-hermes') else 'opencode'
+agent = 'opencode'
 args = sys.argv[1:]
 if args[:1] == ['--agent']:
-    if len(args) < 2 or args[1] not in ('opencode', 'hermes'):
-        raise SystemExit('Use --agent opencode or --agent hermes')
-    agent, args = args[1], args[2:]
-port = 9223 if agent == 'hermes' else 9222
+    if len(args) < 2 or args[1] != 'opencode':
+        raise SystemExit('Use --agent opencode')
+    args = args[2:]
+port = 9222
 state = Path('/data/apps/browser')
 with (state / (agent + '.lock')).open('a') as lock:
     try:

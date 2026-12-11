@@ -28,7 +28,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply-names", action="store_true")
     parser.add_argument("--entry-id", default=ENTRY_ID)
-    parser.add_argument("--env", type=Path, default=Path.home() / ".hermes/.env")
+    parser.add_argument("--env", type=Path, default=Path.home() / ".config/homelab/homeassistant.env")
     args = parser.parse_args()
     values = {}
     for line in args.env.read_text().splitlines():

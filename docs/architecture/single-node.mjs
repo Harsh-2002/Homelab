@@ -39,7 +39,6 @@ function layout(inv, addresses = {}) {
     ['homepage','dashboard / Homepage',['Private apex; Tinyauth forward-auth','Only current core service cards']],
     ['memory','memory / OpenViking and Ollama',['Restored context; local embeddings','OpenCode plugin and memory skills']],
     ['apps','apps / native Compose',['29 running stacks at handover','Media, docs, automation, HA, registry and S3']],
-    ['hermes','Hermes / native',['Anthropic API / Sonnet 5.5 at medium effort','OpenViking provider; Playwright CLI only']],
     ['smb','smb / Samba shares',['Host-native smbd; TCP 445, LAN only','MEDIA + BACKUP (USB SSD, Time Machine)']]
   ];
   groups.forEach(([id,title,body],i)=>{add(0,id,1835,170+i*185,title,body,'#edf5f1');edge(0,'docker',id);});
@@ -57,7 +56,7 @@ function layout(inv, addresses = {}) {
       add(1,'flow-mdx',1220,1630,'mdx / editable Markdown',['Public HTTPS; no authentication','Native CLI; dedicated shared files']);
       edge(1,'flow-caddy','flow-mdx');
     }
-    add(0,'browser-use',55,1180,'Browser Use / Docker',['OpenCode and Hermes CLI tools','Separate local Chromium profiles','Bounded Python Agent tasks']);
+    add(0,'browser-use',55,1180,'Browser Use / Docker',['OpenCode CLI tools','Local Chromium profile','Bounded Python Agent tasks']);
     add(0,'browser-model',500,1180,'Existing model provider',['Task delegation only','No Browser Use Cloud account']);
     edge(0,'l3b','browser-use');
     edge(0,'browser-use','browser-model');
@@ -179,7 +178,7 @@ export function buildSingleNodeScene(base,inv,internal=false) {
         startBinding:{elementId:e.a,focus:0,gap:0},endBinding:{elementId:e.b,focus:0,gap:0},elbowed:false});
       for(const target of [e.a,e.b]) elements.find(el=>el.id===target).boundElements.push({id,type:'arrow'});
     }
-    text(page.id+'-limits',55,offset+1680,'Hermes gateway active; OpenCode and WireGuard intentionally stay native.\nExisting USB backup preserved; new-node backup coverage not established.',18);
+    text(page.id+'-limits',55,offset+1680,'OpenCode and WireGuard intentionally stay native.\nExisting USB backup preserved; new-node backup coverage not established.',18);
   }
   mkdirSync(output,{recursive:true});
   writeFileSync(join(output,'homelab-topology.excalidraw'),JSON.stringify({type:'excalidraw',version:2,

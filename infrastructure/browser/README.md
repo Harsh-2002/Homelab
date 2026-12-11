@@ -1,8 +1,8 @@
-# Browser Use — OpenCode and Hermes
+# Browser Use — OpenCode
 
 Owner-approved production integration, 10 November 2026. One Portainer stack
 **browser**, one service/container **browser**, on the existing `l3b` network.
-Native OpenCode/Hermes identities, sessions, memory and other integrations remain
+Native OpenCode identity, sessions, memory and other integrations remain
 unchanged. No new MCP, cloud-browser account, public endpoint, VM or schedule.
 
 ## Components and operation
@@ -26,11 +26,11 @@ are retained for delivery and require scoped cleanup after use.
   `f3c5b7ac-b0c8-463f-a91a-45e880ebae21`. Profiles, private config and task outputs
   are application data; Docker images/runtime remain on NVMe.
 - OpenCode's persistent direct browser uses internal loopback CDP 9222 and
-  profile `profiles/opencode`; Hermes uses 9223 and `profiles/hermes`.
+  profile `profiles/opencode`. (A second Hermes browser on 9223 was removed on 12 December 2026.)
 - Browser ports are **not published**. No Docker socket or agent auth directory
   is mounted in the container. Host launchers use `docker exec` as the owner.
 - The container runs UID/GID1000, drops capabilities, no-new-privileges,
-  3 GiB memory / 2 CPU / 768 PID limit, health checks on both browsers and restart
+  3 GiB memory / 2 CPU / 768 PID limit, health checks on the browser and restart
   unless stopped. Tini reaps children. Stale singleton links from the retired
   container are removed only from the two owned profiles during startup.
 - Chromium uses `--no-sandbox` in this container. The container boundary is not
@@ -41,19 +41,13 @@ are retained for delivery and require scoped cleanup after use.
 
 ### Direct browser tools
 
-OpenCode uses `browser-use`; Hermes uses `browser-use-hermes`. Explicit routing
-also works with `browser-use --agent hermes`. Each command obtains a non-blocking
+OpenCode uses `browser-use`. Explicit routing also works with `browser-use --agent opencode`. Each command obtains a non-blocking
 agent-specific file lock, so concurrent commands cannot race in one session.
 
 ```bash
 browser-use <<'PY'
 new_tab('https://example.com')
 print(page_info())
-PY
-
-browser-use-hermes <<'PY'
-new_tab('https://example.org')
-print(js('document.title'))
 PY
 ```
 
@@ -66,7 +60,6 @@ host file lives under `/data/apps/browser/...`. No automatic vault injection.
 
 ```bash
 printf '%s\n' 'Open https://example.com and report its heading. Read only.' | browser-use task
-# Hermes: pipe the task to browser-use-hermes task
 ```
 
 `task.py` starts a fresh task browser/profile, uses the official Python Agent,
@@ -76,7 +69,7 @@ temporary profile in `finally`. Output files and run traces remain private;
 they can contain page data. A completion verdict is model-reported: independently
 verify important submissions. Do not retry ambiguous external writes blindly.
 
-The configured model reuses the owner's existing Hermes OpenCode Go provider,
+The configured model was configured from the owner's OpenCode Go provider,
 not Browser Use Cloud. The private `config/model.json` contains only the selected
 model, compatible endpoint and its API key, mode0600. **Never print it or commit
 it.** Refresh it deliberately when that provider credential/model changes. Go
@@ -90,7 +83,6 @@ Official `browser-use` and `open-source` skill directories were copied from the
 recorded upstream revision into **only**:
 
 - `~/.config/opencode/skills/{browser-use,open-source}`
-- `~/.hermes/skills/{browser-use,open-source}`
 
 Each SKILL.md retains its upstream body and adds a local-runtime preamble that
 overrides host installation/cloud/MCP examples and selects the right launcher.
@@ -100,8 +92,7 @@ creates absent skills; it preserves any existing user-modified copies.
 Do not run the upstream unscoped installer: it would target excluded agents.
 Do not upload these environment-bound skills to OpenViking. They are local
 runtime integrations. No plugin is required. Newly discovered skills are
-available in OpenCode; existing Hermes turns may need a new turn/session to
-refresh their skill listing. No active serving agent process is restarted.
+available in OpenCode; a new session may be needed to refresh the skill listing. No active serving agent process is restarted.
 
 ## Build, deploy and recover
 
@@ -109,7 +100,6 @@ refresh their skill listing. No active serving agent process is restarted.
 docker build --network=host -t l3b-browser:1.0.0 infrastructure/browser
 python3 infrastructure/l3b/portainer-api.py deploy --name browser --file infrastructure/l3b/browser.compose.yaml
 install -m 755 infrastructure/browser/launcher.py ~/.local/bin/browser-use
-# Create ~/.local/bin/browser-use-hermes -> browser-use only when absent.
 python3 infrastructure/agents/check-integrations.py --single-node --memory
 ```
 
@@ -138,8 +128,7 @@ and successful acceptance checks; no host-reboot acceptance is implied.
   its local HTTP server independently received the exact expected name/email.
 - Direct file upload (DOM.setFileInputFiles), actual download contents and a
   valid PNG screenshot were verified against a local disposable page.
-- OpenCode loaded the scoped skill; `hermes skills list` reports both skills
-  enabled. The scoped agent integration checker passes. These checks do not
+- OpenCode loaded the scoped skill; the skill listing was checked. The scoped agent integration checker passes. These checks do not
   claim a separate end-to-end conversational model turn in each agent.
 - No browser ports published, no Docker socket or full vault/auth mounted.
 

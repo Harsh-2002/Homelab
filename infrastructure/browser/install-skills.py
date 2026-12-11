@@ -14,8 +14,7 @@ source = Path(sys.argv[1]).resolve()
 lock = json.loads(Path(__file__).with_name('upstream.json').read_text())
 revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
 assert revision == lock['revision'], 'Checkout does not match the pinned skill revision'
-targets = [(Path.home()/'.config/opencode/skills', 'browser-use'),
-           (Path.home()/'.hermes/skills', 'browser-use-hermes')]
+targets = [(Path.home()/'.config/opencode/skills', 'browser-use')]
 for root, command in targets:
     for name in lock['skills']:
         destination = root/name

@@ -11,9 +11,8 @@ ENDPOINT = 'http://127.0.0.1:9222'
 
 
 def health():
-    for port in (9222, 9223):
-        with urllib.request.urlopen(f'http://127.0.0.1:{port}/json/version', timeout=3) as response:
-            json.load(response)
+    with urllib.request.urlopen(f'{ENDPOINT}/json/version', timeout=3) as response:
+        json.load(response)
 
 
 def chrome(name, port):
@@ -33,7 +32,7 @@ def chrome(name, port):
 
 
 def serve():
-    processes = [chrome('opencode', 9222), chrome('hermes', 9223)]
+    processes = [chrome('opencode', 9222)]
     while all(p.poll() is None for p in processes):
         time.sleep(1)
     for process in processes:
