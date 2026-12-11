@@ -1,5 +1,16 @@
 # Shared coding-agent tools on dev
 
+## Tear testing skill — 11 December 2026
+
+OpenCode discovers the upstream Tear skill at `~/.agents/skills/tear/SKILL.md`;
+Hermes links to the same copy from `~/.hermes/skills/tear`. Both clients
+discover it. The installed skill is from upstream revision
+`0ec1fd441f5b0ab795ccaf195c20804da3d31a1a`.
+
+Use ordinary tests for examples. Consider Tear for invariants across generated
+inputs, retries, action ordering, or concurrent requests. Add the test
+dependency and replay instructions to the project when adopting a test.
+
 ## Monid CLI — 11 December 2026
 
 Monid is installed for `dev` via `@monid-ai/cli`. OpenCode discovers the
