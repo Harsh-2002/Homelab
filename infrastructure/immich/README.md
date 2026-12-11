@@ -127,3 +127,11 @@ OIDC login, or the mobile app.
 variables, so it differs from the tracked `compose.yaml` (which uses `${IMMICH_VERSION}`). Bump
 the tags in the live stack. The paths in the older sections above (`/data/immich/...`, VM 204)
 are from the retired layout; the host paths are `/data/apps/immich/{media,postgres}`.
+## Native Compose backend isolation
+
+The live stack is `/srv/compose/immich/docker-compose.yaml`. Its external
+`immich` network was created with `docker network create --internal immich`.
+Postgres and Valkey attach only to `immich`; the web service attaches to
+both `immich` and `l3b`. Machine learning remains on `l3b`.
+The handover was verified by checking network membership, backend DNS
+resolution from the web container, container health, and the HTTPS ping.
