@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `02e1dc7`, `registry.l3b.cc.cd/music@sha256:b2f5fba424ee859385925372b739374c125d1bb8ffac8ad4c73f81112990b0f9` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `6f12d83`, `registry.l3b.cc.cd/music@sha256:afcae85268e0d2f30fb1d7c5cecbcee3d34fb06534abe87c652f386ac2f0f739` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,17 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Larger Home buttons on phones — 2026-12-12
+
+The Home action buttons are at least 48 px tall on phones, with extra
+horizontal padding when they have room. All three still fit in one row at
+320 and 390 px with default text size. Seven browser checks passed against
+the release image; production readiness, redirect, private Radio access
+and station state preservation passed.
+
+Rollback backup: `/BACKUP/buzz-home-buttons-20261212T091357Z`; previous
+image `registry.l3b.cc.cd/music@sha256:b2f5fba424ee859385925372b739374c125d1bb8ffac8ad4c73f81112990b0f9`.
 
 ### Home playback and shortcuts — 2026-12-12
 
