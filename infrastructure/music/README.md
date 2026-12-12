@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `025f4ff`, `registry.l3b.cc.cd/music@sha256:183ae4ad94ebffeefa0271612c6cf95c258fa3fd5fc4b267ef749b0a98f87653` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `cd78a00`, `registry.l3b.cc.cd/music@sha256:a9c56a77e62153d92ac6e62c24985aa02928fcf51c460b92a463f1bc28eeae5a` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -26,6 +26,22 @@ tracked host deployment.
 - The migrated station is under `/data/apps/music-player/data/radio/` with
   its original `radio.db`, `auth.key`, and `install-id`. It uses the existing
   read-only station Jellyfin credential and library reader.
+
+### Radio configuration cleanup — 2026-12-12
+
+`MUSIC_RADIO_JELLYFIN_LIBRARY_ID=all` preserves the station's existing
+all-audio scope under the same Jellyfin reader. Radio uses the scheme in
+`MUSIC_JELLYFIN_URL`; it no longer reads the separate HTTP or all-audio
+flags. `MUSIC_RADIO_PUBLIC` is retired; access is controlled by Settings
+and remained public during this release. Unsupported server arguments
+now fail at startup with a configuration help message.
+
+Readiness, live AAC and MP3, public access, and preservation of station
+state passed. Rollback files and the verified stopped data are under
+`/BACKUP/buzz-config-cleanup-20261212T084135Z`. Restore the previous
+Compose configuration along with the previous digest
+`registry.l3b.cc.cd/music@sha256:183ae4ad94ebffeefa0271612c6cf95c258fa3fd5fc4b267ef749b0a98f87653`;
+the previous image uses the two old catalog flags.
 
 ### Radio favorites and access settings — 2026-12-12
 

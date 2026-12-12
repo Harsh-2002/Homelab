@@ -17,8 +17,7 @@ services:
       MUSIC_JELLYFIN_URL: http://jellyfin:8096
       MUSIC_TRUSTED_PROXIES: ${MUSIC_TRUSTED_PROXY:?Set the current Caddy bridge IP}
       MUSIC_RADIO_ENABLED: "true"
-      MUSIC_RADIO_JELLYFIN_ALLOW_HTTP: "true"
-      MUSIC_RADIO_JELLYFIN_ALL_AUDIO: "true"
+      MUSIC_RADIO_JELLYFIN_LIBRARY_ID: all
       MUSIC_RADIO_JELLYFIN_API_KEY_FILE: /run/secrets/radio-jellyfin
       MUSIC_RADIO_JELLYFIN_USER_ID: ${MUSIC_RADIO_JELLYFIN_USER_ID:?Set the station library reader ID}
     mem_limit: 512m
