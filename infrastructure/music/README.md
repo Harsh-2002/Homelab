@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `3167548`, `registry.l3b.cc.cd/music@sha256:4194327d03e109389966cc42b952cda47369cbd3fdf82b720e32f182d732fd0e` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `025f4ff`, `registry.l3b.cc.cd/music@sha256:183ae4ad94ebffeefa0271612c6cf95c258fa3fd5fc4b267ef749b0a98f87653` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -26,6 +26,26 @@ tracked host deployment.
 - The migrated station is under `/data/apps/music-player/data/radio/` with
   its original `radio.db`, `auth.key`, and `install-id`. It uses the existing
   read-only station Jellyfin credential and library reader.
+
+### Radio favorites and access settings — 2026-12-12
+
+The signed-in Radio heart now uses the listener's Jellyfin favorite and Buzz
+recommendations. The shared station still has its own queue and votes. Public
+listeners can listen and vote without a heart or share action. Jellyfin
+administrators manage access under **Settings → Playback → Public Radio**.
+The choice persists in `music.db`; the live Compose file no longer sets
+`MUSIC_RADIO_PUBLIC`. Production remained public during the upgrade.
+
+The release preserved the current station program and saved votes. Production
+readiness, AAC and MP3 delivery, and anonymous denial on admin settings and
+library lookups passed. The Settings switch, restart persistence, and
+favorites write-through were exercised with fixtures.
+
+Rollback: `/BACKUP/buzz-radio-access-20261212T083548Z` contains the verified
+stopped data and previous Compose configuration. The previous Buzz image was
+`registry.l3b.cc.cd/music@sha256:4194327d03e109389966cc42b952cda47369cbd3fdf82b720e32f182d732fd0e`.
+Keep standalone Radio stopped for this rollback; both Buzz releases serve
+the migrated station from the `music` stack.
 
 ### Buzz cutover — 2026-12-12
 
