@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `6329138`, `registry.l3b.cc.cd/music@sha256:b1285c14f7b4836d0da8941a3e354dab7e872aa011d99c7f107d8de29e6deffc` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `dde9b11`, `registry.l3b.cc.cd/music@sha256:cfd82688bbc91c10e11f0e95394c3ff93121cd09dc04772af48c65b0e36a4f22` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,16 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Desktop Radio waveform — 2026-12-12
+
+The wide signed-in player uses a taller waveform with thinner bars and
+more space above the progress line. Six Radio browser tests and responsive
+geometry checks passed against the release image. Production readiness,
+redirect, private access, and station state preservation passed.
+
+Rollback backup: `/BACKUP/buzz-radio-waveform-20261212T105828Z`; previous
+image `registry.l3b.cc.cd/music@sha256:b1285c14f7b4836d0da8941a3e354dab7e872aa011d99c7f107d8de29e6deffc`.
 
 ### Queue-first Radio — 2026-12-12
 
