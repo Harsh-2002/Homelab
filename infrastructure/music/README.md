@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `0e608df`, `registry.l3b.cc.cd/music@sha256:f189687ead930ea2300b0c4b1111b1d3acbbbe8f84b3603d5b760c8a4f6563c1` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `02e1dc7`, `registry.l3b.cc.cd/music@sha256:b2f5fba424ee859385925372b739374c125d1bb8ffac8ad4c73f81112990b0f9` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -26,6 +26,21 @@ tracked host deployment.
 - The migrated station is under `/data/apps/music-player/data/radio/` with
   its original `radio.db`, `auth.key`, and `install-id`. It uses the existing
   read-only station Jellyfin credential and library reader.
+
+Deploy verified Buzz changes to production as part of completing them. Test
+the exact image with fixtures first, take a verified backup, and record the
+previous digest and rollback location with each release.
+
+### Home playback and shortcuts — 2026-12-12
+
+The Home playback button reserves space for the timer and Pause/Resume
+labels. It shares a row with Liked Songs and Live Radio at standard mobile
+and desktop text sizes. Nine browser checks passed against the pinned release
+image with fixtures. Production readiness, redirect, private Radio access,
+and preservation of station state passed.
+
+Rollback backup: `/BACKUP/buzz-home-actions-20261212T091016Z`; previous
+image `registry.l3b.cc.cd/music@sha256:f189687ead930ea2300b0c4b1111b1d3acbbbe8f84b3603d5b760c8a4f6563c1`.
 
 ### Radio player layout — 2026-12-12
 
