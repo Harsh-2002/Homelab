@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `c43fd9c`, `registry.l3b.cc.cd/music@sha256:2f079edde9c3b26107c1e093adabe10a26bdd69f5cd7c2ccef18b37ad6aea10d` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `394167c`, `registry.l3b.cc.cd/music@sha256:04207b5f5af294e3860a853617971222acf8a1de9d2243b5bb60183124b1aee7` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,22 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Mobile and desktop UI polish — 2026-12-12
+
+The release tightens Home, Now Playing, and sign-in spacing, pins the Liked
+Songs and Downloads shortcuts, and keeps the sidebar compact by default on
+narrow desktops. Tablet navigation includes Radio. The Radio queue aligns
+with its player, mobile song titles have more room, and Party, Playlists,
+and desktop Now Playing show fewer duplicate controls.
+
+The release image passed 10 composed browser checks and 152 settled
+layout samples. Targeted fixture checks for Party and sign-in layout shifts
+also passed. Production readiness, redirect, private access, and station
+state preservation passed.
+
+Rollback backup: `/BACKUP/buzz-ui-polish-20261212T101425Z`; previous
+image `registry.l3b.cc.cd/music@sha256:2f079edde9c3b26107c1e093adabe10a26bdd69f5cd7c2ccef18b37ad6aea10d`.
 
 ### Missing album track numbers — 2026-12-12
 
