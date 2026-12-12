@@ -444,3 +444,13 @@ transition code and styles are served. Rollback image (previous release, build
 `b3dd74b`):
 `registry.l3b.cc.cd/music@sha256:20f080c421b3544465e0bd70e2c43a7fae9e20cbdef23e8fc8e09060f83b9255`.
 Not verified: how it feels on a real iPhone (iOS Safari 18 or later).
+
+## Deployment backup cleanup, 2026-12-12
+
+At the owner's request, removed all 11 standalone Music deployment backup
+directories under `/BACKUP/music-pre-*`, the two Music production database
+archives under `/var/tmp/archive`, and the associated saved Compose environment
+file. These historical copies are no longer available for database recovery.
+The running database, registry images, and shared backup sets were left intact.
+The previous release image (`b3dd74b`) is still available locally for image-only
+rollback.
