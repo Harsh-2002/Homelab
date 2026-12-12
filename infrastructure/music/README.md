@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:20f080c421b3544465e0bd70e2c43a7fae9e20cbdef23e8fc8e09060f83b9255` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:0cf5ec3f00724ddee20d832cb66d4097f9b1290a5dc07f2effa7b9d39536d777` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -430,3 +430,17 @@ release) and the Jellyfin server name and version. No schema or API change.
 Verified: readyz and healthz 200, no log errors, the new About code is served
 and the old line is not. Rollback image (previous release, build `7035da4`):
 `registry.l3b.cc.cd/music@sha256:a00b2b395e93f1461645c912f659aa29114418a8a7f6346213bf48994b2f993f`.
+
+## Now Playing open and close transition, 2026-12-12
+
+Build `b4afda6` (digest in the table above) deployed with the Compose
+procedure (cold backup `/BACKUP/music-pre-transition-20261212`, verified
+byte-identical before the swap). Opening and closing Now Playing is a short
+view transition (page fade and settle; on a phone the mini-player cover grows
+into the big cover and back), skipped for reduced motion, Save-Data, low-power
+devices and swipe-back gestures. See `docs/ARCHITECTURE.md` in the Music repo.
+No schema or API change. Verified: readyz and healthz 200, no log errors, the
+transition code and styles are served. Rollback image (previous release, build
+`b3dd74b`):
+`registry.l3b.cc.cd/music@sha256:20f080c421b3544465e0bd70e2c43a7fae9e20cbdef23e8fc8e09060f83b9255`.
+Not verified: how it feels on a real iPhone (iOS Safari 18 or later).
