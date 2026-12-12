@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:a00b2b395e93f1461645c912f659aa29114418a8a7f6346213bf48994b2f993f` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:20f080c421b3544465e0bd70e2c43a7fae9e20cbdef23e8fc8e09060f83b9255` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -417,3 +417,16 @@ schema or API change. Verified: readyz and healthz 200, no log errors, the new
 code is served. Rollback image (previous release, build `20245b8`):
 `registry.l3b.cc.cd/music@sha256:d3c5fb2f41a1f1453c6ed3e19f16d42295529cd01393a5e6dd63115f5dce05cb`.
 Not verified: a real phone.
+
+## Install nag lines removed, About rebuilt, 2026-12-12
+
+Build `b3dd74b` (digest in the table above) deployed with the Compose
+procedure (cold backup `/BACKUP/music-pre-about-20261212`, verified
+byte-identical before the swap). The Downloads page and Settings no longer
+carry "install to keep downloads" or the Offline and Downloads explanation
+lines. Settings > About shows the purpose line, the app version (from
+`frontend/package.json`, injected at build as `__APP_VERSION__`; bump it per
+release) and the Jellyfin server name and version. No schema or API change.
+Verified: readyz and healthz 200, no log errors, the new About code is served
+and the old line is not. Rollback image (previous release, build `7035da4`):
+`registry.l3b.cc.cd/music@sha256:a00b2b395e93f1461645c912f659aa29114418a8a7f6346213bf48994b2f993f`.
