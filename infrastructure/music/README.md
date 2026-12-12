@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `cd78a00`, `registry.l3b.cc.cd/music@sha256:a9c56a77e62153d92ac6e62c24985aa02928fcf51c460b92a463f1bc28eeae5a` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `0e608df`, `registry.l3b.cc.cd/music@sha256:f189687ead930ea2300b0c4b1111b1d3acbbbe8f84b3603d5b760c8a4f6563c1` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -26,6 +26,18 @@ tracked host deployment.
 - The migrated station is under `/data/apps/music-player/data/radio/` with
   its original `radio.db`, `auth.key`, and `install-id`. It uses the existing
   read-only station Jellyfin credential and library reader.
+
+### Radio player layout — 2026-12-12
+
+Private Radio uses an icon-only play/pause control. The public station retains
+its status, listener count, and labeled playback control. The separate close
+button was removed from the station page and mini-player.
+
+All six Radio browser checks passed against the release image with fixtures.
+Production readiness, the Radio redirect, anonymous access denial, and
+preservation of station slots and votes passed. Radio remained private.
+Rollback backup: `/BACKUP/buzz-radio-player-20261212T085916Z`; previous
+image `registry.l3b.cc.cd/music@sha256:a9c56a77e62153d92ac6e62c24985aa02928fcf51c460b92a463f1bc28eeae5a`.
 
 ### Radio configuration cleanup — 2026-12-12
 
