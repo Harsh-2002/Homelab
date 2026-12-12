@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `a398bca`, `registry.l3b.cc.cd/music@sha256:226a4598f53c536c6c023886925882a7f17c334296d3198486fe5c8560181e65` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `6329138`, `registry.l3b.cc.cd/music@sha256:b1285c14f7b4836d0da8941a3e354dab7e872aa011d99c7f107d8de29e6deffc` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,17 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Queue-first Radio — 2026-12-12
+
+The owner selected the queue-first preview. Wide signed-in Radio now uses a
+centered column with a compact player and a single list for Next, voting,
+and Recently played. Narrow and public Radio retain their existing layouts.
+Six Radio browser tests passed against the release image, and production
+readiness, redirect, private access, and station state preservation passed.
+
+Rollback backup: `/BACKUP/buzz-radio-queue-first-20261212T105347Z`; previous
+image `registry.l3b.cc.cd/music@sha256:226a4598f53c536c6c023886925882a7f17c334296d3198486fe5c8560181e65`.
 
 ### Radio player above the schedule — 2026-12-12
 
