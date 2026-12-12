@@ -19,8 +19,6 @@
 <path d="M1770 231.5L1835 1524" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M945 716.5L435 979" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M435 979L500 979" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1390 231.5L1325 219" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1325 716.5L1390 1549" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1390 231.5L1325 399" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <g data-node="true"><rect x="55" y="620" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="69" y="647" font-size="19" fill="#18252c">Phone / workstation</text>
@@ -130,18 +128,9 @@
 <text x="514" y="997" font-size="16" fill="#18252c">Reserved address; local telemetry</text>
 <text x="514" y="1022" font-size="16" fill="#18252c">Energy calculated from power</text>
 </g>
-<g data-node="true"><rect x="945" y="160" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="959" y="187" font-size="19" fill="#18252c">Radio / Compose stack</text>
-<text x="959" y="212" font-size="16" fill="#18252c">Shell-less container; no host port</text>
-<text x="959" y="237" font-size="16" fill="#18252c">Public HTTPS via Caddy</text>
-</g>
-<g data-node="true"><rect x="1390" y="1490" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="1404" y="1517" font-size="19" fill="#18252c">Radio dev / native host</text>
-<text x="1404" y="1542" font-size="16" fill="#18252c">Separate public dev station</text>
-</g>
 <g data-node="true"><rect x="945" y="340" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="959" y="367" font-size="19" fill="#18252c">Music / Compose stack</text>
-<text x="959" y="392" font-size="16" fill="#18252c">Shell-less container; no host port</text>
+<text x="959" y="367" font-size="19" fill="#18252c">Buzz / Compose stack</text>
+<text x="959" y="392" font-size="16" fill="#18252c">Music, Party and live Radio</text>
 <text x="959" y="417" font-size="16" fill="#18252c">Public HTTPS via Caddy</text>
 </g>
 <text x="55" y="1730" font-size="20">Existing backups preserved; passkey/OIDC and paid model acceptance require separate tests.</text></g></svg>

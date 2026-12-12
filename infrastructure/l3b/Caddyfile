@@ -51,15 +51,13 @@
 		# Owner-approved public Home Assistant; native login.
 		import public home.l3b.cc.cd homeassistant:8123 homeassistant
 
-		# Owner-approved production Radio on the internal Docker network.
+		# Preserve the old public Radio entry point after the Buzz cutover.
 		@radio host radio.l3b.cc.cd
 		handle @radio {
-			reverse_proxy radio:8080 {
-				header_up X-Forwarded-For {remote_host}
-			}
+			redir https://music.l3b.cc.cd/radio 302
 		}
 
-		# Owner-approved production Music on the internal Docker network.
+		# Owner-approved production Buzz on the internal Docker network.
 		@music host music.l3b.cc.cd
 		handle @music {
 			reverse_proxy music:8090 {

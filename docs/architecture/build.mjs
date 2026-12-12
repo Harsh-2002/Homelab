@@ -12,8 +12,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // Browser automation is Playwright CLI only.
   // The shared layout shows native APT updates and OpenCode's report-only Docker check.
   // mdx is an explicitly approved native public Markdown sharing exception.
-  // Production Radio uses the Docker bridge; its separate dev station stays native.
-  // Production Music likewise runs on the bridge behind Caddy, with Jellyfin sign-in.
+  // Buzz serves library playback and Radio on the Docker bridge behind Caddy.
   const {renderSingleNodeSheets} = await import('./single-node.mjs');
   renderSingleNodeSheets(out, inventory.currentDeployment, process.argv.includes('--internal'));
   process.exit(0);

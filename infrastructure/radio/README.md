@@ -1,10 +1,15 @@
 # Radio deployment
 
-Use this runbook for the production station. General setup, development,
+**Cut over on 2026-12-12.** The production station now runs in
+[Buzz](../music/README.md). `radio.l3b.cc.cd` redirects to
+`https://music.l3b.cc.cd/radio`. The standalone writer is stopped and its data
+is retained for rollback. Do not bring it up during routine operation.
+
+The following is the standalone deployment record. General setup, development,
 wire protocol, and architecture are maintained in the
 [Radio repository](https://github.com/Harsh-2002/Radio).
 
-## Current deployment
+## Last standalone deployment
 
 | Station | Serving build | Runtime and persistent state |
 | --- | --- | --- |

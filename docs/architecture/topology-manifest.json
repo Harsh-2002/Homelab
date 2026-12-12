@@ -1,5 +1,5 @@
 {
-  "sourceHash": "05975c49a0c6bad50bdb2354f46ffb91ea20aa606346186ac869b7a05ea671be",
+  "sourceHash": "75a29bec201399eac7695d96fe8b598f5f718df99a95d1254d21d114e77a3725",
   "frames": [
     "tree",
     "core-flow"
@@ -24,8 +24,6 @@
     "smb",
     "homeassistant-local",
     "gaming-pc-plug",
-    "radio",
-    "radio-dev",
     "music",
     "flow-client",
     "flow-adguard",
@@ -33,9 +31,8 @@
     "flow-root",
     "flow-browser",
     "flow-caddy",
-    "flow-radio",
-    "flow-jellyfin-audio",
     "flow-music",
+    "flow-jellyfin-audio",
     "flow-apps",
     "flow-tinyauth",
     "flow-homepage",

@@ -1,19 +1,19 @@
-# Music deployment
+# Buzz deployment
 
-Use this runbook for the production Music service at
+Use this runbook for the production Buzz service at
 [https://music.l3b.cc.cd](https://music.l3b.cc.cd/). Application behaviour,
-the wire contract, and security limits are maintained in the Music
-repository (`docs/OPERATIONS.md` there); this file covers only the tracked
-host deployment.
+the wire contract, and security limits are maintained in the
+[Buzz repository](https://github.com/Harsh-2002/Buzz); this file covers the
+tracked host deployment.
 
 ## Current deployment
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:0cf5ec3f00724ddee20d832cb66d4097f9b1290a5dc07f2effa7b9d39536d777` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `3167548`, `registry.l3b.cc.cd/music@sha256:4194327d03e109389966cc42b952cda47369cbd3fdf82b720e32f182d732fd0e` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
-- The image is pinned by digest in the Portainer stack variable
-  `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
+- The image is pinned by digest in `MUSIC_IMAGE` in the protected
+  `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
   the pre-pulled verified image. Keep the previous digest recorded for
   rollback.
 - Production runs non-root as UID/GID 65532 in a shell-less Distroless
@@ -23,6 +23,33 @@ host deployment.
   UID/GID 65532 with directory mode `0700`. It holds `music.db` (plus
   `-wal`/`-shm`), `secret.key`, `token.key`, and cached `artifacts/`.
   The database and both keys belong together; treat any copy as a secret.
+- The migrated station is under `/data/apps/music-player/data/radio/` with
+  its original `radio.db`, `auth.key`, and `install-id`. It uses the existing
+  read-only station Jellyfin credential and library reader.
+
+### Buzz cutover — 2026-12-12
+
+Public [Radio](https://music.l3b.cc.cd/radio) shares the station with signed-in
+Buzz listeners. `radio.l3b.cc.cd` redirects to that route. The standalone
+container is stopped and its data directory is retained. Guest cookies from
+the old hostname do not carry over. Buzz sign-in and personal state remain on
+the existing origin.
+
+Verified production readiness, anonymous station access and account isolation,
+AAC and MP3 frames, and persistence of the current program, confirmed next slot
+when present, and saved votes. AAC delivered a segment in 0.02 s; the first
+cold MP3 frame took 9.91 s in this probe. The first cutover attempt rolled
+back on an eight-second MP3 probe timeout; the restored standalone station
+also needed 9.64 s for its first MP3 bytes.
+
+The verified stopped backup and rollback configuration are in
+`/BACKUP/buzz-cutover-20261212T081721Z`. The prior Music image is
+`registry.l3b.cc.cd/music@sha256:0cf5ec3f00724ddee20d832cb66d4097f9b1290a5dc07f2effa7b9d39536d777`.
+For rollback, stop Buzz, preserve its current data separately, restore the
+stopped Music data and protected Compose files from the backup, and restart
+Music. Restore the previous Caddyfile, start the standalone Radio writer from
+its retained state, and verify both readiness probes. Never run both writers
+against the same station directory.
 
 ## Network and access
 

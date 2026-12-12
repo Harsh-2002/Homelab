@@ -31,8 +31,9 @@ Private HTTPS origins currently include:
 
 Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), `stt` (public voice-notes UI and aggregate `/stats`; `/api/*` is public, `/v1/*` is not routed there), and `music` (Music, Jellyfin sign-in; public Party links are in-app).
 
-On 2026-12-07, the owner approved `dev` for [public Radio](../radio/README.md).
-Listening needs no invite; admin routes require an admin session.
+Public Radio is now served at `music.l3b.cc.cd/radio` in
+[Buzz](../music/README.md). The exact `radio` record stays public for its
+Caddy redirect. No DNS record changed during the consolidation.
 
 On 2026-11-22 `home` was published through Caddy; the container port `8123`
 remains internal. Public resolvers returned the WAN IP, AdGuard returned the

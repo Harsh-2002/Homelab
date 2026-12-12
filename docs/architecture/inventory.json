@@ -201,17 +201,10 @@
         "state": "shares MEDIA (/data/apps/smb) and BACKUP (/BACKUP, ext4 USB SSD, Time Machine) on TCP 445, LAN only, via smb.l3b.cc.cd"
       },
       {
-        "id": "radio",
-        "label": "Radio",
-        "stack": "radio",
-        "state": "production Distroless container; public HTTPS at radio.l3b.cc.cd via Caddy; internal Jellyfin upstream",
-        "evidence": "infrastructure/radio/README.md"
-      },
-      {
         "id": "music",
-        "label": "Music",
+        "label": "Buzz",
         "stack": "music",
-        "state": "production Distroless container; public HTTPS at music.l3b.cc.cd via Caddy; Jellyfin sign-in and internal Jellyfin upstream; Party guest links are in-app",
+        "state": "one production container for Jellyfin music, Party and public Radio; music.l3b.cc.cd via Caddy; radio.l3b.cc.cd redirects to /radio; standalone Radio writer stopped",
         "evidence": "infrastructure/music/README.md"
       },
       {
