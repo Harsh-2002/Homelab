@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:f4c3ef3b4922bfe7f8aeebba3caee1db82af9d0a63f2efb95efbffb6036fdcb4` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:d3c5fb2f41a1f1453c6ed3e19f16d42295529cd01393a5e6dd63115f5dce05cb` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -365,3 +365,40 @@ served. Rollback image (previous release, build `91505b5`):
 `registry.l3b.cc.cd/music@sha256:feea77a1a9d625dae713100332bb0f03140be0594fdc48f0a2a2edfc541795e8`.
 Not verified: a real iPhone lock screen and Control Center (iOS version
 unknown); after the swap, fully close and reopen the installed app once.
+
+## Persistent Party rooms, QR join, offline polish, 2026-12-12
+
+Build `20245b8` (digest in the table above) deployed with the Compose
+procedure (cold backup `/BACKUP/music-pre-persist-20261212`, `music.db` copied
+with the container stopped and verified byte-identical before the swap). This
+first deploy still ended live Party rooms (the previous build kept them in
+memory); later restarts keep them. It changes:
+
+- **Party rooms survive a restart.** New additive tables (`party_rooms` and
+  five child tables; hashes only, no plaintext secret) are written through a
+  coalescing writer (250 ms; bans, link and invite changes flush at once; a
+  SIGTERM flushes everything) and restored before the server answers. A
+  restart under 2 minutes continues playing; a longer outage restores paused.
+  SIGKILL loses at most the last 250 ms of ordinary writes. The previous image
+  ignores the new tables, so rollback needs no migration.
+- **QR code** in the Invite sheet (on-device, lazy chunk), one "party"
+  vocabulary, whole-row Add in Party search, guest card without a blank line.
+- **Offline:** a dismissible offline line; the lock-screen and Control Center
+  cover for downloaded songs; likes made offline are kept on the device and
+  sent on reconnect; a downloaded song shows its heart; Settings > Downloads >
+  "Download Liked Songs automatically" (installed app only).
+- **Gaps:** art for songs without an album through the track route; the Home
+  cover and the sidebar play buttons respond on touch; one Play button per
+  Downloads row for assistive tech.
+
+Verified before the swap: whole Go module under `-race`, 568 browser specs
+across three lanes plus preview and release, the real-server Party and device
+specs, `tear` hunts (100 Party-room runs on this build, 120 restart/kill runs
+with one real SIGKILL-ban bug found and fixed). Verified after: readyz and
+healthz 200, no log errors, guest search route answers 401 without a cookie,
+the new setting and offline-dismiss code are served. Rollback image (previous
+release, build `4566f08`):
+`registry.l3b.cc.cd/music@sha256:f4c3ef3b4922bfe7f8aeebba3caee1db82af9d0a63f2efb95efbffb6036fdcb4`.
+Not verified: real phones (QR scan, offline lock screen, installed app) and a
+restart with a live guest connected; after the next deploy, check the log for
+`party rooms restored`.
