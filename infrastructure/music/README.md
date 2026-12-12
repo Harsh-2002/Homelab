@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `6f12d83`, `registry.l3b.cc.cd/music@sha256:afcae85268e0d2f30fb1d7c5cecbcee3d34fb06534abe87c652f386ac2f0f739` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `c43fd9c`, `registry.l3b.cc.cd/music@sha256:2f079edde9c3b26107c1e093adabe10a26bdd69f5cd7c2ccef18b37ad6aea10d` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,16 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Missing album track numbers — 2026-12-12
+
+Buzz hides missing track numbers on album pages and omits the number column
+when no song has a positive number. Three album browser checks passed
+against the release image. Production readiness, redirect, private access,
+and station state preservation passed.
+
+Rollback backup: `/BACKUP/buzz-album-numbers-20261212T091826Z`; previous
+image `registry.l3b.cc.cd/music@sha256:afcae85268e0d2f30fb1d7c5cecbcee3d34fb06534abe87c652f386ac2f0f739`.
 
 ### Larger Home buttons on phones — 2026-12-12
 
