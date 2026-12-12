@@ -10,7 +10,7 @@ host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:d3c5fb2f41a1f1453c6ed3e19f16d42295529cd01393a5e6dd63115f5dce05cb` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
+| [Music](https://music.l3b.cc.cd/) | `registry.l3b.cc.cd/music@sha256:a00b2b395e93f1461645c912f659aa29114418a8a7f6346213bf48994b2f993f` | [Portainer stack `music`](compose.yaml); state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in the Portainer stack variable
   `MUSIC_IMAGE`; the stack uses `pull_policy: never`, so a recreate uses
@@ -402,3 +402,18 @@ release, build `4566f08`):
 Not verified: real phones (QR scan, offline lock screen, installed app) and a
 restart with a live guest connected; after the next deploy, check the log for
 `party rooms restored`.
+
+## In-app error pages and guest end screens, 2026-12-12
+
+Build `7035da4` (digest in the table above) deployed with the Compose
+procedure (cold backup `/BACKUP/music-pre-errorpages-20261212`, verified
+byte-identical before the swap). Party rooms are restored from the database on
+start, so this restart did not end live parties. It changes: a root
+`+error.svelte` (not found, offline, failed page; the player and tab bar stay
+and playback continues) replacing SvelteKit's bare "500 Internal Error"; one
+centred end card for every guest end state; "Waiting for a song" when nothing
+is queued; Forget and Show QR code labels aligned with the text above. No
+schema or API change. Verified: readyz and healthz 200, no log errors, the new
+code is served. Rollback image (previous release, build `20245b8`):
+`registry.l3b.cc.cd/music@sha256:d3c5fb2f41a1f1453c6ed3e19f16d42295529cd01393a5e6dd63115f5dce05cb`.
+Not verified: a real phone.
