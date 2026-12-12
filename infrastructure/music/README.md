@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `8d8a810`, `registry.l3b.cc.cd/music@sha256:580688284f0ad402ce6384240c40acafd4b9b30cc230cb1389e584fc2bf300d2` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `8ddcb6f`, `registry.l3b.cc.cd/music@sha256:81ab0a0ba7338da00c53dd78fdd96d4c7bec804bcac7e9756cb2a255776a12de` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,16 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Single-line Radio credits — 2026-12-12
+
+Signed-in Radio keeps the artist and album on one line. Overflowing credits
+scroll during local playback and stop on pause or with reduced motion. Six
+Radio browser tests and phone/desktop layout checks passed. Production
+readiness, redirect, private access, and station state passed.
+
+Rollback backup: `/BACKUP/buzz-radio-credits-20261212T110911Z`; previous
+image `registry.l3b.cc.cd/music@sha256:580688284f0ad402ce6384240c40acafd4b9b30cc230cb1389e584fc2bf300d2`.
 
 ### Denser desktop Radio waveform — 2026-12-12
 
