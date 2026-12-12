@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `394167c`, `registry.l3b.cc.cd/music@sha256:04207b5f5af294e3860a853617971222acf8a1de9d2243b5bb60183124b1aee7` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `b108d61`, `registry.l3b.cc.cd/music@sha256:1df977f0c8b6792ca50013f5ac37589dbf4ecb2369320877054d09a086a7b2b5` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,16 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Wide Radio layout and repository refresh — 2026-12-12
+
+Signed-in Radio uses separate player and schedule columns when the content
+area is wide enough. Mobile and standalone public Radio keep their existing
+layouts. Six Radio browser checks passed against the release image. Production
+readiness, redirect, private access, and station state preservation passed.
+
+Rollback backup: `/BACKUP/buzz-radio-columns-20261212T102436Z`; previous
+image `registry.l3b.cc.cd/music@sha256:04207b5f5af294e3860a853617971222acf8a1de9d2243b5bb60183124b1aee7`.
 
 ### Mobile and desktop UI polish — 2026-12-12
 
