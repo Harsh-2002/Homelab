@@ -539,3 +539,34 @@ config entries, run `opencode plugin update`, then `context-mode doctor`,
 `context-mode setup --remove --agents opencode` followed by
 `opencode plugin remove context-mode`, or restore the pre-change copy of
 `opencode.json`.
+
+## OpenLine retired and OpenCode 2.5.1 upgrade, 13 December 2026
+
+**OpenLine retired at the owner's request.** The iMessage/Photon bridge is gone
+from this host: user service and unit, `~/.config/openline` (all its secrets),
+`~/.local/state/openline`, and the local clone. The code lives in the private
+repository `Harsh-2002/openline` (`main`, commit `79e6274`); a fresh clone
+passed type-check and all 104 tests in a clean VM before the local copy was
+deleted. Nothing in OpenCode's configuration referenced it and its Assistant
+session was already gone. User lingering stays on for `opencode.service`. The
+Photon project and shared line live in the owner's Photon dashboard and were not
+touched; the project secret was once pasted into a chat transcript, so delete or
+rotate that project there.
+
+**OpenCode 2.4.6 -> 2.5.1** with `opencode upgrade --method curl 2.5.1`. The
+release notes' only upgrade note (stricter `plugin.use` for Git/URL plugins)
+does not apply: no `plugin.use` rules exist and the configured plugins are local
+paths or npm packages. A blob-hash data migration is included, so a rollback set
+was saved first in `~/.local/state/opencode-upgrade-2.4.6` (mode 0700): both
+config files, the 2.4.6 binary and a consistent copy of the session database
+(SQLite integrity check ok, 724 sessions, 1.3 GB). Delete it once 2.5.1 is
+trusted.
+
+The running server stays on 2.4.6 until restarted. The restart is done by a
+transient `systemd-run --user` timer (`opencode-handover-restart`) outside the
+service, because the active conversation is served by `opencode.service`, and
+`opencode-handover-verify` later writes `/tmp/opencode/handover-2.5.1.txt`.
+Only one session was working (this one) when it was scheduled. **Restart
+verification is recorded separately; do not treat 2.5.1 as live until it is.**
+Rollback: `opencode upgrade --method curl 2.4.6`, restart, and restore the saved
+database only if the migration misbehaves.
