@@ -505,20 +505,37 @@ Rollback: `opencode upgrade 2.2.5` then `systemctl --user restart opencode`.
 
 ## Context Mode (13 December 2026)
 
-OpenCode V2 loads `context-mode` from the global `mcp.servers` map. The
-local command is `/usr/local/bin/node ~/.local/share/context-mode-2.2.17/server.mjs --agent opencode`
-(expand `~` when configuring). Keep the default per-directory process and
-Code Mode discovery. No project override or automatic interception plugin.
-OpenViking handles long-term memory. Parallel MCP remains enabled for research.
+Installed the vendor-recommended way for OpenCode V2: `opencode plugin add
+context-mode` (the hooks plugin) plus `context-mode setup --agents opencode`,
+which also writes the `ctx-doctor`, `ctx-stats` and `ctx-upgrade` skills under
+`~/.config/opencode/skills`. `context-mode doctor --agents opencode` must
+report PASS for parse, list, mcp, hook-registered, hook-runs, hook-seen and
+skills. The package is the checksum-verified 2.2.17 copy at
+`~/.local/share/context-mode-2.2.17`; the local server command is
+`/usr/local/bin/node <that>/server.mjs --agent opencode`.
 
-Use Context Mode to search large non-sensitive outputs repeatedly. Prefer a
-direct filter for a known match. Indexes persist under `~/.context-mode`;
-never index credentials, backups or private configurations. Use `ctx_purge`
-with a specific source to discard temporary material. A subprocess does not
-replace microsandbox for untrusted work.
+The config holds the server twice on purpose: `mcp.servers.context-mode`
+(V2 layout, checked by `check-integrations.py`) and the V1-style
+`mcp.context-mode` that the vendor setup writes. V2 normalises both to one
+server name, so there is one connection per directory, not two. Do not delete
+the V1 key by hand: the vendor doctor reports "not set up" without it.
 
-For upgrades, test the pinned npm package in a disposable VM with install
-scripts disabled, check SHA256SUMS, then copy the package to a versioned
-directory and switch the global command. Verify `opencode mcp list` in two
-projects and run `python3 infrastructure/agents/check-integrations.py --memory`.
-Roll back by restoring the prior command or removing only the global entry.
+Effect: a large shell or read result (about 20 KB or more) is denied with a
+pointer to `ctx_execute`; compaction keeps a session snapshot. Live check: a
+183 KB `cat` was blocked and answered through `ctx_execute`. Each active
+directory runs one server of about 100 MB. OpenViking stays the long-term
+memory; Parallel MCP stays enabled for research.
+
+Indexes persist under `~/.context-mode`; never index credentials, backups or
+private configurations, and use `ctx_purge` with a source to discard
+temporary material. A subprocess does not replace microsandbox for untrusted
+work.
+
+Upgrade: test the pinned npm package in a disposable VM with install scripts
+disabled, check `SHA256SUMS`, copy it to a new versioned directory, update both
+config entries, run `opencode plugin update`, then `context-mode doctor`,
+`opencode mcp list` in two projects and
+`python3 infrastructure/agents/check-integrations.py --memory`. Roll back with
+`context-mode setup --remove --agents opencode` followed by
+`opencode plugin remove context-mode`, or restore the pre-change copy of
+`opencode.json`.
