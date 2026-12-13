@@ -48,22 +48,44 @@
 		import public photos.l3b.cc.cd immich:2283 photos
 		import public drive.l3b.cc.cd opencloud:9200 drive
 		import public cairn-s3.l3b.cc.cd cairn:7373 cairn
-		# Owner-approved public Home Assistant; native login.
+		import public theking.l3b.cc.cd theking:3000 theking
+		# Owner-approved public Jellyfin, 2026-11-18. Jellyfin keeps its own login.
+		import public media.l3b.cc.cd jellyfin:8096 media
+		# Owner-approved public Home Assistant, 2026-11-22; native login.
 		import public home.l3b.cc.cd homeassistant:8123 homeassistant
 
-		# Preserve the old public Radio entry point after the Buzz cutover.
+		# Owner-approved production Radio on the internal Docker network.
 		@radio host radio.l3b.cc.cd
 		handle @radio {
 			redir https://music.l3b.cc.cd/radio 302
 		}
 
-		# Owner-approved production Buzz on the internal Docker network.
+		# Owner-approved production Music on the internal Docker network.
 		@music host music.l3b.cc.cd
 		handle @music {
 			reverse_proxy music:8090 {
 				header_up X-Forwarded-For {remote_host}
 				flush_interval -1
 			}
+		}
+
+		# Keyed transcription API on the public stt host, owner-approved 2026-12-13
+		# for the phone Shortcut. Exactly one path, POST only, and a Bearer header is
+		# required before anything reaches the engine, which still checks the key.
+		# Every other /v1, /inference, /load and /backends path stays private on asr.
+		@stt_keyed {
+			host stt.l3b.cc.cd
+			path /v1/audio/transcriptions
+		}
+		handle @stt_keyed {
+			@stt_not_post not method POST
+			respond @stt_not_post "method not allowed" 405
+			@stt_no_key not header Authorization "Bearer *"
+			respond @stt_no_key "missing API key" 401
+			request_body {
+				max_size 20MB
+			}
+			reverse_proxy asr-ui:8080
 		}
 
 		# Public STT UI. This handler is deliberately before @outside and only
@@ -116,11 +138,6 @@
 		@login host login.l3b.cc.cd
 		handle @login {
 			reverse_proxy tinyauth:3000
-		}
-
-		@portainer host portainer.l3b.cc.cd
-		handle @portainer {
-			reverse_proxy portainer:9000
 		}
 
 		@opencode host oc.l3b.cc.cd
@@ -189,19 +206,32 @@
 			}
 		}
 
-		@media host media.l3b.cc.cd
-		handle @media {
-			reverse_proxy jellyfin:8096
+		@motrix host motrix.l3b.cc.cd
+		handle @motrix {
+			route {
+				forward_auth tinyauth:3000 {
+					uri /api/auth/caddy
+					copy_headers Remote-User Remote-Email Remote-Groups
+					@login status 401
+					handle_response @login {
+						redir {rp.header.X-Tinyauth-Location} 302
+					}
+				}
+				# Motrix accepts its live-update WebSocket only from MOTRIX_PUBLIC_URL
+				# (https://downloads.l3b.cc.cd), so rewrite the Origin for WebSocket
+				# upgrades only. Every other request must keep its real Origin: Motrix
+				# rejects non-GET requests whose Origin host differs from Host.
+				@motrixws header Upgrade websocket
+				reverse_proxy @motrixws motrix:8080 {
+					header_up Origin "^https://motrix\.l3b\.cc\.cd$" https://downloads.l3b.cc.cd
+				}
+				reverse_proxy motrix:8080
+			}
 		}
 
 		@registry host registry.l3b.cc.cd
 		handle @registry {
 			reverse_proxy registry:5000
-		}
-
-		@theking host theking.l3b.cc.cd
-		handle @theking {
-			reverse_proxy theking:3000
 		}
 
 		@forgejo host git.l3b.cc.cd
@@ -277,6 +307,15 @@
 			reverse_proxy beszel:8090
 		}
 
+		@switch host switch.l3b.cc.cd
+		handle @switch {
+			forward_auth tinyauth:3000 {
+				uri /api/auth/caddy
+				copy_headers Remote-User Remote-Email Remote-Groups
+			}
+			reverse_proxy 10.1.1.200:80
+		}
+
 		@dns host dns.l3b.cc.cd
 		handle @dns {
 			forward_auth tinyauth:3000 {
@@ -284,6 +323,23 @@
 				copy_headers Remote-User Remote-Email Remote-Groups
 			}
 			reverse_proxy adguard:3000
+		}
+
+		@os host os.l3b.cc.cd
+		handle @os {
+			route {
+				forward_auth tinyauth:3000 {
+					uri /api/auth/caddy
+					copy_headers Remote-User Remote-Email Remote-Groups
+					@login status 401
+					handle_response @login {
+						redir {rp.header.X-Tinyauth-Location} 302
+					}
+				}
+				reverse_proxy desktop:8080 {
+					flush_interval -1
+				}
+			}
 		}
 
 		# Private development URLs. Servers bind 0.0.0.0 or 10.1.3.1.
@@ -300,6 +356,17 @@
 				flush_interval -1
 			}
 		}
+
+
+
+
+
+
+
+
+
+
+
 
 		handle {
 			header {

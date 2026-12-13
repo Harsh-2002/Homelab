@@ -29,7 +29,7 @@ Private HTTPS origins currently include:
 | Private DNS (AdGuard) | **10.1.1.10** (split-horizon) |
 | Caddy | Approved public handler; application authentication as configured for each service |
 
-Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), `stt` (public voice-notes UI and aggregate `/stats`; `/api/*` is public, `/v1/*` is not routed there), and `music` (Music, Jellyfin sign-in; public Party links are in-app).
+Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), `stt` (public voice-notes UI and aggregate `/stats`; `/api/*` is public; of `/v1/*` only the keyed `POST /v1/audio/transcriptions` is routed there, owner-approved 2026-12-13, see [ASR](../asr/README.md); the rest of the API stays on the private `asr` host), and `music` (Music, Jellyfin sign-in; public Party links are in-app).
 
 Public Radio is now served at `music.l3b.cc.cd/radio` in
 [Buzz](../music/README.md). The exact `radio` record stays public for its

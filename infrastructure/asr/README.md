@@ -5,13 +5,14 @@ Portainer stack, one model, no GPU dependency.
 
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
+- Phone API: `POST https://stt.l3b.cc.cd/v1/audio/transcriptions` (public, Bearer key required; one path only, see below)
 - Consumers: Hermes inbound/Telegram voice transcription uses this keyed API;
   the public `stt` UI remains independent.
 - Stack: `asr` (Portainer ID 185, endpoint 2) · one supervised container `asr-ui` running the engine and UI
 - Image: `l3b/stt:1.5.8` (`sha256:2d6724cdbc3d81243c45bab54ef6b0962dee310e28bc6a6990e55f4bf7f20d8d`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
 - Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
-- Data: `/data/apps/asr/models` (read-only in containers), `/data/apps/asr/runtime.env`, `/data/apps/asr/ui.env`
+- Data: `/data/apps/asr/models` (read-only in containers). API keys are interpolated by Compose from `/srv/compose/asr/secrets.env` (`L3B_ASR_UI_CRISPASR_API_KEYS`, comma-separated; `L3B_ASR_UI_ASR_API_KEY` is the UI proxy's key). `/data/apps/asr/runtime.env` and `ui.env` are leftovers from the Portainer layout and are not read by the running container.
 - No server-side transcript state; history is IndexedDB in each browser only.
 
 ## Why this shape
@@ -135,9 +136,10 @@ a sixty-request/hour global budget, a six-deep queue, and one worker.
 
 ## API
 
-Health is public within the private network; transcription on `/v1/*` requires the Bearer
-key from `/data/apps/asr/runtime.env` (`CRISPASR_API_KEYS`, 32 random bytes, never
-committed). The web UI uses `/api/transcribe`, which is unauthenticated by owner request
+Health is public within the private network; transcription on `/v1/*` requires a Bearer
+key from `L3B_ASR_UI_CRISPASR_API_KEYS` in `/srv/compose/asr/secrets.env` (comma-separated,
+32 random bytes each, never committed). Changing the list needs `up -d --force-recreate
+--no-deps --pull never asr-ui`; `restart` does not re-read it. The web UI uses `/api/transcribe`, which is unauthenticated by owner request
 and protected by the queue, per-IP rate limit, and upload-size checks; `asr-ui` inserts
 the key server-side.
 
@@ -185,9 +187,40 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
 - No native streaming and no speaker diarization. Word timestamps are supported by the
   model/runtime; this deployment returns text/segment timestamps, not per-word karaoke.
 - CPU-only by design; do not add a GPU device to this stack.
-- The public UI has no login by design. Caddy exposes only UI/static and `/api/*` on
-  `stt`; `/v1/*` is not routed there. Keep `asr` and its API behind the private source
-  gate, and never move `/v1/*` onto the public UI host.
+- The public UI has no login by design. Caddy exposes UI/static and `/api/*` on `stt`, plus
+  exactly one keyed engine path (below). Keep `asr` and the rest of its API behind the
+  private source gate, and never route any other `/v1/*`, `/inference`, `/load` or
+  `/backends` path onto `stt`.
+
+## Public keyed endpoint for the phone Shortcut (13 December 2026)
+
+Owner-approved so an iPhone Shortcut can transcribe from anywhere without WireGuard (the
+OpenCode iOS composer mic is on-device and cannot use this service). Live Caddy handler
+`@stt_keyed` on `stt.l3b.cc.cd`, before the public UI handler: only
+`POST /v1/audio/transcriptions`; other methods get 405; a request without an
+`Authorization: Bearer` header gets 401 at Caddy and never reaches the engine; the body
+is capped at 20 MB; the engine still validates the key. Every other path on `stt` is
+unchanged. There is no Caddy rate limit (the build has no such module), so the key is the
+control. The phone has its own key, stored in 1Password (HomeLab vault, item `ASR phone
+key (voice Shortcut)`), so it can be revoked without touching the UI proxy or other
+clients.
+
+Shortcut: Record Audio (finish on tap) -> Get Contents of URL (POST, header
+`Authorization: Bearer <key>`, form fields `file` = recording, `response_format` = `text`,
+`language` = `en`) -> Copy to Clipboard -> Show Notification. A 14 s clip returns in about
+1 s.
+
+Revoke: remove that key from the list in `secrets.env`, recreate `asr-ui`, and delete the
+1Password item. Roll back the exposure: remove the `@stt_keyed` block from the live
+Caddyfile (backup `/BACKUP/asr-public-20261213/Caddyfile`) and run
+`docker exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+
+Verified 13 December 2026: 200 with the phone key (LAN, WAN address, and 405/403 from an
+outside cloud fetch for the public path), 401 for no/wrong key and wrong scheme, 405 for
+GET/PUT, 403 for `/v1/models`, `/inference`, `/load`, `/backends`, `/health` and other
+sub-paths on `stt`, 413 at 22 MB, `asr` still unreachable from outside, other sites
+unchanged. Not tested: a keyed POST from a genuinely external network, and the Shortcut
+itself on the iPhone.
 
 ## Files
 

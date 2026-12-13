@@ -46,6 +46,15 @@ service. A terminal plugin that records the server's audio device does not
 capture a remote phone's microphone. Community TUI plugins/userscripts are
 client-specific and not assumed compatible with official iOS or OpenCode2.2.5.
 
+## Resolution (13 December 2026)
+
+On the owner's server no hosted voice model is available, and the iOS composer mic does not
+send audio to the server (checked in Caddy's access log: no voice or audio requests from the
+app). It cannot use the ASR service, and the app is closed source. Workaround: an iPhone
+Shortcut that records, posts to the keyed public endpoint on `stt.l3b.cc.cd` and copies the
+text; see [ASR](../asr/README.md#public-keyed-endpoint-for-the-phone-shortcut-13-december-2026).
+The older notes below are history.
+
 ## Next step
 
 Identify the exact mobile app and version. First check its native voice/settings
