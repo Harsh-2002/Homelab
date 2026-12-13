@@ -15,7 +15,8 @@ def main():
     op_path = home / '.config/opencode/opencode.json'
     opencode = json.loads(op_path.read_text())
     servers = opencode['mcp']['servers']
-    expected = {'context7', 'shadcn', 'rea', 'nivra', 'orva', 'olx', 'kite'}
+    expected = {'context7', 'shadcn', 'rea', 'nivra', 'orva', 'olx', 'kite',
+                'parallel-mcp', 'context-mode'}
     browser_mcps = {'playwright', 'chrome-devtools'}
     failures = []
     for name in sorted(set(servers) | expected):
@@ -25,6 +26,11 @@ def main():
                 failures.append(f'OpenCode: missing {name}')
             continue
         enabled = not entry.get('disabled', False) and entry.get('enabled', True)
+        if name == 'context-mode':
+            command = entry.get('command', [])
+            if (entry.get('type') != 'local' or entry.get('pool') or len(command) < 2
+                    or not Path(command[1]).is_file() or command[2:] != ['--agent', 'opencode']):
+                failures.append('Context Mode: expected a per-directory local OpenCode server')
         if name in browser_mcps:
             if enabled:
                 failures.append(f'OpenCode: browser MCP {name} must be removed or disabled')

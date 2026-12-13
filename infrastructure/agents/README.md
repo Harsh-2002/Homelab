@@ -502,3 +502,23 @@ Rollback: `opencode upgrade 2.2.5` then `systemctl --user restart opencode`.
   in-process save chain cannot serialize across OpenCode's per-project plugin
   instances sharing one state file. Session state is rebuilt, memory commits are
   unaffected. Do not patch `node_modules`; re-check after the next plugin release.
+
+## Context Mode (13 December 2026)
+
+OpenCode V2 loads `context-mode` from the global `mcp.servers` map. The
+local command is `/usr/local/bin/node ~/.local/share/context-mode-2.2.17/server.mjs --agent opencode`
+(expand `~` when configuring). Keep the default per-directory process and
+Code Mode discovery. No project override or automatic interception plugin.
+OpenViking handles long-term memory. Parallel MCP remains enabled for research.
+
+Use Context Mode to search large non-sensitive outputs repeatedly. Prefer a
+direct filter for a known match. Indexes persist under `~/.context-mode`;
+never index credentials, backups or private configurations. Use `ctx_purge`
+with a specific source to discard temporary material. A subprocess does not
+replace microsandbox for untrusted work.
+
+For upgrades, test the pinned npm package in a disposable VM with install
+scripts disabled, check SHA256SUMS, then copy the package to a versioned
+directory and switch the global command. Verify `opencode mcp list` in two
+projects and run `python3 infrastructure/agents/check-integrations.py --memory`.
+Roll back by restoring the prior command or removing only the global entry.
