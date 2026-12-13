@@ -566,7 +566,12 @@ The running server stays on 2.4.6 until restarted. The restart is done by a
 transient `systemd-run --user` timer (`opencode-handover-restart`) outside the
 service, because the active conversation is served by `opencode.service`, and
 `opencode-handover-verify` later writes `/tmp/opencode/handover-2.5.1.txt`.
-Only one session was working (this one) when it was scheduled. **Restart
-verification is recorded separately; do not treat 2.5.1 as live until it is.**
+Only one session was working (this one) when it was scheduled. **Restart verified 13:55 IST:**
+the server reports 2.5.1 (new PID, 0 restarts, 0 journal errors, HTTPS 200,
+9 MCP servers connected, sessions readable, about 4 GB memory). One finding: a
+stale root-owned copy of 2.2.5 remains at `/usr/local/bin/opencode` (1 November
+install) and is what any process with a bare PATH runs, for example transient
+timers. The service and the user shell use `~/.opencode/bin/opencode` (2.5.1)
+and are unaffected. Replace or remove it with sudo when convenient; not done.
 Rollback: `opencode upgrade --method curl 2.4.6`, restart, and restore the saved
 database only if the migration misbehaves.
