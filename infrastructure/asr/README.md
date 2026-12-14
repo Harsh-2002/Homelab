@@ -1,17 +1,15 @@
-# ASR — Cohere Transcribe 2 Nano
+# ASR — Cohere Nano + Maya
 
-CPU-only speech-to-text with a public voice-notes UI and a private keyed API. One
-Portainer stack, one model, no GPU dependency.
+CPU-only speech-to-text with a public voice-notes UI and a private keyed API. Native
+Compose stack, two active models, no GPU dependency.
 
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Phone API: `POST https://stt.l3b.cc.cd/v1/audio/transcriptions` (public, Bearer key required; one path only, see below)
-- Consumers: Hermes inbound/Telegram voice transcription uses this keyed API;
-  the public `stt` UI remains independent.
-- Stack: `asr` (Portainer ID 185, endpoint 2) · one supervised container `asr-ui` running the engine and UI
-- Image: `l3b/stt:1.5.8` (`sha256:2d6724cdbc3d81243c45bab54ef6b0962dee310e28bc6a6990e55f4bf7f20d8d`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
-- Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` backend
-- Model: `CohereLabs/cohere-transcribe-2.0-nano`, Apache 2.0, Q4_K GGUF (271 MiB)
+- Stack: native Compose at `/srv/compose/asr` · `asr-ui` (public UI + Cohere engine) and `asr-maya` (private Maya worker)
+- Image: `l3b/stt:1.6.2` (`sha256:5f2320375f701240b06a5aa3167e3a6184a21e33bc603e20a0641a424bacc4bb`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
+- Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
+- Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and `maya-research/maya-transcribe` converted to Q8_0 GGUF (961 MiB). Both Apache 2.0.
 - Data: `/data/apps/asr/models` (read-only in containers). API keys are interpolated by Compose from `/srv/compose/asr/secrets.env` (`L3B_ASR_UI_CRISPASR_API_KEYS`, comma-separated; `L3B_ASR_UI_ASR_API_KEY` is the UI proxy's key). `/data/apps/asr/runtime.env` and `ui.env` are leftovers from the Portainer layout and are not read by the running container.
 - No server-side transcript state; history is IndexedDB in each browser only.
 
@@ -32,8 +30,11 @@ Portainer stack, one model, no GPU dependency.
   workload is memory-bound. Pinning to cores 0–3 made container latency worse under host
   load; four unpinned threads gave the best measured result. Six threads was slower.
 - **VAD on, 35 s chunks.** Silero VAD removes silence before decoding (meeting audio is
-  roughly twice as fast); `-ck 35` matches the model's native chunk length and was 14%
-  faster than the default 30 s on a 6.8-minute file.
+  roughly twice as fast); `-ck 35` matches Cohere's native chunk length and was 14%
+  faster than the default 30 s on a 6.8-minute file. Maya uses its own 30 s chunking.
+- **Maya sidecar, not hot-swap.** Qwen3-ASR and Cohere use different runtimes and model
+  files. A second private worker avoids global model swapping and protects the phone
+  `/v1` route. The UI serializes one job at a time across both models.
 
 ## Measured performance
 
@@ -57,6 +58,46 @@ For continuous audio, send `vad=false`; for meetings/interviews leave the server
 on. With VAD on, the response keeps one segment per speech region, so timestamps remain
 usable.
 
+## Model selector and candidates (14 December 2026)
+
+The UI exposes three friendly labels:
+
+| Model | State | Role |
+|---|---|---|
+| Cohere Nano | enabled, default | English and 13 other languages; existing baseline |
+| Maya | enabled | Hindi and Hinglish; Q8_0 GGUF on the private `asr-maya` worker |
+| Tara | disabled | Evaluated but not interactive on this CPU |
+
+Maya is `maya-research/maya-transcribe` (Apache-2.0, revision
+`a7acd1a9e0a2476114e7456ef42a71fc3344fdb1`), converted to F16 GGUF with
+`models/convert-qwen3-asr-to-gguf.py` and quantized to Q8_0 with `crispasr-quantize`. The
+sidecar runs `--backend qwen3 -l hi --context "style: mixed"`; the UI proxy sets the same
+context per request. Measured on the lab host with 4 threads; process RSS ~1.29 GB during inference:
+
+| Clip | Audio | Warm latency | Notes |
+|---|---:|---:|---|
+| `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~6.0 s | Output matched the mixed-script reference except `mg`/`एमजी` |
+| `en_siddhant` synthetic Indian English | 8.0 s | ~2.4 s | Exact transcript |
+| Existing English `test30` | 30 s | ~8.8 s | Slower and less accurate than Cohere for English-only audio |
+
+Tara (`Trelis/tara`, Apache-2.0, revision
+`23ff1cf8e761ffcb8eb26840c3c8d78f16d8b219`) was evaluated three ways on the same host:
+
+- HF Transformers, mixed-code prompt: **36.2 s for 7.8 s audio** (~0.21× real time), peak RSS **9.4 GB**.
+- sherpa-onnx int8 Whisper: **30.3 s for 7.8 s audio** (~0.26×), and the export cannot
+  inject Tara's `<|mixedcode|>` token.
+- CrispASR Whisper F16: **137 s for 7.8 s audio** (~0.06×).
+
+The quality was promising, but this CPU cannot provide interactive latency. Tara is shown
+disabled rather than silently substituting another model. The public keyed `/v1` path
+remains Cohere-only; the selector affects only the browser `/api/transcribe` path.
+
+Normalized word-error rate on the single synthetic `hi_ritvik` clip (22 words): Maya
+4.5% (one `mg`/`एमजी` substitution), Tara 0%, Cohere not directly comparable because it
+returned Latin transliteration. On the 8.0 s synthetic Indian-English `en_siddhant` clip,
+Maya and Cohere both scored 0%. These are smoke tests, not a Hinglish benchmark;
+Anurag's own voice and a larger Hinglish set still need testing.
+
 ## Web UI
 
 `https://stt.l3b.cc.cd/` is the public voice-notes interface. It has no login. The
@@ -68,8 +109,15 @@ the UI.
 - Large mic button, live timer and a compact inline 10-bar waveform with slow,
   smoothed movement, pause/resume, upload, and direct per-note copy (with check
   feedback), download, and delete with undo. No overflow menu.
-- Search, export/import JSON, text export, settings (language, silence removal,
+- Search, export/import JSON, text export, settings (model, language, silence removal,
   Automatic/Light/Dark), and storage management live in the tabbed gear sheet.
+- Model selector: **Cohere Nano** (default, English + 13 languages), **Maya** (Hindi and
+  Hinglish), and disabled **Tara**. The selected model is stored locally and sent as
+  `model` on `/api/transcribe`. Missing model means Cohere; unknown models are rejected.
+  Maya ignores the UI language selector and uses its Hindi/Hinglish default. Tara is
+  omitted from inference because its CPU latency is not interactive.
+- Devanagari transcripts use the self-hosted Noto Sans Devanagari subset; no external
+  font request.
 - History is stored **only** in the browser (IndexedDB). It reads chronologically:
   oldest at the top, newest at the bottom. The feed opens at the latest note, keeps
   new transcripts in view, and preserves the reader's position when they scroll up
@@ -77,10 +125,13 @@ the UI.
   storage is origin-isolated but not encrypted at rest; clearing site data clears
   history.
 - The browser never receives the ASR key. `asr-ui` injects it server-side for
-  `POST /api/transcribe`; direct calls to `/v1/*` still require the Bearer key.
-- The proxy now rebuilds multipart uploads with only `file`, an allowlisted `language`,
-  and `vad`; `response_format` is fixed to JSON and the upstream filename is fixed.
-  Same-origin checks include scheme and port.
+  `POST /api/transcribe`; direct calls to `/v1/*` still require the Bearer key and
+  remain Cohere-only.
+- The proxy rebuilds multipart uploads with only `file`, `model`, an allowlisted
+  `language`, `vad`, and the fixed Maya `context=style: mixed`; `response_format` is
+  fixed to JSON and the upstream filename is fixed. Same-origin checks include scheme
+  and port. Cohere requests go to the in-container engine; Maya requests go to the
+  private `asr-maya` service.
 - Public upload limit is 64 MB / 10 minutes. Browser recordings are WebM/Opus
   (Chrome/Firefox) or M4A/AAC (Safari); the ASR image includes ffmpeg. WAV, MP3, FLAC
   and OGG are native.
@@ -101,38 +152,42 @@ the UI.
 - UI assets are self-hosted (Inter variable font, hand-drawn SVG icons). No external
   fonts, scripts, analytics, or CDN requests.
 
-**Public exposure is UI-only.** Caddy has a positive `stt` path allowlist for the UI and
-`/api/*`; `/v1/*`, `/health`, `/inference*`, `/backends`, and `/load` are not routed on
-`stt` and return 403 to public clients. `asr` remains behind the private source gate.
-The UI proxy applies one active request per IP, six requests/hour per IP, a
-sixty-request/hour global budget, a six-deep queue, two upload slots, and one ASR
-worker. Before a job enters the queue it decodes the staged file with `ffprobe` and
+**Public exposure is the UI plus one keyed engine path.** Caddy has a positive `stt`
+path allowlist for the UI, `/api/*`, `/stats*`, and `POST /v1/audio/transcriptions` for
+the phone Shortcut; all other `/v1/*`, `/health`, `/inference*`, `/backends`, and `/load`
+paths are not routed on `stt` and return 403 to public clients. `asr` remains behind the
+private source gate. The UI proxy applies one active request per IP, six requests/hour
+per IP, a sixty-request/hour global budget, a six-deep queue, two upload slots, and one
+ASR worker. Before a job enters the queue it decodes the staged file with `ffprobe` and
 rejects anything over 600 seconds, so the ten-minute limit cannot be bypassed by a
 direct upload. `GET /internal/stats` on the private `asr` host exposes queue depth,
 limits, and rejection counters for monitoring; it is not routed on the public `stt`
 host.
 
-Build and deploy the supervised container:
+Build and deploy through native Compose:
 
 ```bash
-docker build --network host -t l3b/stt:1.5.8 -f infrastructure/asr/Dockerfile.single infrastructure/asr
-python3 infrastructure/l3b/portainer-api.py deploy --name asr --file /data/apps/asr/compose.yaml
+docker build --network host -t l3b/stt:1.6.2 -f infrastructure/asr/Dockerfile.single infrastructure/asr
+sudo cp infrastructure/asr/compose.yaml /srv/compose/asr/docker-compose.yaml
+scripts/stack config asr
+scripts/stack up asr asr-ui maya
 ```
 
-`Dockerfile.single` builds the Go UI in Alpine, then copies it into the existing
-`l3b/asr:0.8.57-2` engine image. The engine image must exist locally first. The
-supervisor starts the engine on `0.0.0.0:8080` (Docker network only, never published),
-waits for `/health`, then starts the UI on `0.0.0.0:3000`; if either process exits, the
-other is stopped and Docker's restart policy applies. The standalone `l3b/stt-ui`
-image remains available for UI-only development.
+The engine base image `l3b/asr:0.8.57-2` must exist locally; rebuild it with
+`infrastructure/asr/Dockerfile` and `/data/apps/asr/build` if needed. The supervisor
+starts Cohere on `127.0.0.1:8080`, waits for health, then starts the UI on `0.0.0.0:3000`;
+Maya is a separate private worker. The UI reaches Maya over the internal `asr` network.
+If either asr-ui process exits, its shell supervisor stops the sibling and Docker's
+restart policy applies. The standalone `l3b/stt-ui` image remains available for UI-only
+development.
 
-If the ASR key is rotated, update both `/data/apps/asr/runtime.env` and
-`/data/apps/asr/ui.env`, then redeploy the stack. The supervisor removes
+If the ASR key is rotated, update `/srv/compose/asr/secrets.env` and recreate both
+services with `scripts/stack up asr asr-ui maya`. The supervisor removes
 `CRISPASR_API_KEYS` from the UI process environment, so the UI only receives
-`ASR_API_KEY`. The combined container is read-only, non-root, 2 GB memory, 768 MB
-`/tmp`, and 320 pids; the engine is the 1.5 GB component. The public UI keeps the
-64 MB/ten-minute upload cap, one active request per IP, six requests/hour per IP,
-a sixty-request/hour global budget, a six-deep queue, and one worker.
+`ASR_API_KEY`. `asr-ui` is read-only, non-root, 2 GB memory, 768 MB `/tmp`, 320 pids;
+`asr-maya` is read-only, non-root, 2 GB memory, 256 MB `/tmp`, 128 pids. The public UI
+keeps the 64 MB/ten-minute upload cap, one active request per IP, six requests/hour per
+IP, a sixty-request/hour global budget, a six-deep queue, and one worker.
 
 ## API
 
@@ -146,14 +201,15 @@ the key server-side.
 | Path | Auth | Purpose |
 |---|---|---|
 | `GET /` on `stt` | none (public) | web UI |
-| `POST /api/transcribe` on `stt` | none (public, queued/rate-limited) | UI proxy → ASR, key injected server-side |
+| `POST /api/transcribe` on `stt` | none (public, queued/rate-limited) | UI proxy → Cohere or Maya, key injected server-side |
 | `GET /api/health` on `stt` | none (public) | UI + ASR health |
 | `GET /api/stats` on `stt` | none (public) | public aggregate service metrics |
 | `GET /stats` on `stt` | none (public) | visual stats dashboard |
 | `GET /api/queue/{job}` on `stt` | none (public) | queue position only; `X-Job-Id` is sent by the UI |
 | `GET /internal/stats` on `asr` | none (private network) | aggregate metrics plus model, limits, and per-process resources |
 | `GET /health` on `asr` | none (private network) | ASR engine health |
-| `POST /v1/audio/transcriptions` on `asr` | Bearer + private network | OpenAI-compatible API |
+| `POST /v1/audio/transcriptions` on `asr` | Bearer + private network | Cohere-only OpenAI-compatible API |
+| `POST /v1/audio/transcriptions` on `stt` | Bearer, one path only | Phone Shortcut; Cohere engine |
 | `GET /v1/models`, `/backends` on `asr` | Bearer + private network | engine metadata |
 | `POST /inference`, `/load` on `asr` | Bearer + private network | native API / model hot-swap |
 
@@ -165,6 +221,10 @@ curl -s https://asr.l3b.cc.cd/v1/audio/transcriptions \
   -F "file=@meeting.wav" \
   -F "response_format=json"
 ```
+
+The public UI's `/api/transcribe` accepts `file`, `model` (`cohere` or `maya`; absent
+means `cohere`; `tara` and unknown values are rejected), `language`, and `vad`. The private
+`/v1` API remains Cohere-only and ignores UI model selection.
 
 OpenAI-compatible fields are supported, including `language`, `response_format`
 (`json`, `verbose_json`, `text`, `srt`, `vtt`), `vad`, `chunk_seconds`, and `hotwords`.
@@ -179,11 +239,12 @@ requests queue. For two truly concurrent streams, `--server-workers 2` doubles m
   benefit from the engine's own limits. The combined `/tmp` is a 768 MB tmpfs; ffmpeg
   temp files are removed after each request. The UI stages at most 70 MB while
   normalizing the multipart body.
-- Combined container 2 GB memory, observed RSS ~377 MB at idle; 320 pids; all
-  capabilities dropped; read-only root; non-root UID 10001.
-- 14 languages: English, French, German, Italian, Spanish, Portuguese, Greek, Dutch,
-  Polish, Mandarin, Japanese, Korean, Vietnamese, Arabic. **No Hindi or other Indian
-  languages.**
+- `asr-ui` 2 GB memory, observed RSS ~305–380 MB idle; `asr-maya` 2 GB, ~183 MB idle
+  and ~1.2–1.5 GB under load with the Q8_0 model. Both are read-only roots, non-root
+  UID 10001, all capabilities dropped.
+- Cohere supports 14 languages: English, French, German, Italian, Spanish, Portuguese,
+  Greek, Dutch, Polish, Mandarin, Japanese, Korean, Vietnamese, Arabic. **No Hindi.**
+  Maya is the Hindi/Hinglish path; it is not an English-first model.
 - No native streaming and no speaker diarization. Word timestamps are supported by the
   model/runtime; this deployment returns text/segment timestamps, not per-word karaoke.
 - CPU-only by design; do not add a GPU device to this stack.
@@ -227,9 +288,9 @@ itself on the iPhone.
 - `infrastructure/asr/Dockerfile` — Debian slim + CrispASR CPU binary + ffmpeg
 - `infrastructure/asr/Dockerfile.single` — combined engine + UI image
 - `infrastructure/asr/single/run.sh` — two-process supervisor
-- `infrastructure/asr/compose.yaml` — one-container Portainer stack
+- `infrastructure/asr/compose.yaml` — two-service native Compose stack (`asr-ui`, `asr-maya`)
 - `infrastructure/asr/ui/main.go` — static server, duration probe, and key-injecting proxy
-- `infrastructure/asr/ui/static/` — main UI plus `stats.html`, `stats.css`, and `stats.js`
+- `infrastructure/asr/ui/static/` — main UI plus `stats.html`, `stats.css`, `stats.js`, and the Noto Devanagari subset
 - `infrastructure/asr/ui/Dockerfile` — standalone Alpine UI image for development
 - `infrastructure/l3b/Caddyfile` — public UI plus private API route split
 - Live Caddyfile backups: `/data/apps/caddy/Caddyfile.bak.asr`,
@@ -242,7 +303,12 @@ Model update:
 1. Download the replacement GGUF from `cstr/cohere-transcribe-2.0-nano-GGUF` (or the
    upstream Cohere repo), verify its SHA-256 against the Hugging Face LFS OID, and place
    it at `/data/apps/asr/models/nano-q4.gguf` (`root:root`, `0644`).
-2. `docker restart asr-ui`; check `/health` and one transcription. No image rebuild needed.
+2. `scripts/stack restart asr asr-ui`; check `/health` and one transcription. No image
+   rebuild needed.
+
+Maya model update: replace `/data/apps/asr/models/maya-transcribe-q8_0.gguf` with the
+converted Q8_0 GGUF, verify its SHA-256, then `scripts/stack restart asr maya` and run
+one Hindi/Hinglish clip and one malformed clip.
 
 Runtime update:
 
@@ -250,20 +316,23 @@ Runtime update:
    and update the image tag/digest in `Dockerfile`/`Dockerfile.single`.
 2. `docker build --network host -t l3b/asr:<version> -f infrastructure/asr/Dockerfile /data/apps/asr/build`
 3. `docker build --network host -t l3b/stt:<version> -f infrastructure/asr/Dockerfile.single infrastructure/asr`
-4. Update the `asr-ui.image` tag, deploy the stack, and verify `/health`, one 30 s clip,
-   the keyed API, and `docker stats asr-ui`; keep the previous image until it passes.
+4. Update the image tag in `compose.yaml`, then `scripts/stack up asr asr-ui maya`.
+5. Verify `/health`, Cohere and Maya transcription, the keyed API, both container
+   health checks, and `docker stats asr-ui asr-maya`; keep the previous image until
+   it passes.
 
 UI update:
 
 1. Edit `infrastructure/asr/ui/` and rebuild the combined image:
    `docker build --network host -t l3b/stt:<version> -f infrastructure/asr/Dockerfile.single infrastructure/asr`.
-2. Update the `asr-ui.image` tag in `compose.yaml`, then redeploy the stack as above.
-3. Verify `/`, mic recording, upload, copy/delete/clear, queue feedback, the `Latest`
-   pill, and history persistence in a browser.
+2. Update the `asr-ui.image` tag in `compose.yaml`, then `scripts/stack up asr asr-ui maya`.
+3. Verify `/`, Cohere and Maya models, upload/recording, Devanagari rendering,
+   copy/delete/clear, queue feedback, the `Latest` pill, and history persistence.
 
 ## Checksums
 
 ```
 nano-q4.gguf             8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6
 ggml-silero-v6.3.0.bin   93ecafbf3a42360a17ae2149ed24745587ce599d981c386ea48ab6fabcffdbd1
+maya-transcribe-q8_0.gguf  448723bb27515d421160002f62cc0c52dd5d73def89432bac10c608b15017cf1
 ```

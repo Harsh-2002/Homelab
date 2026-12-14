@@ -29,6 +29,11 @@
     ["light", "Light"],
     ["dark", "Dark"],
   ];
+  const MODEL_OPTIONS = [
+    ["cohere", "Cohere Nano", "English and 13 other languages"],
+    ["maya", "Maya", "Hindi and Hinglish"],
+    ["tara", "Tara", "Too slow for interactive use on this CPU", true],
+  ];
   const EMPTY_VARIANTS = [
     ["Speak.", "It becomes text."],
     ["Talk.", "It becomes notes."],
@@ -78,6 +83,7 @@
     sheetClose: $("sheet-close"),
     sheetBody: $("sheet-body"),
     sheetTabs: Array.from(document.querySelectorAll(".sheet-tab")),
+    modelChips: $("model-chips"),
     langChips: $("lang-chips"),
     vad: $("vad"),
     themeChips: $("theme-chips"),
@@ -137,7 +143,7 @@
   let searching = false;
   let pinnedToLatest = true;
   let latestScrollUntil = 0;
-  let settings = { language: "auto", vad: true, theme: "system" };
+  let settings = { model: "cohere", language: "auto", vad: true, theme: "system" };
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -769,17 +775,36 @@
 
   function buildChips(container, options, current, onSelect) {
     container.replaceChildren(
-      ...options.map(([value, label]) => {
+      ...options.map(([value, label, description, disabled]) => {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "chip";
         chip.dataset.value = value;
         chip.textContent = label;
         chip.setAttribute("aria-pressed", String(value === current));
-        chip.addEventListener("click", () => onSelect(value));
+        if (description) chip.title = description;
+        if (disabled) {
+          chip.disabled = true;
+          chip.setAttribute("aria-disabled", "true");
+        } else {
+          chip.addEventListener("click", () => onSelect(value));
+        }
         return chip;
       })
     );
+  }
+
+  function setModel(value) {
+    if (!MODEL_OPTIONS.some(([option, , , disabled]) => option === value && !disabled)) return;
+    settings.model = value;
+    try {
+      localStorage.setItem("asr-model", value);
+    } catch (error) {
+      /* Optional. */
+    }
+    for (const chip of els.modelChips.querySelectorAll(".chip")) {
+      chip.setAttribute("aria-pressed", String(chip.dataset.value === value));
+    }
   }
 
   function setLanguage(value) {
@@ -808,6 +833,8 @@
     try {
       const theme = localStorage.getItem("asr-theme");
       if (theme === "light" || theme === "dark" || theme === "system") settings.theme = theme;
+      const model = localStorage.getItem("asr-model");
+      if (model && MODEL_OPTIONS.some(([value, , , disabled]) => value === model && !disabled)) settings.model = model;
       const language = localStorage.getItem("asr-language");
       if (language && LANGUAGE_OPTIONS.some(([value]) => value === language)) settings.language = language;
       const vad = localStorage.getItem("asr-vad");
@@ -815,6 +842,7 @@
     } catch (error) {
       /* Defaults. */
     }
+    buildChips(els.modelChips, MODEL_OPTIONS, settings.model, setModel);
     buildChips(els.langChips, LANGUAGE_OPTIONS, settings.language, setLanguage);
     buildChips(els.themeChips, THEME_OPTIONS, settings.theme, applyTheme);
     setVad(settings.vad);
@@ -1072,6 +1100,7 @@
     const jobId = newId();
     const form = new FormData();
     form.append("file", blob, name);
+    form.append("model", settings.model);
     form.append("vad", settings.vad ? "true" : "false");
     if (settings.language !== "auto") form.append("language", settings.language);
 
@@ -1222,16 +1251,23 @@
   }
 
   function mapError(status, data) {
+    const detail = data && typeof data.error === "string"
+      ? data.error
+      : data && data.error && typeof data.error.message === "string"
+        ? data.error.message
+        : "";
     if (status === 413) return "That recording is over 64 MB. Try a shorter clip.";
     if (status === 415) return "That audio format isn’t supported.";
     if (status === 401 || status === 403) return "The transcription service rejected the request.";
-    if (status === 429) return "Hourly limit reached. Try again later.";
-    if (status === 503) return "The service is busy. Try again in a moment.";
+    if (status === 400) return "That audio couldn’t be decoded. Try another file.";
+    if (status === 422 && detail) return detail;
+    if (status === 429 && detail) return detail;
+    if (status === 502 || status === 503) return detail || "The service is busy. Try again in a moment.";
     if (status >= 500) {
       setOnline(false);
       return "The transcription engine is unavailable. Try again.";
     }
-    return (data && data.error && typeof data.error === "string" && data.error) || "Transcription failed. Try again.";
+    return detail || "Transcription failed. Try again.";
   }
 
   function failTranscription(message) {

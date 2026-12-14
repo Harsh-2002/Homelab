@@ -53,7 +53,7 @@ var allowedExtensions = map[string]bool{
 var allowedLanguages = map[string]bool{
 	"en": true, "fr": true, "de": true, "it": true, "es": true, "pt": true,
 	"el": true, "nl": true, "pl": true, "zh": true, "ja": true, "ko": true,
-	"vi": true, "ar": true,
+	"vi": true, "ar": true, "hi": true,
 }
 
 type statusWriter struct {
@@ -987,7 +987,7 @@ func staticHandler(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(body)
 }
 
-func newServer(asrURL, apiKey string) *http.Server {
+func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 	client := &http.Client{
 		Timeout: 15 * time.Minute,
 		Transport: &http.Transport{
@@ -1307,6 +1307,30 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 
+		model := strings.ToLower(strings.TrimSpace(r.FormValue("model")))
+		if model == "" {
+			model = "cohere"
+		}
+		targetURL := asrURL
+		switch model {
+		case "cohere":
+		case "maya":
+			if mayaURL == "" {
+				stats.reject("unavailable")
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Maya is not available on this server; choose Cohere Nano."})
+				return
+			}
+			targetURL = mayaURL
+		case "tara":
+			stats.reject("unavailable")
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Tara is too slow on this CPU; choose Cohere Nano or Maya."})
+			return
+		default:
+			stats.reject("invalid")
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported model"})
+			return
+		}
+
 		incoming, err := os.CreateTemp("/tmp", "asr-in-*")
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
@@ -1355,7 +1379,9 @@ func newServer(asrURL, apiKey string) *http.Server {
 			return
 		}
 		_ = writer.WriteField("vad", strconv.FormatBool(vad))
-		if language != "" && language != "auto" {
+		if model == "maya" {
+			_ = writer.WriteField("context", "style: mixed")
+		} else if language != "" && language != "auto" {
 			_ = writer.WriteField("language", language)
 		}
 		_ = writer.WriteField("response_format", "json")
@@ -1404,7 +1430,7 @@ func newServer(asrURL, apiKey string) *http.Server {
 				time.Since(requestStarted).Seconds()*1000)
 		}()
 
-		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, asrURL+"/v1/audio/transcriptions", forward)
+		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, targetURL+"/v1/audio/transcriptions", forward)
 		if err != nil {
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "upstream request failed"})
 			return
@@ -1416,8 +1442,12 @@ func newServer(asrURL, apiKey string) *http.Server {
 		response, err := client.Do(request)
 		if err != nil {
 			stats.upstreamFailure()
-			log.Printf("transcription upstream error: %T", err)
-			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "transcription service unavailable"})
+			log.Printf("transcription upstream error (%s): %T", model, err)
+			message := "transcription service unavailable"
+			if model == "maya" {
+				message = "Maya is unavailable; choose Cohere Nano or try again."
+			}
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": message})
 			return
 		}
 		defer response.Body.Close()
@@ -1479,8 +1509,9 @@ func main() {
 		log.Fatal("ASR_API_KEY is required")
 	}
 	asrURL := strings.TrimRight(env("ASR_URL", "http://127.0.0.1:8080"), "/")
+	mayaURL := strings.TrimRight(env("MAYA_URL", ""), "/")
 
-	server := newServer(asrURL, apiKey)
+	server := newServer(asrURL, mayaURL, apiKey)
 	log.Printf("asr-ui listening on %s with backend %s", server.Addr, asrURL)
 	log.Fatal(server.ListenAndServe())
 }
