@@ -25,7 +25,6 @@
     ["ar", "Arabic"],
   ];
   const MAYA_LANGUAGE_OPTIONS = [
-    ["en", "English", "English speech; English text out. Verified locally; Maya is tuned for Hindi and Hinglish."],
     ["hinglish", "Hinglish", "Hindi + English speech; Roman Hinglish out. Uses a Hindi recognition hint; English words stay in English."],
     ["hi", "Hindi", "Hindi speech; Roman Hindi out. Uses a Hindi recognition hint; English words are transliterated."],
   ];
@@ -40,7 +39,7 @@
   ];
   const MODEL_OPTIONS = [
     ["cohere", "Cohere Nano", "English and 13 other languages"],
-    ["maya", "Maya", "Indian English, Hindi and Hinglish"],
+    ["maya", "Maya", "Hindi and Hinglish"],
   ];
   const EMPTY_VARIANTS = [
     ["Speak.", "It becomes text."],
@@ -818,7 +817,7 @@
 
   function languageNote(model, value) {
     const option = languageOptions(model).find(([optionValue]) => optionValue === value);
-    if (model === "maya") return option ? option[2] : MAYA_LANGUAGE_OPTIONS[2][2];
+    if (model === "maya") return option ? option[2] : MAYA_LANGUAGE_OPTIONS[1][2];
     if (value === "auto") return "Auto detects the spoken language. Cohere supports 14 languages; no Hindi.";
     return `${option ? option[1] : value} is sent as Cohere's language hint. Auto is the default.`;
   }

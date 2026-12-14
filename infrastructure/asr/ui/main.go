@@ -14,7 +14,6 @@ import (
 	"mime/multipart"
 	"net"
 	"net/http"
-	"net/http/httputil"
 	"net/url"
 	"os"
 	"os/exec"
@@ -71,14 +70,194 @@ func validCohereLanguage(language string) bool {
 
 func resolveMayaMode(language string) mayaMode {
 	switch language {
-	case "en":
-		return mayaMode{Language: "en", Style: "style: mixed"}
 	case "hinglish":
 		return mayaMode{Language: "hi", Style: "style: mixed"}
 	default:
-		// Missing, legacy auto, hi, and incompatible saved values use the
-		// documented Hindi/native mode. The proxy romanizes the result.
+		// Missing, legacy auto, hi, previously saved en, and incompatible
+		// values use the documented Hindi/native mode. The proxy romanizes it.
 		return mayaMode{Language: "hi", Style: "style: native"}
+	}
+}
+
+func keyedTranscriptionHandler(asrURL, mayaURL string, client *http.Client, romanizer *gomanize.Gomanize) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
+		}
+		if !strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+			writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "multipart/form-data required"})
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 20<<20)
+		if err := r.ParseMultipartForm(4 << 20); err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "audio is too large"})
+			} else {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid multipart form"})
+			}
+			return
+		}
+		defer func() {
+			if r.MultipartForm != nil {
+				_ = r.MultipartForm.RemoveAll()
+			}
+		}()
+
+		model := strings.ToLower(strings.TrimSpace(r.FormValue("model")))
+		if model == "" {
+			model = "cohere"
+		}
+		language := strings.ToLower(strings.TrimSpace(r.FormValue("language")))
+		responseFormat := strings.ToLower(strings.TrimSpace(r.FormValue("response_format")))
+		if responseFormat == "" {
+			responseFormat = "json"
+		}
+
+		targetURL := asrURL
+		maya := false
+		context := ""
+		switch model {
+		case "cohere":
+			if !validCohereLanguage(language) {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported language"})
+				return
+			}
+		case "maya":
+			if mayaURL == "" {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Maya is not available on this server; use Cohere."})
+				return
+			}
+			targetURL = mayaURL
+			maya = true
+			switch language {
+			case "", "auto", "hi":
+				language, context = "hi", "style: native"
+			case "hinglish":
+				language, context = "hi", "style: mixed"
+			case "en":
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Maya does not offer English; use model=cohere for English."})
+				return
+			default:
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Maya supports language=hinglish or hi"})
+				return
+			}
+			if responseFormat != "json" && responseFormat != "text" {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Maya supports response_format=json or text"})
+				return
+			}
+		default:
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported model"})
+			return
+		}
+
+		files := r.MultipartForm.File["file"]
+		if len(files) == 0 || files[0] == nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "audio file is required"})
+			return
+		}
+
+		forward, err := os.CreateTemp("/tmp", "asr-keyed-*")
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
+			return
+		}
+		defer cleanupFiles(forward)
+
+		writer := multipart.NewWriter(forward)
+		for key, values := range r.MultipartForm.Value {
+			if key == "model" || key == "language" || key == "context" {
+				continue
+			}
+			for _, value := range values {
+				_ = writer.WriteField(key, value)
+			}
+		}
+		if maya {
+			_ = writer.WriteField("language", language)
+			_ = writer.WriteField("context", context)
+		} else if language != "" && language != "auto" {
+			_ = writer.WriteField("language", language)
+		}
+		part, err := writer.CreateFormFile("file", files[0].Filename)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
+			return
+		}
+		source, err := files[0].Open()
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "could not read audio"})
+			return
+		}
+		_, copyErr := io.Copy(part, source)
+		_ = source.Close()
+		if copyErr != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "could not read audio"})
+			return
+		}
+		if err := writer.Close(); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare audio"})
+			return
+		}
+		if _, err := forward.Seek(0, io.SeekStart); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not stage audio"})
+			return
+		}
+
+		request, err := http.NewRequestWithContext(r.Context(), http.MethodPost, targetURL+"/v1/audio/transcriptions", forward)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not prepare request"})
+			return
+		}
+		request.Header.Set("Content-Type", writer.FormDataContentType())
+		if authorization := strings.TrimSpace(r.Header.Get("Authorization")); authorization != "" {
+			request.Header.Set("Authorization", authorization)
+		}
+		response, err := client.Do(request)
+		if err != nil {
+			log.Printf("keyed transcription request error: %T", err)
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "transcription engine unavailable"})
+			return
+		}
+		defer response.Body.Close()
+
+		w.Header().Set("Cache-Control", "no-store")
+		if !maya || response.StatusCode < 200 || response.StatusCode >= 300 {
+			w.Header().Set("Content-Type", response.Header.Get("Content-Type"))
+			w.WriteHeader(response.StatusCode)
+			_, _ = io.Copy(w, response.Body)
+			return
+		}
+
+		body, err := io.ReadAll(io.LimitReader(response.Body, 8<<20))
+		if err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "could not read the engine response"})
+			return
+		}
+		if responseFormat == "text" {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.WriteHeader(response.StatusCode)
+			_, _ = fmt.Fprint(w, romanizeMayaText(string(body), romanizer))
+			return
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(body, &payload); err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "invalid engine response"})
+			return
+		}
+		if text, ok := payload["text"].(string); ok {
+			payload["text"] = romanizeMayaText(text, romanizer)
+		}
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not encode the response"})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(response.StatusCode)
+		_, _ = w.Write(encoded)
 	}
 }
 
@@ -1087,24 +1266,7 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 	go resources.run()
 
 	mux := http.NewServeMux()
-	cohereTarget, err := url.Parse(asrURL)
-	if err != nil {
-		log.Printf("invalid ASR_URL: %T", err)
-		cohereTarget = &url.URL{Scheme: "http", Host: "127.0.0.1:8080"}
-	}
-	cohereProxy := httputil.NewSingleHostReverseProxy(cohereTarget)
-	cohereProxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, proxyErr error) {
-		log.Printf("keyed transcription proxy error: %T", proxyErr)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "transcription engine unavailable"})
-	}
-	mux.HandleFunc("/v1/audio/transcriptions", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			w.Header().Set("Allow", "POST")
-			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-			return
-		}
-		cohereProxy.ServeHTTP(w, r)
-	})
+	mux.HandleFunc("/v1/audio/transcriptions", keyedTranscriptionHandler(asrURL, mayaURL, client, mayaRomanizer))
 	statsHandler := func(internal bool) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet {

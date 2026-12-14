@@ -4,10 +4,10 @@ CPU-only speech-to-text with a public voice-notes UI and one keyed direct API. O
 Compose container runs the UI and both model engines; no GPU dependency.
 
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
-- Direct API: `POST https://stt.l3b.cc.cd/v1/audio/transcriptions` (public, Bearer key required; one path only, see below)
+- Direct API: `POST https://stt.l3b.cc.cd/v1/audio/transcriptions` (public, Bearer key required; one path only; `model=cohere` default or `model=maya`, see below)
 - Stack: native Compose at `/srv/compose/asr` · one `stt` container running the UI and both
   engines on container loopback (`127.0.0.1:8080` Cohere, `127.0.0.1:8081` Maya)
-- Image: `l3b/stt:1.7.0` (`sha256:2d9fdebc0cd16cb0d2ce0f1449178c315dce8c97a00b6f3d372868e85a6a1664`),
+- Image: `l3b/stt:1.7.1` (`sha256:db3d5241647ba60aa723b5852a05a11eeb3412820f24e97423ea1ac0517cba02`),
   built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
 - Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and
@@ -72,21 +72,20 @@ Maya on the same host with 4 threads; process RSS is about 1.29 GB during infere
 | Clip | Audio | Warm latency | Notes |
 |---|---:|---:|---|
 | `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~5.0–6.1 s | Natural Roman Hinglish; `MG` varied between `emji` and `mgi` |
-| `en_siddhant` synthetic Indian English | 8.0 s | ~2.7–2.9 s | Exact words; lowercase and unpunctuated |
-| Existing English `test30` | 30 s | ~8.8 s | Slower and less accurate than Cohere for English-only audio |
+| `en_siddhant` synthetic Indian English (historical; option removed) | 8.0 s | ~2.7–2.9 s | Exact words, but not good enough in normal use; use Cohere |
+| Existing English `test30` (historical) | 30 s | ~8.8 s | Slower and less accurate than Cohere |
 
 Same-clip comparison through the live UI proxy, warm, 4 threads:
 
 | Clip | Cohere | Maya | Accuracy read |
 |---|---:|---:|---|
-| 8.0 s `en_siddhant` Indian English | 0.69–0.73 s | 2.33–2.90 s | Both transcribed every word correctly; Cohere added punctuation and sentence case. Cohere is faster, so Maya is not claimed to be better for pure Indian English. |
+| 8.0 s `en_siddhant` Indian English (historical; option removed) | 0.69–0.73 s | 2.33–2.90 s | Both transcribed every word correctly, but Maya English was not good enough in normal use; use Cohere. |
 | 7.8 s `hi_ritvik` Hindi/Hinglish | 1.07 s | 5.0–6.1 s | Maya was near-exact (only `MG` became `emji`/`mgi`; `shuny`/`shunya` spelling). Cohere made several errors, including `Pentales` for `paintalis`, `no` for `nau`, and `yik the bay` for `ek dabaen`. |
 
-Accuracy ranks first, latency second: Maya wins the Hinglish clip; the Indian-English clip
-is a word-accuracy tie with Cohere ahead on formatting and latency. On these two samples
-neither model dominates, so Cohere stays the default and Maya is the Indian
-speech/code-switching option. Maya upstream focuses on Hindi/Hinglish; English is verified
-locally, not a promise of equal quality.
+Accuracy ranks first, latency second: Maya wins the Hinglish clip. Cohere remains the
+default for English and general use. Maya English was evaluated locally but removed from
+the product after live feedback; use Cohere for English. Maya upstream focuses on
+Hindi/Hinglish.
 
 Tara (`Trelis/tara`, Apache-2.0, revision
 `23ff1cf8e761ffcb8eb26840c3c8d78f16d8b219`) was evaluated three ways on the same host:
@@ -99,8 +98,8 @@ Tara (`Trelis/tara`, Apache-2.0, revision
 The quality was promising and its earlier offline evaluation scored 0% on the
 `hi_ritvik` clip, but this CPU cannot provide interactive latency. Tara was removed from
 the selector and is not deployed; these benchmark notes and its model caches are retained.
-The keyed `/v1` path remains Cohere-only; the selector affects only the browser
-`/api/transcribe` path.
+The keyed `/v1` path is model-aware; Cohere remains the default. The browser selector and
+keyed API share the same language mappings.
 
 ## Model selector and language modes
 
@@ -109,29 +108,28 @@ The UI exposes exactly two models:
 | Model | State | Role |
 |---|---|---|
 | Cohere Nano | enabled, default | English and 13 other languages; existing baseline |
-| Maya | enabled | Indian-accented English and Hindi–English code-switching; Q8_0 GGUF on loopback |
+| Maya | enabled | Hindi and Hinglish; Q8_0 GGUF on loopback |
 
 Maya is `maya-research/maya-transcribe` (Apache-2.0, revision
 `a7acd1a9e0a2476114e7456ef42a71fc3344fdb1`), converted to F16 GGUF with
 `models/convert-qwen3-asr-to-gguf.py` and quantized to Q8_0 with `crispasr-quantize`.
 
 Maya language modes use Maya's documented style prompts. The recognition hint and style
-are sent per request; both Hindi modes share the `hi` hint and differ only in the tested
+are sent per request; both Maya modes share the `hi` hint and differ only in the tested
 transcript style:
 
 | UI mode | Recognition hint | Maya style | Output |
 |---|---|---|---|
-| English | `en` | `style: mixed` | English text; verified locally, lowercase/unpunctuated |
 | Hinglish | `hi` | `style: mixed` | Roman Hinglish; English words stay in Latin where the model recognizes them |
 | Hindi | `hi` | `style: native` | Roman Hindi; English words are transliterated |
 
-Missing, legacy `auto`, or incompatible saved Maya language values fall back to
-Hindi/native. The Go proxy romanizes only Devanagari spans with the MIT-licensed
+Maya English is not offered; use Cohere. Missing, legacy `auto`, previously saved `en`, or
+incompatible saved Maya language values fall back to Hindi/native. The Go proxy romanizes only Devanagari spans with the MIT-licensed
 `github.com/budhash/gomanize` engine v1.2.1 (lexicon and re-ranker enabled): Latin English
 words, names, numbers, and punctuation are preserved, danda becomes a period, and
-sentences keep initial capitals. English-only Maya text passes through unchanged. This
-runs in-process in milliseconds and only for successful `POST /api/transcribe` with
-`model=maya`; Cohere, the keyed `/v1` path, and stored history are untouched.
+sentences keep initial capitals. Non-Devanagari spans pass through unchanged. This
+runs in-process in milliseconds for successful Maya responses on `/api/transcribe` and
+the keyed `/v1` route with `model=maya`; Cohere responses and stored history are untouched.
 
 The UI stores the last valid choice per model (`asr-language-cohere`,
 `asr-language-maya`), migrates the older single `asr-language` value, and keeps the choice
@@ -151,8 +149,8 @@ private `asr` hostname or UI.
 - Search, export/import JSON, text export, settings (model, model-specific language,
   silence removal, Automatic/Light/Dark), and storage management live in the tabbed gear
   sheet.
-- Model selector: **Cohere Nano** (default, Auto + 13 languages) and **Maya** (English,
-  Hinglish, Hindi). The selected model and per-model language are stored locally and sent
+- Model selector: **Cohere Nano** (default, Auto + 13 languages) and **Maya**
+  (Hinglish, Hindi). The selected model and per-model language are stored locally and sent
   as `model` and `language` on `/api/transcribe`. Missing model means Cohere; any other
   model is rejected. Maya ignores the Cohere language list.
 - Historical Devanagari transcripts use the self-hosted Noto Sans Devanagari subset; no
@@ -205,7 +203,7 @@ there.
 Build and deploy through native Compose:
 
 ```bash
-docker build --network host -t l3b/stt:1.7.0 \
+docker build --network host -t l3b/stt:1.7.1 \
   -f infrastructure/asr/Dockerfile.single infrastructure/asr
 sudo cp infrastructure/asr/compose.yaml /srv/compose/asr/docker-compose.yaml
 scripts/stack config asr
@@ -256,27 +254,40 @@ upload-size checks; the UI inserts the upstream key server-side.
 | `GET /api/stats` on `stt` | none (public) | public aggregate service metrics |
 | `GET /stats` on `stt` | none (public) | visual stats dashboard |
 | `GET /api/queue/{job}` on `stt` | none (public) | queue position only; `X-Job-Id` is sent by the UI |
-| `POST /v1/audio/transcriptions` on `stt` | Bearer, one path only | Phone Shortcut / direct API; Cohere-only |
+| `POST /v1/audio/transcriptions` on `stt` | Bearer, one path only | Phone Shortcut / direct API; `model=cohere` (default) or `model=maya` |
 | `GET /internal/stats` on container loopback | none (not routed) | aggregate metrics plus limits and process detail |
 
 ```bash
+# Cohere (missing model is also Cohere)
 curl -s https://stt.l3b.cc.cd/v1/audio/transcriptions \
   -H "Authorization: Bearer $CRISPASR_API_KEY" \
   -F "file=@meeting.wav" \
+  -F "model=cohere" \
+  -F "response_format=json"
+
+# Maya Hinglish / Hindi (Roman output)
+curl -s https://stt.l3b.cc.cd/v1/audio/transcriptions \
+  -H "Authorization: Bearer $CRISPASR_API_KEY" \
+  -F "file=@voice-note.m4a" \
+  -F "model=maya" \
+  -F "language=hinglish" \
   -F "response_format=json"
 ```
 
 The public UI's `/api/transcribe` accepts `file`, `model` (`cohere` or `maya`; absent
 means `cohere`; any other value is rejected), `language`, and `vad`. Cohere accepts
-`auto` or its 14 languages; Maya accepts `en`, `hinglish`, or `hi`, with missing/auto/
-incompatible values falling back to `hi`. The keyed `/v1` API remains Cohere-only and
-ignores UI model selection.
+`auto` or its 14 languages; Maya accepts `hinglish` or `hi`, with missing/auto/
+incompatible values falling back to `hi`. Maya English is not offered; use Cohere.
+The keyed `/v1` API accepts the same model selector: missing/empty means Cohere,
+`model=maya` routes to Maya, and an explicit Maya `language=en` is rejected. For Maya,
+`response_format` is limited to `json` or `text`; Cohere keeps the full format list.
 
 OpenAI-compatible fields are supported on `/v1`, including `language`, `response_format`
 (`json`, `verbose_json`, `text`, `srt`, `vtt`), `vad`, `chunk_seconds`, and `hotwords`.
-The server loads the model once and serializes inference through one worker; concurrent
-requests queue. For two truly concurrent streams, `--server-workers 2` doubles memory
-(~1.2 GB) with no aggregate throughput gain on this CPU.
+Maya's keyed route supports `json` and `text` and returns Roman script. The server loads
+the model once and serializes inference through one worker; concurrent requests queue.
+For two truly concurrent streams, `--server-workers 2` doubles memory (~1.2 GB) with no
+aggregate throughput gain on this CPU.
 
 ### Limits and behavior
 
@@ -304,26 +315,34 @@ OpenCode iOS composer mic is on-device and cannot use this service). Live Caddy 
 `@stt_keyed` on `stt.l3b.cc.cd`, before the public UI handler: only
 `POST /v1/audio/transcriptions`; other methods get 405; a request without an
 `Authorization: Bearer` header gets 401 at Caddy and never reaches the UI; the body is
-capped at 20 MB; the UI forwards the header to the Cohere engine, which still validates
-the key. Every other path on `stt` is unchanged. There is no Caddy rate limit (the build
+capped at 20 MB; the UI validates the model, forwards the header to the selected engine,
+and the engine still validates the key. Every other path on `stt` is unchanged. There is no Caddy rate limit (the build
 has no such module), so the key is the control. The phone has its own key, stored in
 1Password (HomeLab vault, item `ASR phone key (voice Shortcut)`), so it can be revoked
 without touching the UI proxy or other clients.
 
-Shortcut: Record Audio (finish on tap) -> Get Contents of URL (POST, header
-`Authorization: Bearer <key>`, form fields `file` = recording, `response_format` = `text`,
-`language` = `en`) -> Copy to Clipboard -> Show Notification. A 14 s clip returns in about
-1 s.
+Shortcut with a model menu: Record Audio (finish on tap) -> **Choose from Menu**
+(`English`, `Hinglish / Hindi`) -> Get Contents of URL (POST, header
+`Authorization: Bearer <key>`, form fields `file` = recording, `response_format` = `text`).
+
+- English: `model=cohere`, `language=en`.
+- Hinglish / Hindi: `model=maya`, `language=hinglish` (use `language=hi` only when you
+  deliberately want the native/Hindi style).
+
+The menu is one extra tap and is reliable. Automatic audio language detection is not done
+by the current stack; it would need a separate LID model and would still need a fallback.
+A 14 s Cohere clip returns in about 1 s; Maya Hinglish is slower (about 5–6 s for 7.8 s).
 
 Revoke: remove that key from the list in `secrets.env`, recreate `stt`, and delete the
 1Password item. Roll back the exposure: remove the `@stt_keyed` block from the live
 Caddyfile (backup `/BACKUP/asr-public-20261213/Caddyfile`) and run
 `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`.
 
-Verified 14 December 2026 on the one-container deployment: 200 with the keyed M4A,
-401 for missing/wrong key, 405 for GET, 404 for other `/v1` paths through the UI, 403 for
-`/v1/models` and `/backends` on the public host, `stt` UI 200, both engines healthy.
-The real iPhone Shortcut remains the owner's final check.
+Verified 14 December 2026 on the one-container deployment: 200 with the keyed Cohere
+M4A, 200 with keyed Maya Hinglish (JSON and text), 400 for keyed Maya English, 401 for
+missing/wrong key, 405 for GET, 404 for other `/v1` paths through the UI, 403 for
+`/v1/models` and `/backends` on the public host, `stt` UI 200, both engines healthy. The
+real iPhone Shortcut remains the owner's final check.
 
 ## Files
 

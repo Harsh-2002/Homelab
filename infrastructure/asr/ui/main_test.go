@@ -55,7 +55,7 @@ func TestResolveMayaMode(t *testing.T) {
 		{language: "", want: mayaMode{Language: "hi", Style: "style: native"}},
 		{language: "auto", want: mayaMode{Language: "hi", Style: "style: native"}},
 		{language: "hi", want: mayaMode{Language: "hi", Style: "style: native"}},
-		{language: "en", want: mayaMode{Language: "en", Style: "style: mixed"}},
+		{language: "en", want: mayaMode{Language: "hi", Style: "style: native"}},
 		{language: "hinglish", want: mayaMode{Language: "hi", Style: "style: mixed"}},
 		{language: "fr", want: mayaMode{Language: "hi", Style: "style: native"}},
 	}
