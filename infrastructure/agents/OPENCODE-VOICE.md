@@ -52,7 +52,8 @@ On the owner's server no hosted voice model is available, and the iOS composer m
 send audio to the server (checked in Caddy's access log: no voice or audio requests from the
 app). It cannot use the ASR service, and the app is closed source. Workaround: an iPhone
 Shortcut that records, posts to the keyed public endpoint on `stt.l3b.cc.cd` and copies the
-text; see [ASR](../asr/README.md#public-keyed-endpoint-for-the-phone-shortcut-13-december-2026).
+text; see the [Speak repository](https://github.com/Harsh-2002/Speak) for the API and
+Shortcut notes.
 The older notes below are history.
 
 ## Next step

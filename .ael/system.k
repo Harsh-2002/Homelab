@@ -86,7 +86,6 @@ ael.Component("applications") {
 
 impl.Bind(ref.component("applications")) {
     owns = [
-        impl.glob("infrastructure/asr/**"),
         impl.glob("infrastructure/homeassistant/**"),
         impl.glob("infrastructure/slate/**"),
         impl.glob("infrastructure/nivra/**"),
