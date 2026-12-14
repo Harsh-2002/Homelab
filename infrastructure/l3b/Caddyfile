@@ -72,7 +72,7 @@
 		# Keyed transcription API on the public stt host, owner-approved 2026-12-13
 		# for the phone Shortcut. Exactly one path, POST only, and a Bearer header is
 		# required before anything reaches the engine, which still checks the key.
-		# Every other /v1, /inference, /load and /backends path stays private on asr.
+		# Every other /v1, /inference, /load and /backends path stays loopback-only.
 		@stt_keyed {
 			host stt.l3b.cc.cd
 			path /v1/audio/transcriptions
@@ -85,7 +85,7 @@
 			request_body {
 				max_size 20MB
 			}
-			reverse_proxy asr-ui:8080
+			reverse_proxy stt:3000
 		}
 
 		# Public STT UI. This handler is deliberately before @outside and only
@@ -100,7 +100,7 @@
 				max_size 80MB
 			}
 			encode zstd gzip
-			reverse_proxy asr-ui:3000 {
+			reverse_proxy stt:3000 {
 				header_up X-Real-IP {remote_host}
 			}
 		}
@@ -163,36 +163,6 @@
 		@n8n host n8n.l3b.cc.cd
 		handle @n8n {
 			reverse_proxy n8n:5678
-		}
-
-		# Private API only. The public UI lives on stt.l3b.cc.cd; no UI paths
-		# are routed here.
-		@asr host asr.l3b.cc.cd
-		handle @asr {
-			request_body {
-				max_size 200MB
-			}
-			handle /v1/* {
-				reverse_proxy asr-ui:8080
-			}
-			handle /health {
-				reverse_proxy asr-ui:8080
-			}
-			handle /inference* {
-				reverse_proxy asr-ui:8080
-			}
-			handle /backends {
-				reverse_proxy asr-ui:8080
-			}
-			handle /load {
-				reverse_proxy asr-ui:8080
-			}
-			handle /internal/stats {
-				reverse_proxy asr-ui:3000
-			}
-			handle {
-				respond 404
-			}
 		}
 
 		@downloads host downloads.l3b.cc.cd

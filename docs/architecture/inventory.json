@@ -48,7 +48,7 @@
         "id": "asr",
         "label": "CrispASR / Cohere Nano + Maya + public web UI",
         "stack": "asr",
-        "state": "Native Compose stack with asr-ui (Cohere + UI) and asr-maya (Maya Q8_0); public HTTPS UI and keyed phone path at stt.l3b.cc.cd; asr.l3b.cc.cd private Cohere API; CPU-only; Cohere default, Maya Indian English/Hinglish; 600 s duration check, global/per-IP limits, queue feedback, public aggregate stats; browser history"
+        "state": "Native Compose stack with one stt container running Cohere + UI and Maya; both engines listen on container loopback; public HTTPS UI and keyed phone path at stt.l3b.cc.cd only; CPU-only; Cohere default, Maya Indian English/Hinglish; 600 s duration check, global/per-IP limits, queue feedback, public aggregate stats; browser history"
       },
       {
         "id": "pocketid",

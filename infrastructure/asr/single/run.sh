@@ -4,26 +4,49 @@ set -Eeuo pipefail
 : "${CRISPASR_API_KEYS:?CRISPASR_API_KEYS is required}"
 : "${ASR_API_KEY:?ASR_API_KEY is required}"
 
-ASR_PID=""
+COHERE_PID=""
+MAYA_PID=""
 UI_PID=""
 
 cleanup() {
   trap - TERM INT
-  if [[ -n "$UI_PID" ]] && kill -0 "$UI_PID" 2>/dev/null; then
-    kill -TERM "$UI_PID" 2>/dev/null || true
-  fi
-  if [[ -n "$ASR_PID" ]] && kill -0 "$ASR_PID" 2>/dev/null; then
-    kill -TERM "$ASR_PID" 2>/dev/null || true
-  fi
+  local pid
+  for pid in "$UI_PID" "$MAYA_PID" "$COHERE_PID"; do
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      kill -TERM "$pid" 2>/dev/null || true
+    fi
+  done
   wait || true
 }
 
 trap 'cleanup; exit 143' TERM INT
 
+wait_for_engine() {
+  local name=$1 pid=$2 port=$3 status
+  for _ in {1..120}; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      status=0
+      wait "$pid" || status=$?
+      echo "$name engine exited before becoming ready (status $status)" >&2
+      cleanup
+      exit "${status:-1}"
+    fi
+    if curl -fsS --max-time 2 "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo "$name engine health check timed out" >&2
+  cleanup
+  exit 1
+}
+
 cd /opt/crispasr
-/opt/crispasr/crispasr \
+
+# Both engines listen only on loopback. The UI is the only ingress.
+env -u ASR_API_KEY /opt/crispasr/crispasr \
   --server \
-  --host 0.0.0.0 \
+  --host 127.0.0.1 \
   --port 8080 \
   --backend cohere_v2 \
   -m /models/nano-q4.gguf \
@@ -31,30 +54,28 @@ cd /opt/crispasr
   -ck 35 \
   --vad \
   -vm /models/ggml-silero-v6.3.0.bin &
-ASR_PID=$!
+COHERE_PID=$!
 
-ready=0
-for _ in {1..90}; do
-  if ! kill -0 "$ASR_PID" 2>/dev/null; then
-    wait "$ASR_PID" || status=$?
-    echo "ASR engine exited before becoming ready" >&2
-    exit "${status:-1}"
-  fi
-  if curl -fsS --max-time 2 http://127.0.0.1:8080/health >/dev/null 2>&1; then
-    ready=1
-    break
-  fi
-  sleep 1
-done
-if [[ "$ready" -ne 1 ]]; then
-  echo "ASR engine health check timed out" >&2
-  cleanup
-  exit 1
-fi
+env -u ASR_API_KEY /opt/crispasr/crispasr \
+  --server \
+  --host 127.0.0.1 \
+  --port 8081 \
+  --backend qwen3 \
+  -m /models/maya-transcribe-q8_0.gguf \
+  -t 4 \
+  -l hi \
+  --vad \
+  -vm /models/ggml-silero-v6.3.0.bin \
+  --context "style: native" &
+MAYA_PID=$!
+
+wait_for_engine "Cohere" "$COHERE_PID" 8080
+wait_for_engine "Maya" "$MAYA_PID" 8081
 
 cd /opt/stt
 env -u CRISPASR_API_KEYS \
   ASR_URL=http://127.0.0.1:8080 \
+  MAYA_URL=http://127.0.0.1:8081 \
   MAX_UPLOAD_MB="${MAX_UPLOAD_MB:-70}" \
   MAX_AUDIO_SECONDS="${MAX_AUDIO_SECONDS:-600}" \
   GLOBAL_REQUESTS_PER_HOUR="${GLOBAL_REQUESTS_PER_HOUR:-60}" \
@@ -62,7 +83,7 @@ env -u CRISPASR_API_KEYS \
 UI_PID=$!
 
 set +e
-wait -n "$ASR_PID" "$UI_PID"
+wait -n "$COHERE_PID" "$MAYA_PID" "$UI_PID"
 status=$?
 set -e
 echo "a supervised process exited with status $status; stopping the container" >&2

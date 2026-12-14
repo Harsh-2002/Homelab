@@ -1,9 +1,9 @@
 name: asr
 services:
-  asr-ui:
-    image: l3b/stt:1.6.4
+  stt:
+    image: l3b/stt:1.7.0
     pull_policy: never
-    container_name: asr-ui
+    container_name: stt
     restart: unless-stopped
     read_only: true
     user: "10001:10001"
@@ -12,86 +12,30 @@ services:
     environment:
       HOME: /tmp
       ASR_URL: http://127.0.0.1:8080
-      MAYA_URL: http://maya:8080
+      MAYA_URL: http://127.0.0.1:8081
       MAX_UPLOAD_MB: "70"
       MAX_AUDIO_SECONDS: "600"
       GLOBAL_REQUESTS_PER_HOUR: "60"
-      APP_VERSION: "1.6.4"
+      APP_VERSION: "1.7.0"
       CRISPASR_API_KEYS: ${L3B_ASR_UI_CRISPASR_API_KEYS}
       ASR_API_KEY: ${L3B_ASR_UI_ASR_API_KEY}
-    mem_limit: 2048m
-    memswap_limit: 2048m
-    pids_limit: 320
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 448
     tmpfs:
-      - /tmp:size=768m,mode=1777
+      - /tmp:size=1g,mode=1777
     volumes:
       - /data/apps/asr/models:/models:ro
     expose:
       - "3000"
-      - "8080"
     networks:
       - l3b
-      - asr
     healthcheck:
       test: [CMD, /opt/stt/asr-ui, --healthcheck]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
-    labels:
-      com.centurylinklabs.watchtower.enable: "false"
-
-  maya:
-    image: l3b/stt:1.6.4
-    pull_policy: never
-    container_name: asr-maya
-    restart: unless-stopped
-    read_only: true
-    user: "10001:10001"
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    entrypoint: ["/opt/crispasr/crispasr"]
-    command:
-      - --server
-      - --host
-      - 0.0.0.0
-      - --port
-      - "8080"
-      - --backend
-      - qwen3
-      - -m
-      - /models/maya-transcribe-q8_0.gguf
-      - -t
-      - "4"
-      - -l
-      - hi
-      - --context
-      - "style: mixed"
-    environment:
-      HOME: /tmp
-      CRISPASR_API_KEYS: ${L3B_ASR_UI_CRISPASR_API_KEYS}
-    mem_limit: 2g
-    memswap_limit: 2g
-    pids_limit: 128
-    tmpfs:
-      - /tmp:size=256m,mode=1777
-    volumes:
-      - /data/apps/asr/models:/models:ro
-    expose:
-      - "8080"
-    networks:
-      - asr
-    healthcheck:
-      test: [CMD, curl, -fsS, http://127.0.0.1:8080/health]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
+      start_period: 90s
     logging:
       driver: json-file
       options:
@@ -102,6 +46,4 @@ services:
 
 networks:
   l3b:
-    external: true
-  asr:
     external: true

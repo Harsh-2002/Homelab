@@ -14,6 +14,7 @@ import (
 	"mime/multipart"
 	"net"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"os/exec"
@@ -53,10 +54,32 @@ var allowedExtensions = map[string]bool{
 	".flac": true,
 }
 
-var allowedLanguages = map[string]bool{
+var cohereLanguages = map[string]bool{
 	"en": true, "fr": true, "de": true, "it": true, "es": true, "pt": true,
 	"el": true, "nl": true, "pl": true, "zh": true, "ja": true, "ko": true,
-	"vi": true, "ar": true, "hi": true,
+	"vi": true, "ar": true,
+}
+
+type mayaMode struct {
+	Language string
+	Style    string
+}
+
+func validCohereLanguage(language string) bool {
+	return language == "" || language == "auto" || cohereLanguages[language]
+}
+
+func resolveMayaMode(language string) mayaMode {
+	switch language {
+	case "en":
+		return mayaMode{Language: "en", Style: "style: mixed"}
+	case "hinglish":
+		return mayaMode{Language: "hi", Style: "style: mixed"}
+	default:
+		// Missing, legacy auto, hi, and incompatible saved values use the
+		// documented Hindi/native mode. The proxy romanizes the result.
+		return mayaMode{Language: "hi", Style: "style: native"}
+	}
 }
 
 type statusWriter struct {
@@ -1064,6 +1087,24 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 	go resources.run()
 
 	mux := http.NewServeMux()
+	cohereTarget, err := url.Parse(asrURL)
+	if err != nil {
+		log.Printf("invalid ASR_URL: %T", err)
+		cohereTarget = &url.URL{Scheme: "http", Host: "127.0.0.1:8080"}
+	}
+	cohereProxy := httputil.NewSingleHostReverseProxy(cohereTarget)
+	cohereProxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, proxyErr error) {
+		log.Printf("keyed transcription proxy error: %T", proxyErr)
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "transcription engine unavailable"})
+	}
+	mux.HandleFunc("/v1/audio/transcriptions", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", "POST")
+			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+			return
+		}
+		cohereProxy.ServeHTTP(w, r)
+	})
 	statsHandler := func(internal bool) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet {
@@ -1209,23 +1250,28 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, asrURL+"/health", nil)
-		if err != nil {
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
-			return
-		}
-		response, err := client.Do(request)
-		if err != nil {
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
-			return
-		}
-		defer response.Body.Close()
-		_, _ = io.Copy(io.Discard, response.Body)
-		if response.StatusCode != http.StatusOK {
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
-			return
+		for _, upstream := range []string{asrURL, mayaURL} {
+			if upstream == "" {
+				continue
+			}
+			request, err := http.NewRequestWithContext(ctx, http.MethodGet, upstream+"/health", nil)
+			if err != nil {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+				return
+			}
+			response, err := client.Do(request)
+			if err != nil {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+				return
+			}
+			_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
+			_ = response.Body.Close()
+			if response.StatusCode != http.StatusOK {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+				return
+			}
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
@@ -1354,20 +1400,20 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 			vad = parsed
 		}
 
-		language := strings.TrimSpace(r.FormValue("language"))
-		if language != "" && language != "auto" && !allowedLanguages[language] {
-			stats.reject("invalid")
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported language"})
-			return
-		}
-
+		language := strings.ToLower(strings.TrimSpace(r.FormValue("language")))
 		model := strings.ToLower(strings.TrimSpace(r.FormValue("model")))
 		if model == "" {
 			model = "cohere"
 		}
 		targetURL := asrURL
+		maya := mayaMode{}
 		switch model {
 		case "cohere":
+			if !validCohereLanguage(language) {
+				stats.reject("invalid")
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported language"})
+				return
+			}
 		case "maya":
 			if mayaURL == "" {
 				stats.reject("unavailable")
@@ -1375,6 +1421,7 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 				return
 			}
 			targetURL = mayaURL
+			maya = resolveMayaMode(language)
 		default:
 			stats.reject("invalid")
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported model"})
@@ -1430,7 +1477,8 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 		}
 		_ = writer.WriteField("vad", strconv.FormatBool(vad))
 		if model == "maya" {
-			_ = writer.WriteField("context", "style: mixed")
+			_ = writer.WriteField("language", maya.Language)
+			_ = writer.WriteField("context", maya.Style)
 		} else if language != "" && language != "auto" {
 			_ = writer.WriteField("language", language)
 		}

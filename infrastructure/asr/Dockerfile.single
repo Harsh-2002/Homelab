@@ -14,10 +14,11 @@ COPY single/run.sh /opt/stt/run.sh
 
 ENV HOME=/tmp \
     ASR_URL=http://127.0.0.1:8080 \
+    MAYA_URL=http://127.0.0.1:8081 \
     MAX_UPLOAD_MB=70 \
     MAX_AUDIO_SECONDS=600 \
     GLOBAL_REQUESTS_PER_HOUR=60 \
-    APP_VERSION=1.6.4
+    APP_VERSION=1.7.0
 
 USER 10001:10001
 WORKDIR /opt/stt

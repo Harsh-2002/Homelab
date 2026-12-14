@@ -7,7 +7,7 @@
   const STORE = "entries";
   const MAX_UPLOAD = 64 * 1024 * 1024;
   const MAX_RECORD_MS = 10 * 60 * 1000;
-  const LANGUAGE_OPTIONS = [
+  const COHERE_LANGUAGE_OPTIONS = [
     ["auto", "Auto"],
     ["en", "English"],
     ["fr", "French"],
@@ -24,6 +24,15 @@
     ["vi", "Vietnamese"],
     ["ar", "Arabic"],
   ];
+  const MAYA_LANGUAGE_OPTIONS = [
+    ["en", "English", "English speech; English text out. Verified locally; Maya is tuned for Hindi and Hinglish."],
+    ["hinglish", "Hinglish", "Hindi + English speech; Roman Hinglish out. Uses a Hindi recognition hint; English words stay in English."],
+    ["hi", "Hindi", "Hindi speech; Roman Hindi out. Uses a Hindi recognition hint; English words are transliterated."],
+  ];
+  const LANGUAGE_OPTIONS_BY_MODEL = {
+    cohere: COHERE_LANGUAGE_OPTIONS,
+    maya: MAYA_LANGUAGE_OPTIONS,
+  };
   const THEME_OPTIONS = [
     ["system", "Automatic"],
     ["light", "Light"],
@@ -31,7 +40,7 @@
   ];
   const MODEL_OPTIONS = [
     ["cohere", "Cohere Nano", "English and 13 other languages"],
-    ["maya", "Maya", "Hindi and Hinglish"],
+    ["maya", "Maya", "Indian English, Hindi and Hinglish"],
   ];
   const EMPTY_VARIANTS = [
     ["Speak.", "It becomes text."],
@@ -84,6 +93,7 @@
     sheetTabs: Array.from(document.querySelectorAll(".sheet-tab")),
     modelChips: $("model-chips"),
     langChips: $("lang-chips"),
+    languageNote: $("language-note"),
     vad: $("vad"),
     themeChips: $("theme-chips"),
     searchOpen: $("search-open"),
@@ -143,6 +153,7 @@
   let pinnedToLatest = true;
   let latestScrollUntil = 0;
   let settings = { model: "cohere", language: "auto", vad: true, theme: "system" };
+  let languageByModel = { cohere: "auto", maya: "hi" };
 
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -793,9 +804,44 @@
     );
   }
 
+  function languageOptions(model) {
+    return LANGUAGE_OPTIONS_BY_MODEL[model] || COHERE_LANGUAGE_OPTIONS;
+  }
+
+  function defaultLanguage(model) {
+    return model === "maya" ? "hi" : "auto";
+  }
+
+  function validLanguage(model, value) {
+    return languageOptions(model).some(([option]) => option === value);
+  }
+
+  function languageNote(model, value) {
+    const option = languageOptions(model).find(([optionValue]) => optionValue === value);
+    if (model === "maya") return option ? option[2] : MAYA_LANGUAGE_OPTIONS[2][2];
+    if (value === "auto") return "Auto detects the spoken language. Cohere supports 14 languages; no Hindi.";
+    return `${option ? option[1] : value} is sent as Cohere's language hint. Auto is the default.`;
+  }
+
+  function persistLanguage(model, value) {
+    try {
+      localStorage.setItem(`asr-language-${model}`, value);
+    } catch (error) {
+      /* Optional. */
+    }
+  }
+
+  function renderLanguage() {
+    buildChips(els.langChips, languageOptions(settings.model), settings.language, setLanguage);
+    if (els.languageNote) els.languageNote.textContent = languageNote(settings.model, settings.language);
+  }
+
   function setModel(value) {
-    if (!MODEL_OPTIONS.some(([option, , , disabled]) => option === value && !disabled)) return;
+    if (!MODEL_OPTIONS.some(([option]) => option === value)) return;
     settings.model = value;
+    settings.language = validLanguage(value, languageByModel[value]) ? languageByModel[value] : defaultLanguage(value);
+    languageByModel[value] = settings.language;
+    persistLanguage(value, settings.language);
     try {
       localStorage.setItem("asr-model", value);
     } catch (error) {
@@ -804,18 +850,18 @@
     for (const chip of els.modelChips.querySelectorAll(".chip")) {
       chip.setAttribute("aria-pressed", String(chip.dataset.value === value));
     }
+    renderLanguage();
   }
 
   function setLanguage(value) {
+    if (!validLanguage(settings.model, value)) return;
     settings.language = value;
-    try {
-      localStorage.setItem("asr-language", value);
-    } catch (error) {
-      /* Optional. */
-    }
+    languageByModel[settings.model] = value;
+    persistLanguage(settings.model, value);
     for (const chip of els.langChips.querySelectorAll(".chip")) {
       chip.setAttribute("aria-pressed", String(chip.dataset.value === value));
     }
+    if (els.languageNote) els.languageNote.textContent = languageNote(settings.model, value);
   }
 
   function setVad(value) {
@@ -833,16 +879,31 @@
       const theme = localStorage.getItem("asr-theme");
       if (theme === "light" || theme === "dark" || theme === "system") settings.theme = theme;
       const model = localStorage.getItem("asr-model");
-      if (model && MODEL_OPTIONS.some(([value, , , disabled]) => value === model && !disabled)) settings.model = model;
-      const language = localStorage.getItem("asr-language");
-      if (language && LANGUAGE_OPTIONS.some(([value]) => value === language)) settings.language = language;
+      if (model && MODEL_OPTIONS.some(([value]) => value === model)) settings.model = model;
+      const legacyLanguage = localStorage.getItem("asr-language");
+      const storedCohere = localStorage.getItem("asr-language-cohere");
+      const storedMaya = localStorage.getItem("asr-language-maya");
+      const cohere = validLanguage("cohere", storedCohere)
+        ? storedCohere
+        : validLanguage("cohere", legacyLanguage)
+          ? legacyLanguage
+          : "auto";
+      const maya = validLanguage("maya", storedMaya)
+        ? storedMaya
+        : validLanguage("maya", legacyLanguage)
+          ? legacyLanguage
+          : "hi";
+      languageByModel = { cohere, maya };
+      settings.language = languageByModel[settings.model];
+      persistLanguage("cohere", cohere);
+      persistLanguage("maya", maya);
       const vad = localStorage.getItem("asr-vad");
       if (vad === "0" || vad === "1") settings.vad = vad === "1";
     } catch (error) {
       /* Defaults. */
     }
     buildChips(els.modelChips, MODEL_OPTIONS, settings.model, setModel);
-    buildChips(els.langChips, LANGUAGE_OPTIONS, settings.language, setLanguage);
+    renderLanguage();
     buildChips(els.themeChips, THEME_OPTIONS, settings.theme, applyTheme);
     setVad(settings.vad);
     applyTheme(settings.theme);
