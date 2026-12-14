@@ -69,14 +69,13 @@
 			}
 		}
 
-		# Canonical keyed transcription endpoint on the public stt host. The older
-		# /v1/audio/transcriptions path remains an alias for the existing phone
-		# Shortcut. Exactly these paths, POST only, and a Bearer header is required
-		# before anything reaches the UI, which forwards to the selected engine.
-		# Every other /v1, /inference, /load and /backends path stays loopback-only.
+		# Keyed transcription endpoint on the public stt host. Exactly this path,
+		# POST only, and a Bearer header is required before anything reaches the UI,
+		# which forwards to the selected engine. Every other /v1, /inference, /load
+		# and /backends path stays loopback-only.
 		@stt_keyed {
 			host stt.l3b.cc.cd
-			path /v1/transcribe /v1/audio/transcriptions
+			path /v1/transcribe
 		}
 		handle @stt_keyed {
 			@stt_not_post not method POST

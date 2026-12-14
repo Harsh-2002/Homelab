@@ -4,10 +4,10 @@ CPU-only speech-to-text with a public voice-notes UI and one keyed direct API. O
 Compose container runs the UI and both model engines; no GPU dependency.
 
 - UI: `https://stt.l3b.cc.cd` (public, no login, rate-limited)
-- Direct API: `POST https://stt.l3b.cc.cd/v1/transcribe` (public, Bearer key required; `model=cohere` default or `model=maya`; the old `/v1/audio/transcriptions` path remains an alias)
+- Direct API: `POST https://stt.l3b.cc.cd/v1/transcribe` (public, Bearer key required; `model=cohere` default or `model=maya`)
 - Stack: native Compose at `/srv/compose/asr` · one `stt` container running the UI and both
   engines on container loopback (`127.0.0.1:8080` Cohere, `127.0.0.1:8081` Maya)
-- Image: `l3b/stt:1.7.2` (`sha256:a7d7b5f0bea932b20e916cd7ac088a30cfa72bfc3002a33b180e84945e6c1a87`),
+- Image: `l3b/stt:1.7.3` (`sha256:8761d87cda33ddc3562803ca9dccffe8c9f2921310db6392f94e9e676f07aa9a`),
   built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
 - Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and
@@ -162,9 +162,8 @@ private `asr` hostname or UI.
   storage is origin-isolated but not encrypted at rest; clearing site data clears
   history.
 - The browser never receives an ASR key. `stt` injects the upstream key server-side for
-  `POST /api/transcribe`. The keyed `/v1/transcribe` path (with its legacy
-  `/v1/audio/transcriptions` alias) forwards the
-  caller's Bearer header to the Cohere engine; the engine validates it.
+  `POST /api/transcribe`. The keyed `/v1/transcribe` path forwards the caller's Bearer
+  header to the selected engine; the engine validates it.
 - The proxy rebuilds multipart uploads with only `file`, `model`, an allowlisted
   `language`, `vad`, and the Maya per-mode `context`; `response_format` is fixed to JSON
   and the upstream filename is fixed. Same-origin checks include scheme and port. Cohere
@@ -191,9 +190,8 @@ private `asr` hostname or UI.
   fonts, scripts, analytics, or CDN requests.
 
 **Public exposure is the UI plus the keyed engine endpoint.** Caddy has a positive `stt` path
-allowlist for the UI, `/api/*`, `/stats*`, and `POST /v1/transcribe` (plus the
-`/v1/audio/transcriptions` alias) for the
-phone Shortcut. The browser routes are free/public and rate-limited even if called by a
+allowlist for the UI, `/api/*`, `/stats*`, and `POST /v1/transcribe` for the phone
+Shortcut. The browser routes are free/public and rate-limited even if called by a
 script. All other `/v1/*`, `/health`, `/inference*`, `/backends`, `/load`, and engine
 management paths are not routed on `stt`; the engines listen only on container loopback.
 `asr.l3b.cc.cd` has no Caddy block and its public DNS record was removed on 14 December
@@ -205,7 +203,7 @@ there.
 Build and deploy through native Compose:
 
 ```bash
-docker build --network host -t l3b/stt:1.7.2 \
+docker build --network host -t l3b/stt:1.7.3 \
   -f infrastructure/asr/Dockerfile.single infrastructure/asr
 sudo cp infrastructure/asr/compose.yaml /srv/compose/asr/docker-compose.yaml
 scripts/stack config asr
@@ -256,8 +254,7 @@ upload-size checks; the UI inserts the upstream key server-side.
 | `GET /api/stats` on `stt` | none (public) | public aggregate service metrics |
 | `GET /stats` on `stt` | none (public) | visual stats dashboard |
 | `GET /api/queue/{job}` on `stt` | none (public) | queue position only; `X-Job-Id` is sent by the UI |
-| `POST /v1/transcribe` on `stt` | Bearer | Canonical Shortcut/direct API; `model=cohere` (default) or `model=maya` |
-| `POST /v1/audio/transcriptions` on `stt` | Bearer | Legacy alias for the same handler |
+| `POST /v1/transcribe` on `stt` | Bearer | Shortcut/direct API; `model=cohere` (default) or `model=maya` |
 | `GET /internal/stats` on container loopback | none (not routed) | aggregate metrics plus limits and process detail |
 
 ```bash
@@ -316,8 +313,7 @@ aggregate throughput gain on this CPU.
 Owner-approved so an iPhone Shortcut can transcribe from anywhere without WireGuard (the
 OpenCode iOS composer mic is on-device and cannot use this service). Live Caddy handler
 `@stt_keyed` on `stt.l3b.cc.cd`, before the public UI handler: only
-`POST /v1/transcribe` (and its legacy alias `POST /v1/audio/transcriptions`); other
-methods get 405; a request without an
+`POST /v1/transcribe`; other methods get 405; a request without an
 `Authorization: Bearer` header gets 401 at Caddy and never reaches the UI; the body is
 capped at 20 MB; the UI validates the model, forwards the header to the selected engine,
 and the engine still validates the key. Every other path on `stt` is unchanged. There is no Caddy rate limit (the build
@@ -343,9 +339,9 @@ Revoke: remove that key from the list in `secrets.env`, recreate `stt`, and dele
 Caddyfile (backup `/BACKUP/asr-public-20261213/Caddyfile`) and run
 `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`.
 
-Verified 14 December 2026 on the one-container deployment: 200 on both the canonical
-`/v1/transcribe` and legacy `/v1/audio/transcriptions` paths with keyed Cohere M4A, 200
-with keyed Maya Hinglish (JSON and text), 400 for keyed Maya English, 401 for
+Verified 14 December 2026 on the one-container deployment: 200 with keyed Cohere M4A on
+`/v1/transcribe`, 200 with keyed Maya Hinglish (JSON and text), 400 for keyed Maya
+English, 401 for
 missing/wrong key, 405 for GET, 404 for other `/v1` paths through the UI, 403 for
 `/v1/models` and `/backends` on the public host, `stt` UI 200, both engines healthy. The
 real iPhone Shortcut remains the owner's final check.

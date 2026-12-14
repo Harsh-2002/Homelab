@@ -1268,7 +1268,6 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 	mux := http.NewServeMux()
 	keyed := keyedTranscriptionHandler(asrURL, mayaURL, client, mayaRomanizer)
 	mux.HandleFunc("/v1/transcribe", keyed)
-	mux.HandleFunc("/v1/audio/transcriptions", keyed)
 	statsHandler := func(internal bool) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet {
