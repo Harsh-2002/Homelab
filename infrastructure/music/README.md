@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `8ddcb6f`, `registry.l3b.cc.cd/music@sha256:81ab0a0ba7338da00c53dd78fdd96d4c7bec804bcac7e9756cb2a255776a12de` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `687f686`, `registry.l3b.cc.cd/music@sha256:8751062643f35007115dc7eec6ddf8a7d5d91e19d6ecf2e2df7171cba97b6207` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,19 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Now Playing side-panel overflow — 2026-12-14
+
+The right panel keeps Save, Play all, and the queue buttons within its
+background when a track is selected from Related. The new geometry check
+reproduced the overflow on the previous image. All 19 Now Playing panel
+checks passed against the candidate across two fixture runs.
+
+The first rollout rolled back on an ingress 502 during startup. The retry
+waited for readiness and passed ingress, Radio access, and station state checks.
+Rollback backup: `/BACKUP/buzz-related-panel-20261214T080001Z`; restore the
+protected image pin to `registry.l3b.cc.cd/music@sha256:81ab0a0ba7338da00c53dd78fdd96d4c7bec804bcac7e9756cb2a255776a12de`
+and run `sudo /home/dev/Homelab/scripts/stack up music music`.
 
 ### Single-line Radio credits — 2026-12-12
 
