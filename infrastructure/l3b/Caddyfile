@@ -69,13 +69,14 @@
 			}
 		}
 
-		# Keyed transcription API on the public stt host, owner-approved 2026-12-13
-		# for the phone Shortcut. Exactly one path, POST only, and a Bearer header is
-		# required before anything reaches the engine, which still checks the key.
+		# Canonical keyed transcription endpoint on the public stt host. The older
+		# /v1/audio/transcriptions path remains an alias for the existing phone
+		# Shortcut. Exactly these paths, POST only, and a Bearer header is required
+		# before anything reaches the UI, which forwards to the selected engine.
 		# Every other /v1, /inference, /load and /backends path stays loopback-only.
 		@stt_keyed {
 			host stt.l3b.cc.cd
-			path /v1/audio/transcriptions
+			path /v1/transcribe /v1/audio/transcriptions
 		}
 		handle @stt_keyed {
 			@stt_not_post not method POST

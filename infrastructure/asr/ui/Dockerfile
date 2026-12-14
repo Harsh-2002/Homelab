@@ -13,7 +13,7 @@ RUN apk add --no-cache ffmpeg
 COPY --from=build /asr-ui /asr-ui
 
 ENV HOME=/tmp \
-    APP_VERSION=1.7.1
+    APP_VERSION=1.7.2
 USER 10001:10001
 EXPOSE 3000
 
