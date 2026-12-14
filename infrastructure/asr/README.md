@@ -7,7 +7,7 @@ Compose stack, two active models, no GPU dependency.
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Phone API: `POST https://stt.l3b.cc.cd/v1/audio/transcriptions` (public, Bearer key required; one path only, see below)
 - Stack: native Compose at `/srv/compose/asr` · `asr-ui` (public UI + Cohere engine) and `asr-maya` (private Maya worker)
-- Image: `l3b/stt:1.6.3` (`sha256:1210e940af80589822347d7833f38a3bd16e57738196bf1932f08657622108a8`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
+- Image: `l3b/stt:1.6.4` (`sha256:a51811f276564703ebc8b74eb10083e4bae207613a42b26b2aafea5a59c6a818`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
 - Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and `maya-research/maya-transcribe` converted to Q8_0 GGUF (961 MiB). Both Apache 2.0.
 - Data: `/data/apps/asr/models` (read-only in containers). API keys are interpolated by Compose from `/srv/compose/asr/secrets.env` (`L3B_ASR_UI_CRISPASR_API_KEYS`, comma-separated; `L3B_ASR_UI_ASR_API_KEY` is the UI proxy's key). `/data/apps/asr/runtime.env` and `ui.env` are leftovers from the Portainer layout and are not read by the running container.
@@ -58,15 +58,14 @@ For continuous audio, send `vad=false`; for meetings/interviews leave the server
 on. With VAD on, the response keeps one segment per speech region, so timestamps remain
 usable.
 
-## Model selector and candidates (14 December 2026)
+## Model selector (14 December 2026)
 
-The UI exposes three friendly labels:
+The UI exposes exactly two friendly labels:
 
 | Model | State | Role |
 |---|---|---|
 | Cohere Nano | enabled, default | English and 13 other languages; existing baseline |
-| Maya | enabled | Hindi and Hinglish; Q8_0 GGUF on the private `asr-maya` worker |
-| Tara | disabled | Evaluated but not interactive on this CPU |
+| Maya | enabled | Indian-accented English and Hindi–English code-switching; Q8_0 GGUF on the private `asr-maya` worker |
 
 Maya is `maya-research/maya-transcribe` (Apache-2.0, revision
 `a7acd1a9e0a2476114e7456ef42a71fc3344fdb1`), converted to F16 GGUF with
@@ -83,8 +82,20 @@ untouched. Measured on the lab host with 4 threads; process RSS ~1.29 GB during 
 | Clip | Audio | Warm latency | Notes |
 |---|---:|---:|---|
 | `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~5.2–6.0 s | Natural Roman Hinglish; `mg` became `emji` |
-| `en_siddhant` synthetic Indian English | 8.0 s | ~2.4 s | Exact transcript |
+| `en_siddhant` synthetic Indian English | 8.0 s | ~2.4 s | Exact words; lowercase and unpunctuated |
 | Existing English `test30` | 30 s | ~8.8 s | Slower and less accurate than Cohere for English-only audio |
+
+Same-clip comparison through the live UI proxy, warm, 4 threads (14 December 2026):
+
+| Clip | Cohere | Maya | Accuracy read |
+|---|---:|---:|---|
+| 8.0 s `en_siddhant` Indian English | 0.69 s | 2.33 s | Cohere and Maya both transcribed every word correctly; Cohere added punctuation and sentence case. Cohere is faster, so Maya is not claimed to be better for pure Indian English. |
+| 7.8 s `hi_ritvik` Hindi/Hinglish | 1.07 s | 5.14 s | Maya was near-exact (only `MG` became `emji`; `shuny`/`shunya` spelling). Cohere made several errors, including `Pentales` for `paintalis`, `no` for `nau`, and `yik the bay` for `ek dabaen`. |
+
+Accuracy ranks first, latency second: Maya wins the Hinglish clip; the Indian-English clip
+is a word-accuracy tie with Cohere ahead on formatting and latency. On these two samples
+neither model dominates, so Cohere stays the default and Maya is the Indian
+speech/code-switching option.
 
 Tara (`Trelis/tara`, Apache-2.0, revision
 `23ff1cf8e761ffcb8eb26840c3c8d78f16d8b219`) was evaluated three ways on the same host:
@@ -94,14 +105,18 @@ Tara (`Trelis/tara`, Apache-2.0, revision
   inject Tara's `<|mixedcode|>` token.
 - CrispASR Whisper F16: **137 s for 7.8 s audio** (~0.06×).
 
-The quality was promising, but this CPU cannot provide interactive latency. Tara is shown
-disabled rather than silently substituting another model. The public keyed `/v1` path
+The quality was promising and its earlier offline evaluation scored 0% on the
+`hi_ritvik` clip, but this CPU cannot provide interactive latency. Tara was
+therefore removed from the selector and is not deployed; these benchmark notes and its
+model caches are retained. The public keyed `/v1` path
 remains Cohere-only; the selector affects only the browser `/api/transcribe` path.
 
-Normalized word-error rate on the single synthetic `hi_ritvik` clip (22 words, same
-romanizer applied to the reference): Maya 4.5% (one `mg`/`emji` substitution), Tara 0%,
-Cohere not directly comparable because it returned Latin transliteration. On the 8.0 s synthetic Indian-English `en_siddhant` clip,
-Maya and Cohere both scored 0%. These are smoke tests, not a Hinglish benchmark;
+On `hi_ritvik`, Maya's Roman output matched the 22-word reference except
+`MG`→`emji` and `shuny`/`shunya` spelling; the earlier 4.5% figure counted only the
+`emji` substitution. Cohere kept the meaning but produced several word errors,
+including `Pentales` for `paintalis`, `no` for `nau`, and `yik the bay` for
+`ek dabaen`. On `en_siddhant`, both transcribed every word; Cohere added punctuation
+and sentence case. These are smoke tests, not a Hinglish benchmark;
 Anurag's own voice and a larger Hinglish set still need testing.
 
 ## Web UI
@@ -117,12 +132,12 @@ the UI.
   feedback), download, and delete with undo. No overflow menu.
 - Search, export/import JSON, text export, settings (model, language, silence removal,
   Automatic/Light/Dark), and storage management live in the tabbed gear sheet.
-- Model selector: **Cohere Nano** (default, English + 13 languages), **Maya** (Hindi and
-  Hinglish), and disabled **Tara**. The selected model is stored locally and sent as
-  `model` on `/api/transcribe`. Missing model means Cohere; unknown models are rejected.
-  Maya ignores the UI language selector and returns **Roman Hinglish** while preserving
-  Latin English words and names. Existing history is not rewritten. Tara is omitted from
-  inference because its CPU latency is not interactive.
+- Model selector: **Cohere Nano** (default, English + 13 languages) and **Maya**
+  (Indian-accented English and Hindi–English code-switching). The selected model is
+  stored locally and sent as `model` on `/api/transcribe`. Missing model means Cohere;
+  any other value is rejected. Maya ignores the UI language selector and returns
+  **Roman Hinglish** while preserving Latin English words and names. Existing history
+  is not rewritten.
 - Historical Devanagari transcripts use the self-hosted Noto Sans Devanagari subset; no
   external font request.
 - History is stored **only** in the browser (IndexedDB). It reads chronologically:
@@ -174,7 +189,7 @@ host.
 Build and deploy through native Compose:
 
 ```bash
-docker build --network host -t l3b/stt:1.6.3 -f infrastructure/asr/Dockerfile.single infrastructure/asr
+docker build --network host -t l3b/stt:1.6.4 -f infrastructure/asr/Dockerfile.single infrastructure/asr
 sudo cp infrastructure/asr/compose.yaml /srv/compose/asr/docker-compose.yaml
 scripts/stack config asr
 scripts/stack up asr asr-ui maya
@@ -230,7 +245,7 @@ curl -s https://asr.l3b.cc.cd/v1/audio/transcriptions \
 ```
 
 The public UI's `/api/transcribe` accepts `file`, `model` (`cohere` or `maya`; absent
-means `cohere`; `tara` and unknown values are rejected), `language`, and `vad`. The private
+means `cohere`; any other value is rejected), `language`, and `vad`. The private
 `/v1` API remains Cohere-only and ignores UI model selection.
 
 OpenAI-compatible fields are supported, including `language`, `response_format`

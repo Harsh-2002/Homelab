@@ -1375,10 +1375,6 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 				return
 			}
 			targetURL = mayaURL
-		case "tara":
-			stats.reject("unavailable")
-			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Tara is too slow on this CPU; choose Cohere Nano or Maya."})
-			return
 		default:
 			stats.reject("invalid")
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unsupported model"})

@@ -32,7 +32,6 @@
   const MODEL_OPTIONS = [
     ["cohere", "Cohere Nano", "English and 13 other languages"],
     ["maya", "Maya", "Hindi and Hinglish"],
-    ["tara", "Tara", "Too slow for interactive use on this CPU", true],
   ];
   const EMPTY_VARIANTS = [
     ["Speak.", "It becomes text."],
