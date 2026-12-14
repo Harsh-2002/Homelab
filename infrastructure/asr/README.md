@@ -11,8 +11,8 @@ Compose container runs the UI and both model engines; no GPU dependency.
   built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
 - Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and
-  `maya-research/maya-transcribe` converted to F16 GGUF and quantized to Q4_K (602 MiB;
-  Q8_0 961 MiB retained for rollback). Both Apache 2.0.
+  `maya-research/maya-transcribe` converted to F16 GGUF and quantized to Q4_K (602 MiB).
+  Both Apache 2.0.
 - Data: `/data/apps/asr/models` (read-only in the container). API keys are interpolated by
   Compose from `/srv/compose/asr/secrets.env` (`L3B_ASR_UI_CRISPASR_API_KEYS`,
   comma-separated; `L3B_ASR_UI_ASR_API_KEY` is the UI proxy's upstream key).
@@ -118,8 +118,7 @@ Maya is `maya-research/maya-transcribe` (Apache-2.0, revision
 `models/convert-qwen3-asr-to-gguf.py` and quantized from F16 to Q4_K with `crispasr-quantize`.
 Q4_K was selected after a 14 December benchmark: about 24% faster than Q8_0 on the
 i5-9400T; FLEURS Hindi WER 11.74% vs 10.68% for Q8_0, MUCS Hinglish 35.91% vs
-37.02%; the 7.8 s Hinglish smoke clip produced the same text. Q8_0 remains at
-`/data/apps/asr/models/maya-transcribe-q8_0.gguf` for rollback.
+37.02%; the 7.8 s Hinglish smoke clip produced the same text.
 
 Maya language modes use Maya's documented style prompts. The recognition hint and style
 are sent per request; both Maya modes share the `hi` hint and differ only in the tested
@@ -236,10 +235,8 @@ rather than running both models at once. Killing the Maya engine on the final de
 stopped the container with status 143; Docker restarted it and `/api/health` was healthy
 again in about 6 seconds.
 
-Backup and rollback for the one-container cutover:
-`/BACKUP/asr-consolidation-20261214` holds the previous Compose file, Caddyfile, image
-state, and the removed Cloudflare record. The previous `l3b/stt:1.6.4` image is retained.
-To roll back, restore those files, recreate the old services, and reload Caddy.
+Rollback backups and previous images were removed on 14 December; deployment state is
+kept under `/srv/compose/asr` and `/data/apps/asr`.
 
 If the ASR key is rotated, update `/srv/compose/asr/secrets.env` and recreate the one
 service with `scripts/stack up asr stt`. The previous key list is not re-read by
@@ -343,7 +340,7 @@ A 14 s Cohere clip returns in about 1 s; Maya Hinglish is slower (about 5–6 s 
 
 Revoke: remove that key from the list in `secrets.env`, recreate `stt`, and delete the
 1Password item. Roll back the exposure: remove the `@stt_keyed` block from the live
-Caddyfile (backup `/BACKUP/asr-public-20261213/Caddyfile`) and run
+Caddyfile and run
 `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`.
 
 Verified 14 December 2026 on the one-container deployment: 200 with keyed Cohere M4A on
@@ -367,8 +364,6 @@ real iPhone Shortcut remains the owner's final check.
   the Noto Devanagari subset
 - `infrastructure/asr/ui/Dockerfile` — standalone UI image for development
 - `infrastructure/l3b/Caddyfile` — public UI plus one keyed API route
-- Live Caddyfile backups: `/data/apps/caddy/Caddyfile.bak.asr`,
-  `/data/apps/caddy/Caddyfile.bak.asr-ui`
 
 ## Updating
 
@@ -382,8 +377,7 @@ Model update:
 
 Maya model update: replace `/data/apps/asr/models/maya-transcribe-q4_k.gguf` with the
 converted Q4_K GGUF, verify its SHA-256, then `scripts/stack restart asr stt` and run one
-Hindi/Hinglish clip and one malformed clip. To roll back to Q8_0, restore the Q8 line in
-`single/run.sh`, rebuild the image, and restart.
+Hindi/Hinglish clip and one malformed clip.
 
 Runtime update:
 
@@ -410,5 +404,4 @@ UI update:
 nano-q4.gguf             8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6
 ggml-silero-v6.3.0.bin   93ecafbf3a42360a17ae2149ed24745587ce599d981c386ea48ab6fabcffdbd1
 maya-transcribe-q4_k.gguf  1abbd18d5bb5f23d91dc2d3a792088aa89052b8cdaa1b15ef54fd8e404d545ac
-maya-transcribe-q8_0.gguf  448723bb27515d421160002f62cc0c52dd5d73def89432bac10c608b15017cf1 (rollback)
 ```
