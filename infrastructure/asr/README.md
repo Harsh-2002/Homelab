@@ -1,6 +1,6 @@
 # Speak — STT application
 
-The application source, Dockerfiles, Compose template, model supervisor, UI and detailed
+The application source, Dockerfile, Compose template, model supervisor, UI and detailed
 runbook now live in the standalone repository:
 
 **https://github.com/Harsh-2002/Speak**
