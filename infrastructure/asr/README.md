@@ -7,11 +7,12 @@ Compose container runs the UI and both model engines; no GPU dependency.
 - Direct API: `POST https://stt.l3b.cc.cd/v1/transcribe` (public, Bearer key required; `model=cohere` default or `model=maya`)
 - Stack: native Compose at `/srv/compose/asr` · one `stt` container running the UI and both
   engines on container loopback (`127.0.0.1:8080` Cohere, `127.0.0.1:8081` Maya)
-- Image: `l3b/stt:1.7.3` (`sha256:8761d87cda33ddc3562803ca9dccffe8c9f2921310db6392f94e9e676f07aa9a`),
+- Image: `l3b/stt:1.7.4` (`sha256:5e8f82b9c6b9d4080f4c5415f50b4f89e4f29d8f29e575a5a0ffdf7bea0e2ec2`),
   built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
 - Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and
-  `maya-research/maya-transcribe` converted to Q8_0 GGUF (961 MiB). Both Apache 2.0.
+  `maya-research/maya-transcribe` converted to F16 GGUF and quantized to Q4_K (602 MiB;
+  Q8_0 961 MiB retained for rollback). Both Apache 2.0.
 - Data: `/data/apps/asr/models` (read-only in the container). API keys are interpolated by
   Compose from `/srv/compose/asr/secrets.env` (`L3B_ASR_UI_CRISPASR_API_KEYS`,
   comma-separated; `L3B_ASR_UI_ASR_API_KEY` is the UI proxy's upstream key).
@@ -67,20 +68,22 @@ For continuous audio, send `vad=false`; for meetings/interviews leave the server
 on. With VAD on, the response keeps one segment per speech region, so timestamps remain
 usable.
 
-Maya on the same host with 4 threads; process RSS is about 1.29 GB during inference:
+Maya on the same host with 4 threads; Q4_K process peak RSS is about 0.91 GB during inference:
 
 | Clip | Audio | Warm latency | Notes |
 |---|---:|---:|---|
-| `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~5.0–6.1 s | Natural Roman Hinglish; `MG` varied between `emji` and `mgi` |
+| `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~3.5–4.2 s | Natural Roman Hinglish; CLI ~3.5–3.7 s, live API ~3.9–4.2 s |
 | `en_siddhant` synthetic Indian English (historical; option removed) | 8.0 s | ~2.7–2.9 s | Exact words, but not good enough in normal use; use Cohere |
 | Existing English `test30` (historical) | 30 s | ~8.8 s | Slower and less accurate than Cohere |
+
+Historical English rows were measured with Q8_0 before Maya English was removed.
 
 Same-clip comparison through the live UI proxy, warm, 4 threads:
 
 | Clip | Cohere | Maya | Accuracy read |
 |---|---:|---:|---|
 | 8.0 s `en_siddhant` Indian English (historical; option removed) | 0.69–0.73 s | 2.33–2.90 s | Both transcribed every word correctly, but Maya English was not good enough in normal use; use Cohere. |
-| 7.8 s `hi_ritvik` Hindi/Hinglish | 1.07 s | 5.0–6.1 s | Maya was near-exact (only `MG` became `emji`/`mgi`; `shuny`/`shunya` spelling). Cohere made several errors, including `Pentales` for `paintalis`, `no` for `nau`, and `yik the bay` for `ek dabaen`. |
+| 7.8 s `hi_ritvik` Hindi/Hinglish | 1.07 s | ~3.5–4.2 s | Maya Q4_K was near-exact (only `MG` became `emji`/`mgi`; `shuny`/`shunya` spelling). Cohere made several errors, including `Pentales` for `paintalis`, `no` for `nau`, and `yik the bay` for `ek dabaen`. |
 
 Accuracy ranks first, latency second: Maya wins the Hinglish clip. Cohere remains the
 default for English and general use. Maya English was evaluated locally but removed from
@@ -108,11 +111,15 @@ The UI exposes exactly two models:
 | Model | State | Role |
 |---|---|---|
 | Cohere Nano | enabled, default | English and 13 other languages; existing baseline |
-| Maya | enabled | Hindi and Hinglish; Q8_0 GGUF on loopback |
+| Maya | enabled | Hindi and Hinglish; Q4_K GGUF on loopback |
 
 Maya is `maya-research/maya-transcribe` (Apache-2.0, revision
 `a7acd1a9e0a2476114e7456ef42a71fc3344fdb1`), converted to F16 GGUF with
-`models/convert-qwen3-asr-to-gguf.py` and quantized to Q8_0 with `crispasr-quantize`.
+`models/convert-qwen3-asr-to-gguf.py` and quantized from F16 to Q4_K with `crispasr-quantize`.
+Q4_K was selected after a 14 December benchmark: about 24% faster than Q8_0 on the
+i5-9400T; FLEURS Hindi WER 11.74% vs 10.68% for Q8_0, MUCS Hinglish 35.91% vs
+37.02%; the 7.8 s Hinglish smoke clip produced the same text. Q8_0 remains at
+`/data/apps/asr/models/maya-transcribe-q8_0.gguf` for rollback.
 
 Maya language modes use Maya's documented style prompts. The recognition hint and style
 are sent per request; both Maya modes share the `hi` hint and differ only in the tested
@@ -203,7 +210,7 @@ there.
 Build and deploy through native Compose:
 
 ```bash
-docker build --network host -t l3b/stt:1.7.3 \
+docker build --network host -t l3b/stt:1.7.4 \
   -f infrastructure/asr/Dockerfile.single infrastructure/asr
 sudo cp infrastructure/asr/compose.yaml /srv/compose/asr/docker-compose.yaml
 scripts/stack config asr
@@ -373,9 +380,10 @@ Model update:
 2. `scripts/stack restart asr stt`; check `/api/health` and one transcription. No image
    rebuild needed.
 
-Maya model update: replace `/data/apps/asr/models/maya-transcribe-q8_0.gguf` with the
-converted Q8_0 GGUF, verify its SHA-256, then `scripts/stack restart asr stt` and run one
-Hindi/Hinglish clip and one malformed clip.
+Maya model update: replace `/data/apps/asr/models/maya-transcribe-q4_k.gguf` with the
+converted Q4_K GGUF, verify its SHA-256, then `scripts/stack restart asr stt` and run one
+Hindi/Hinglish clip and one malformed clip. To roll back to Q8_0, restore the Q8 line in
+`single/run.sh`, rebuild the image, and restart.
 
 Runtime update:
 
@@ -401,5 +409,6 @@ UI update:
 ```
 nano-q4.gguf             8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6
 ggml-silero-v6.3.0.bin   93ecafbf3a42360a17ae2149ed24745587ce599d981c386ea48ab6fabcffdbd1
-maya-transcribe-q8_0.gguf  448723bb27515d421160002f62cc0c52dd5d73def89432bac10c608b15017cf1
+maya-transcribe-q4_k.gguf  1abbd18d5bb5f23d91dc2d3a792088aa89052b8cdaa1b15ef54fd8e404d545ac
+maya-transcribe-q8_0.gguf  448723bb27515d421160002f62cc0c52dd5d73def89432bac10c608b15017cf1 (rollback)
 ```

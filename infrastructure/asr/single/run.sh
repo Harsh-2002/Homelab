@@ -61,7 +61,7 @@ env -u ASR_API_KEY /opt/crispasr/crispasr \
   --host 127.0.0.1 \
   --port 8081 \
   --backend qwen3 \
-  -m /models/maya-transcribe-q8_0.gguf \
+  -m /models/maya-transcribe-q4_k.gguf \
   -t 4 \
   -l hi \
   --vad \
