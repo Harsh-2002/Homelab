@@ -228,7 +228,7 @@ engines.
 
 The engines receive `CRISPASR_API_KEYS` and not `ASR_API_KEY`; the UI receives
 `ASR_API_KEY` and not `CRISPASR_API_KEYS`. The container is read-only, non-root UID 10001,
-all capabilities dropped, 4 GB memory, 1 GB `/tmp`, and 448 pids. Observed startup/idle
+all capabilities dropped, 2 GB memory, 1 GB `/tmp`, and 448 pids. Observed startup/idle
 memory is about 487 MB; a bounded two-request Cohere+Maya smoke peaked at about 870–907 MB.
 The UI still serializes one job at a time across both models, so concurrent users queue
 rather than running both models at once. Killing the Maya engine on the final deployment
@@ -300,7 +300,7 @@ aggregate throughput gain on this CPU.
   benefits from the engine's own limits. The container `/tmp` is a 1 GB tmpfs; ffmpeg
   temp files are removed after each request. The UI stages at most 70 MB while
   normalizing the multipart body.
-- One container, 4 GB memory, 1 GB `/tmp`, 448 pids. Both engines and the UI are read-only
+- One container, 2 GB memory, 1 GB `/tmp`, 448 pids. Both engines and the UI are read-only
   roots, non-root UID 10001, all capabilities dropped.
 - Cohere supports 14 languages: English, French, German, Italian, Spanish, Portuguese,
   Greek, Dutch, Polish, Mandarin, Japanese, Korean, Vietnamese, Arabic. **No Hindi.**
