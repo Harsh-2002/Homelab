@@ -24,6 +24,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+
+	gomanize "github.com/budhash/gomanize"
 )
 
 //go:embed static
@@ -196,6 +199,56 @@ func probeDuration(path string) (float64, error) {
 		return duration, nil
 	}
 	return probePacketEnd(path)
+}
+
+func newMayaRomanizer() *gomanize.Gomanize {
+	options := gomanize.NewOptions()
+	options.Lexicon = true
+	options.Rerank = true
+	options.SchwaModel = true
+	engine, err := gomanize.NewWithOptions("hindi", options)
+	if err != nil {
+		log.Printf("Maya romanizer unavailable: %T", err)
+		return nil
+	}
+	return engine
+}
+
+func hasDevanagari(text string) bool {
+	for _, r := range text {
+		if r >= '\u0900' && r <= '\u097F' {
+			return true
+		}
+	}
+	return false
+}
+
+func romanizeMayaText(text string, engine *gomanize.Gomanize) string {
+	if engine == nil || !hasDevanagari(text) {
+		return text
+	}
+	text = engine.Translit(text)
+	text = strings.ReplaceAll(text, "॥", ".")
+	text = strings.ReplaceAll(text, "।", ".")
+	text = strings.Map(func(r rune) rune {
+		if r >= '०' && r <= '९' {
+			return '0' + (r - '०')
+		}
+		return r
+	}, text)
+	upperNext := true
+	var builder strings.Builder
+	for _, r := range text {
+		if upperNext && unicode.IsLetter(r) {
+			r = unicode.ToUpper(r)
+			upperNext = false
+		}
+		builder.WriteRune(r)
+		if r == '.' || r == '!' || r == '?' || r == '\n' {
+			upperNext = true
+		}
+	}
+	return builder.String()
 }
 
 func securityHeaders(next http.Handler) http.Handler {
@@ -1007,6 +1060,7 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 	started := time.Now()
 	stats := newTelemetry()
 	resources := &resourceMonitor{asrURL: asrURL}
+	mayaRomanizer := newMayaRomanizer()
 	go resources.run()
 
 	mux := http.NewServeMux()
@@ -1458,6 +1512,23 @@ func newServer(asrURL, mayaURL, apiKey string) *http.Server {
 
 		w.Header().Set("Content-Type", response.Header.Get("Content-Type"))
 		w.Header().Set("Cache-Control", "no-store")
+		if model == "maya" && response.StatusCode >= 200 && response.StatusCode < 300 {
+			body, readErr := io.ReadAll(io.LimitReader(response.Body, 8<<20))
+			if readErr == nil {
+				var payload map[string]any
+				if json.Unmarshal(body, &payload) == nil {
+					if text, ok := payload["text"].(string); ok {
+						payload["text"] = romanizeMayaText(text, mayaRomanizer)
+						if encoded, err := json.Marshal(payload); err == nil {
+							body = encoded
+						}
+					}
+				}
+			}
+			w.WriteHeader(response.StatusCode)
+			_, _ = w.Write(body)
+			return
+		}
 		w.WriteHeader(response.StatusCode)
 		_, _ = io.Copy(w, response.Body)
 	})

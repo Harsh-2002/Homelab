@@ -7,7 +7,7 @@ Compose stack, two active models, no GPU dependency.
 - API: `https://asr.l3b.cc.cd/v1/*` (private LAN / WireGuard + Bearer key; no UI)
 - Phone API: `POST https://stt.l3b.cc.cd/v1/audio/transcriptions` (public, Bearer key required; one path only, see below)
 - Stack: native Compose at `/srv/compose/asr` · `asr-ui` (public UI + Cohere engine) and `asr-maya` (private Maya worker)
-- Image: `l3b/stt:1.6.2` (`sha256:5f2320375f701240b06a5aa3167e3a6184a21e33bc603e20a0641a424bacc4bb`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
+- Image: `l3b/stt:1.6.3` (`sha256:1210e940af80589822347d7833f38a3bd16e57738196bf1932f08657622108a8`), built on `l3b/asr:0.8.57-2` with a static UI binary and a small shell supervisor
 - Runtime: CrispASR 0.8.57 CPU build, `cohere_v2` and `qwen3` backends
 - Models: `CohereLabs/cohere-transcribe-2.0-nano` (Q4_K, 271 MiB) and `maya-research/maya-transcribe` converted to Q8_0 GGUF (961 MiB). Both Apache 2.0.
 - Data: `/data/apps/asr/models` (read-only in containers). API keys are interpolated by Compose from `/srv/compose/asr/secrets.env` (`L3B_ASR_UI_CRISPASR_API_KEYS`, comma-separated; `L3B_ASR_UI_ASR_API_KEY` is the UI proxy's key). `/data/apps/asr/runtime.env` and `ui.env` are leftovers from the Portainer layout and are not read by the running container.
@@ -72,11 +72,17 @@ Maya is `maya-research/maya-transcribe` (Apache-2.0, revision
 `a7acd1a9e0a2476114e7456ef42a71fc3344fdb1`), converted to F16 GGUF with
 `models/convert-qwen3-asr-to-gguf.py` and quantized to Q8_0 with `crispasr-quantize`. The
 sidecar runs `--backend qwen3 -l hi --context "style: mixed"`; the UI proxy sets the same
-context per request. Measured on the lab host with 4 threads; process RSS ~1.29 GB during inference:
+context per request. Maya returns Devanagari/mixed script, so the Go proxy romanizes only
+Devanagari spans with the MIT-licensed `github.com/budhash/gomanize` engine v1.2.1
+(lexicon and re-ranker enabled) before returning JSON. Latin English words, names, numbers, and
+punctuation are preserved; danda becomes a period and sentences keep initial capitals.
+English-only Maya text passes through unchanged. This runs in-process in milliseconds and
+only for `POST /api/transcribe` with `model=maya`; Cohere and both keyed `/v1` paths are
+untouched. Measured on the lab host with 4 threads; process RSS ~1.29 GB during inference:
 
 | Clip | Audio | Warm latency | Notes |
 |---|---:|---:|---|
-| `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~6.0 s | Output matched the mixed-script reference except `mg`/`एमजी` |
+| `hi_ritvik` synthetic Hindi/Hinglish | 7.8 s | ~5.2–6.0 s | Natural Roman Hinglish; `mg` became `emji` |
 | `en_siddhant` synthetic Indian English | 8.0 s | ~2.4 s | Exact transcript |
 | Existing English `test30` | 30 s | ~8.8 s | Slower and less accurate than Cohere for English-only audio |
 
@@ -92,9 +98,9 @@ The quality was promising, but this CPU cannot provide interactive latency. Tara
 disabled rather than silently substituting another model. The public keyed `/v1` path
 remains Cohere-only; the selector affects only the browser `/api/transcribe` path.
 
-Normalized word-error rate on the single synthetic `hi_ritvik` clip (22 words): Maya
-4.5% (one `mg`/`एमजी` substitution), Tara 0%, Cohere not directly comparable because it
-returned Latin transliteration. On the 8.0 s synthetic Indian-English `en_siddhant` clip,
+Normalized word-error rate on the single synthetic `hi_ritvik` clip (22 words, same
+romanizer applied to the reference): Maya 4.5% (one `mg`/`emji` substitution), Tara 0%,
+Cohere not directly comparable because it returned Latin transliteration. On the 8.0 s synthetic Indian-English `en_siddhant` clip,
 Maya and Cohere both scored 0%. These are smoke tests, not a Hinglish benchmark;
 Anurag's own voice and a larger Hinglish set still need testing.
 
@@ -114,10 +120,11 @@ the UI.
 - Model selector: **Cohere Nano** (default, English + 13 languages), **Maya** (Hindi and
   Hinglish), and disabled **Tara**. The selected model is stored locally and sent as
   `model` on `/api/transcribe`. Missing model means Cohere; unknown models are rejected.
-  Maya ignores the UI language selector and uses its Hindi/Hinglish default. Tara is
-  omitted from inference because its CPU latency is not interactive.
-- Devanagari transcripts use the self-hosted Noto Sans Devanagari subset; no external
-  font request.
+  Maya ignores the UI language selector and returns **Roman Hinglish** while preserving
+  Latin English words and names. Existing history is not rewritten. Tara is omitted from
+  inference because its CPU latency is not interactive.
+- Historical Devanagari transcripts use the self-hosted Noto Sans Devanagari subset; no
+  external font request.
 - History is stored **only** in the browser (IndexedDB). It reads chronologically:
   oldest at the top, newest at the bottom. The feed opens at the latest note, keeps
   new transcripts in view, and preserves the reader's position when they scroll up
@@ -167,7 +174,7 @@ host.
 Build and deploy through native Compose:
 
 ```bash
-docker build --network host -t l3b/stt:1.6.2 -f infrastructure/asr/Dockerfile.single infrastructure/asr
+docker build --network host -t l3b/stt:1.6.3 -f infrastructure/asr/Dockerfile.single infrastructure/asr
 sudo cp infrastructure/asr/compose.yaml /srv/compose/asr/docker-compose.yaml
 scripts/stack config asr
 scripts/stack up asr asr-ui maya
@@ -289,7 +296,9 @@ itself on the iPhone.
 - `infrastructure/asr/Dockerfile.single` — combined engine + UI image
 - `infrastructure/asr/single/run.sh` — two-process supervisor
 - `infrastructure/asr/compose.yaml` — two-service native Compose stack (`asr-ui`, `asr-maya`)
-- `infrastructure/asr/ui/main.go` — static server, duration probe, and key-injecting proxy
+- `infrastructure/asr/ui/main.go` — static server, duration probe, key-injecting proxy, and Maya romanization
+- `infrastructure/asr/ui/main_test.go` — romanization and English-passthrough tests
+- `infrastructure/asr/ui/GOMANIZE-NOTICE.md` — romanizer attribution and licenses
 - `infrastructure/asr/ui/static/` — main UI plus `stats.html`, `stats.css`, `stats.js`, and the Noto Devanagari subset
 - `infrastructure/asr/ui/Dockerfile` — standalone Alpine UI image for development
 - `infrastructure/l3b/Caddyfile` — public UI plus private API route split
@@ -326,7 +335,7 @@ UI update:
 1. Edit `infrastructure/asr/ui/` and rebuild the combined image:
    `docker build --network host -t l3b/stt:<version> -f infrastructure/asr/Dockerfile.single infrastructure/asr`.
 2. Update the `asr-ui.image` tag in `compose.yaml`, then `scripts/stack up asr asr-ui maya`.
-3. Verify `/`, Cohere and Maya models, upload/recording, Devanagari rendering,
+3. Verify `/`, Cohere and Maya models, upload/recording, Roman Hinglish rendering,
    copy/delete/clear, queue feedback, the `Latest` pill, and history persistence.
 
 ## Checksums

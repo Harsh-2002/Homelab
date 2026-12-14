@@ -1,7 +1,7 @@
 name: asr
 services:
   asr-ui:
-    image: l3b/stt:1.6.2
+    image: l3b/stt:1.6.3
     pull_policy: never
     container_name: asr-ui
     restart: unless-stopped
@@ -16,7 +16,7 @@ services:
       MAX_UPLOAD_MB: "70"
       MAX_AUDIO_SECONDS: "600"
       GLOBAL_REQUESTS_PER_HOUR: "60"
-      APP_VERSION: "1.6.2"
+      APP_VERSION: "1.6.3"
       CRISPASR_API_KEYS: ${L3B_ASR_UI_CRISPASR_API_KEYS}
       ASR_API_KEY: ${L3B_ASR_UI_ASR_API_KEY}
     mem_limit: 2048m
@@ -47,7 +47,7 @@ services:
       com.centurylinklabs.watchtower.enable: "false"
 
   maya:
-    image: l3b/stt:1.6.2
+    image: l3b/stt:1.6.3
     pull_policy: never
     container_name: asr-maya
     restart: unless-stopped
