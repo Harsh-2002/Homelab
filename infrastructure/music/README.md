@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `687f686`, `registry.l3b.cc.cd/music@sha256:8751062643f35007115dc7eec6ddf8a7d5d91e19d6ecf2e2df7171cba97b6207` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `9e97013`, `registry.l3b.cc.cd/music@sha256:b8e0c0232cc8c9873e167f17109d0e9788c1cff2bc50cedd1c5b5a66c1b652f3` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,19 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Buzz Docker health check — 2026-12-15
+
+The image runs `/music healthcheck` against the container's `/readyz` endpoint
+every 30 seconds, with a 5-second timeout, a 30-second startup grace period,
+and three failures before marking it unhealthy. The release image passed
+both healthy and unhealthy fixture checks and all six Radio browser tests.
+Production reported `healthy` and passed the readiness and station checks.
+
+Verified cold backup: `/BACKUP/buzz-healthcheck-20261215T114223Z`. To roll
+back, restore the protected image pin to
+`registry.l3b.cc.cd/music@sha256:8751062643f35007115dc7eec6ddf8a7d5d91e19d6ecf2e2df7171cba97b6207`
+and run `sudo /home/dev/Homelab/scripts/stack up music music`.
 
 ### Now Playing side-panel overflow — 2026-12-14
 
