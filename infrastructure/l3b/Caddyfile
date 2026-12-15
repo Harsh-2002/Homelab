@@ -71,7 +71,7 @@
 
 		# Ask Lab accepts only authenticated transcript submissions.
 		@speak_voice {
-			host speak.l3b.cc.cd stt.l3b.cc.cd
+			host stt.l3b.cc.cd
 			path /v1/voice/requests
 		}
 		handle @speak_voice {
@@ -90,7 +90,7 @@
 		# which forwards to the selected engine. Every other /v1, /inference, /load
 		# and /backends path stays loopback-only.
 		@speak_keyed {
-			host speak.l3b.cc.cd stt.l3b.cc.cd
+			host stt.l3b.cc.cd
 			path /v1/transcribe
 		}
 		handle @speak_keyed {
@@ -108,7 +108,7 @@
 		# exposes the UI/static paths. API paths on this host are not listed and
 		# therefore fall through to the private source gate.
 		@speak_public {
-			host speak.l3b.cc.cd stt.l3b.cc.cd
+			host stt.l3b.cc.cd
 			path / /index.html /api/* /app.css /app.js /stats /stats.css /stats.js /theme.js /favicon.svg /inter.woff2 /noto-devanagari.woff2 /og.png /OFL.txt /OFL-Noto.txt
 		}
 		handle @speak_public {

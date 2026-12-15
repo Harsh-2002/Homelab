@@ -51,7 +51,7 @@ client-specific and not assumed compatible with official iOS or OpenCode2.2.5.
 On the owner's server no hosted voice model is available, and the iOS composer mic does not
 send audio to the server (checked in Caddy's access log: no voice or audio requests from the
 app). It cannot use the ASR service, and the app is closed source. Workaround: an iPhone
-Shortcut that records, posts to the keyed public endpoint on `speak.l3b.cc.cd` and copies the
+Shortcut that records, posts to the keyed public endpoint on `stt.l3b.cc.cd` and copies the
 text; see the [Speak repository](https://github.com/Harsh-2002/Speak) for the API and
 Shortcut notes.
 The older notes below are history.
