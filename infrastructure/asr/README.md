@@ -9,11 +9,24 @@ Deployment on this host:
 
 - Stack: `/srv/compose/asr/docker-compose.yaml`
 - Container: `stt` on the `l3b` network
-- Image: `l3b/stt:1.7.4`
+- Image: `l3b/stt:1.7.6`
 - Models: read-only `/data/apps/asr/models` (`nano-q4.gguf`, `maya-transcribe-q4_k.gguf`,
   `ggml-silero-v6.3.0.bin`)
-- Public origin: `https://stt.l3b.cc.cd` (UI + keyed `POST /v1/transcribe`)
+- Public origin: `https://stt.l3b.cc.cd` (UI + keyed `POST /v1/transcribe` and
+  separately keyed `POST /v1/voice/requests`)
 - Caddy route, DNS policy and architecture inventory remain in this Homelab repository.
 
 Use the Speak repository for application code, build/test instructions, API details,
 model checksums and operational history.
+
+Ask Lab accepts transcripts into `/data/apps/asr/voice` and queues them in the
+dedicated **Assistant** chat in the Lab workspace. The regular OpenCode agent
+executes them subject to its usual approvals; Home Assistant's registered
+iPhone notification service delivers the final reply. OpenCode and Home Assistant
+upstream credentials and the separate phone submission key are kept in
+`/srv/compose/asr/secrets.env`. Give the shortcut only `SPEAK_VOICE_KEY` via a
+private transfer. See the [Shortcut handoff](https://github.com/Harsh-2002/Speak/blob/main/docs/ASK-LAB.md).
+
+Rollback inputs are at `/BACKUP/asr-ask-lab-20261215`. Restore the saved Compose
+file, secrets, and Caddyfile, recreate `stt`, and reload Caddy. Keep the voice
+queue data for reconciliation rather than deleting it.
