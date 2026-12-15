@@ -70,11 +70,11 @@
 		}
 
 		# Ask Lab accepts only authenticated transcript submissions.
-		@stt_voice {
-			host stt.l3b.cc.cd
+		@speak_voice {
+			host speak.l3b.cc.cd stt.l3b.cc.cd
 			path /v1/voice/requests
 		}
-		handle @stt_voice {
+		handle @speak_voice {
 			@voice_not_post not method POST
 			respond @voice_not_post "method not allowed" 405
 			@voice_no_key not header Authorization "Bearer *"
@@ -82,41 +82,41 @@
 			request_body {
 				max_size 8KB
 			}
-			reverse_proxy stt:3000
+			reverse_proxy speak:3000
 		}
 
-		# Keyed transcription endpoint on the public stt host. Exactly this path,
+		# Keyed transcription endpoint on the public Speak host. Exactly this path,
 		# POST only, and a Bearer header is required before anything reaches the UI,
 		# which forwards to the selected engine. Every other /v1, /inference, /load
 		# and /backends path stays loopback-only.
-		@stt_keyed {
-			host stt.l3b.cc.cd
+		@speak_keyed {
+			host speak.l3b.cc.cd stt.l3b.cc.cd
 			path /v1/transcribe
 		}
-		handle @stt_keyed {
-			@stt_not_post not method POST
-			respond @stt_not_post "method not allowed" 405
-			@stt_no_key not header Authorization "Bearer *"
-			respond @stt_no_key "missing API key" 401
+		handle @speak_keyed {
+			@speak_not_post not method POST
+			respond @speak_not_post "method not allowed" 405
+			@speak_no_key not header Authorization "Bearer *"
+			respond @speak_no_key "missing API key" 401
 			request_body {
 				max_size 20MB
 			}
-			reverse_proxy stt:3000
+			reverse_proxy speak:3000
 		}
 
-		# Public STT UI. This handler is deliberately before @outside and only
+		# Public Speak UI. This handler is deliberately before @outside and only
 		# exposes the UI/static paths. API paths on this host are not listed and
 		# therefore fall through to the private source gate.
-		@stt_public {
-			host stt.l3b.cc.cd
+		@speak_public {
+			host speak.l3b.cc.cd stt.l3b.cc.cd
 			path / /index.html /api/* /app.css /app.js /stats /stats.css /stats.js /theme.js /favicon.svg /inter.woff2 /noto-devanagari.woff2 /og.png /OFL.txt /OFL-Noto.txt
 		}
-		handle @stt_public {
+		handle @speak_public {
 			request_body {
 				max_size 80MB
 			}
 			encode zstd gzip
-			reverse_proxy stt:3000 {
+			reverse_proxy speak:3000 {
 				header_up X-Real-IP {remote_host}
 			}
 		}

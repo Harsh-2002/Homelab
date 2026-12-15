@@ -8,12 +8,12 @@ runbook now live in the standalone repository:
 Deployment on this host:
 
 - Stack: `/srv/compose/asr/docker-compose.yaml`
-- Container: `stt` on the `l3b` network
-- Image: `l3b/stt:1.7.7`
+- Container: `speak` on the `l3b` network
+- Image: `speak:1.7.8`
 - Models: read-only `/data/apps/asr/models` (`nano-q4.gguf`, `maya-transcribe-q4_k.gguf`,
   `ggml-silero-v6.3.0.bin`)
-- Public origin: `https://stt.l3b.cc.cd` (UI + keyed `POST /v1/transcribe` and
-  separately keyed `POST /v1/voice/requests`)
+- Public origin: `https://speak.l3b.cc.cd` (UI + keyed `POST /v1/transcribe` and
+  separately keyed `POST /v1/voice/requests`); `stt.l3b.cc.cd` remains a compatibility alias
 - Caddy route, DNS policy and architecture inventory remain in this Homelab repository.
 
 Use the Speak repository for application code, build/test instructions, API details,
