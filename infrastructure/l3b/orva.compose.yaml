@@ -1,6 +1,7 @@
 services:
   orva:
-    image: ghcr.io/harsh-2002/orva@sha256:9e4173cdcd647b3f12f80dbb784232a2a92005ee2acaa0edd950bcef28ba2619
+    image: ghcr.io/harsh-2002/orva@sha256:5650a4da4befdf5e62b2bc7012d8646c607d39efc620b897a53ec834184d74fb
+    command: ["/usr/local/bin/orva", "serve", "--trusted-proxy", "--write-timeout=90s"]
     container_name: orva
     labels:
       com.centurylinklabs.watchtower.enable: "true"
@@ -19,11 +20,6 @@ services:
       - /data/apps/orva:/var/lib/orva
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
       - /data/apps/orva-witness:/var/lib/orva-host
-    environment:
-      ORVA_WRITE_TIMEOUT_SEC: "90"
-      ORVA_SESSION_DAYS: "30"
-      ORVA_TRUSTED_PROXY: "true"
-      ORVA_IMAGE: ghcr.io/harsh-2002/orva@sha256:9e4173cdcd647b3f12f80dbb784232a2a92005ee2acaa0edd950bcef28ba2619
     expose:
       - "8443"
     mem_limit: 4g

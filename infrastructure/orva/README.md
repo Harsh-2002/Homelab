@@ -1,7 +1,47 @@
 # Orva serverless VM
 
-The current lab service is [Portainer stack 175](../l3b/orva.compose.yaml).
-The VM configuration below is historical.
+The current lab service is the native Compose stack `orva` at
+`/srv/compose/orva/docker-compose.yaml`, mirrored at
+[`infrastructure/l3b/orva.compose.yaml`](../l3b/orva.compose.yaml). The VM
+configuration below is historical.
+
+## 2026-12-16 upgrade to v2026.12.16
+
+Native Compose upgraded the digest-pinned `v2026.12.01` (`0b4db338`) service
+to `v2026.12.16` (`b9a100b4`, image
+`ghcr.io/harsh-2002/orva@sha256:5650a4da4befdf5e62b2bc7012d8646c607d39efc620b897a53ec834184d74fb`).
+The service command now carries `serve --trusted-proxy --write-timeout=90s`.
+The retired `ORVA_WRITE_TIMEOUT_SEC`, `ORVA_SESSION_DAYS`, `ORVA_TRUSTED_PROXY`
+and `ORVA_IMAGE` environment entries were removed; mounts, network `l3b`,
+labels and the health check are unchanged.
+
+The `v2026.12.16` GitHub release published 18 verified assets; its
+released-artifact CI suite passed before the previous `v2026.12.01`
+release and tag were pruned, leaving one current release and tag.
+
+Verified after restart: container healthy; system health reports
+`v2026.12.16` / `b9a100b4`; private HTTPS dashboard and API through Caddy;
+SQLite `PRAGMA integrity_check` is `ok` (three functions, 42 succeeded
+deployments); all three functions invoke over HTTP with status 200. The
+previously failing legacy source endpoint now returns HTTP 200 with authored
+source for `quick-share` (28,674 bytes), `form-backend` (7,274 bytes) and
+`image-resizer` (21,888 bytes), instead of HTTP 503.
+
+MCP `server/discover` advertises `2026-07-28`, `tools/list` returns 83 tools
+with `cacheScope: "private"` and `ttlMs: 60000`, and `tools/call` on
+`system_health` succeeds. The admin `tools/list` body fell from 111,493 bytes
+to 83,163 bytes through shorter instructions/descriptions and omission of
+inferred operator output schemas (cron controls retain theirs).
+
+The verified cold rollback backup is
+`/BACKUP/orva-pre-v2026.12.16-20261216T181739Z` (root-only, `0700`). It
+contains the prior Compose file, `old-image.txt`, complete `data.tar` and
+`witness.tar` archives, and `SHA256SUMS`; every checksum passed. For rollback,
+stop Orva, verify the checksums, preserve the upgraded data and witness
+separately, restore the cold data to `/data/apps/orva` and
+`/data/apps/orva-witness`, restore the saved Compose file, and bring up the
+previous digest with `scripts/stack up orva orva`. A cold rollback discards
+writes made after the backup; never point the old image at upgraded data.
 
 ## 2026-12-01 managed IAM cutover
 
