@@ -1,6 +1,6 @@
 services:
   orva:
-    image: ghcr.io/harsh-2002/orva@sha256:5650a4da4befdf5e62b2bc7012d8646c607d39efc620b897a53ec834184d74fb
+    image: ghcr.io/harsh-2002/orva@sha256:a49842b79205043f4c3a6f1e8d09e055a4e8902273507edf2771e7aaa27ae74d
     command: ["/usr/local/bin/orva", "serve", "--trusted-proxy", "--write-timeout=90s"]
     container_name: orva
     labels:

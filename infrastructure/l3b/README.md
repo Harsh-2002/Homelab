@@ -75,7 +75,7 @@ Portainer records; current operations use native Compose. See the
 | Homepage v2.10.0 | `dashboard`; [stack](dashboard.compose.yaml) | Internal `homepage:3000`; `https://l3b.cc.cd` behind Tinyauth |
 | OpenViking 0.4.22 / Ollama 0.40.21 | `memory`; [stack](memory.compose.yaml) | Internal `openviking:1933` / `ollama:11434`; `https://memory.l3b.cc.cd` |
 | Nivra latest | Portainer `nivra`, ID157; [stack](nivra.compose.yaml) | Restored SQLite/notes; internal `nivra:3000`; `https://notes.l3b.cc.cd` |
-| Orva v2026.12.16 | Native Compose `orva`; [stack](orva.compose.yaml) | Private HTTPS at `https://orva.l3b.cc.cd`; internal `orva:8443`; [upgrade and recovery record](../orva/README.md#2026-12-16-upgrade-to-v20261216) |
+| Orva v2026.12.18 | Native Compose `orva`; [stack](orva.compose.yaml) | Private HTTPS at `https://orva.l3b.cc.cd`; internal `orva:8443`; [upgrade and recovery record](../orva/README.md#2026-12-18-upgrade-to-v20261218) |
 | Karakeep 0.36.0 / Meilisearch v1.60.1 | `karakeep`; [stack](karakeep.compose.yaml) | Restored bookmarks/assets; internal `karakeep:3000`; `https://pin.l3b.cc.cd` |
 | Immich v3.4.2 | `immich`; [stack](immich.compose.yaml) | Restored 9,383 assets/43 albums; internal `immich:2283`; `https://photos.l3b.cc.cd` |
 | OpenCloud 7.2.4 | Portainer `opencloud`, ID148; [stack](opencloud.compose.yaml) | Restored decomposed storage; internal `opencloud:9200`; `https://drive.l3b.cc.cd` |

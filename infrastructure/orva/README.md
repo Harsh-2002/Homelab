@@ -5,6 +5,50 @@ The current lab service is the native Compose stack `orva` at
 [`infrastructure/l3b/orva.compose.yaml`](../l3b/orva.compose.yaml). The VM
 configuration below is historical.
 
+## 2026-12-18 upgrade to v2026.12.18
+
+Native Compose upgraded the digest-pinned `v2026.12.16` (`b9a100b4`) service
+to `v2026.12.18` (`548352b2`, image
+`ghcr.io/harsh-2002/orva@sha256:a49842b79205043f4c3a6f1e8d09e055a4e8902273507edf2771e7aaa27ae74d`).
+The service command and mount layout are unchanged, and no retired `ORVA_*`
+environment entries were reintroduced.
+
+GitHub release `v2026.12.18` published 18 verified assets after green
+`Orva Verification` on `548352b2`; the dispatched released-artifact CI suite
+passed before the previous `v2026.12.16` release and tag were pruned. Only
+`v2026.12.18` remains.
+
+Verified after restart: container healthy; health reports `v2026.12.18` /
+`548352b2`; private HTTPS dashboard/API via Caddy return 200; SQLite
+`PRAGMA integrity_check` is `ok`. Preserved counts match the baseline exactly:
+users 1, sessions 3, API keys 2, functions 3 (`form-backend`, `image-resizer`,
+`quick-share`), succeeded deployments 42, executions 6,655, cron schedules 2
+and KV rows 329. Additive OIDC tables were created (`oidc_provider_config` 1
+default row, `oidc_identities` 0, `oidc_auth_requests` 0). All three functions
+return HTTP 200 on invocation and source reads still return authored source
+(28,674 / 7,274 / 21,888 bytes).
+
+MCP verification: `tools/list` returns 83 tools in 83,163 bytes with private
+60-second caching and 5 output schemas (cron controls); `server/discover`
+advertises `2026-07-28` and `system_health` tool call returns HTTP 200. OIDC
+readiness was verified read-only: `/api/v1/auth/status` reports
+`oidc_enabled: false`; admin settings report default revision 0 with callback
+`https://orva.l3b.cc.cd/api/v1/auth/oidc/callback`; discovery test against
+`https://auth.l3b.cc.cd` returned the Pocket ID endpoints. The provider remains
+disabled/unconfigured pending real client setup. No WARN/ERROR logs appeared
+after restart.
+
+The verified cold rollback backup is
+`/BACKUP/orva-pre-v2026.12.18-20261218T121804Z` (root-only, `0700`). It
+contains the prior Compose file, `old-image.txt`, complete `data.tar` and
+`witness.tar` archives (859 MB / 10 KB) and `SHA256SUMS`; all checksums passed
+and the stopped database passed `PRAGMA integrity_check`. For rollback, stop
+Orva, verify checksums, preserve upgraded data and witness separately, restore
+the cold archive to `/data/apps/orva` and `/data/apps/orva-witness`, restore the
+saved Compose definition, and bring up the previous image digest with
+`scripts/stack up orva orva`. A cold rollback discards writes made after the
+backup; never point the old image at upgraded data.
+
 ## 2026-12-16 upgrade to v2026.12.16
 
 Native Compose upgraded the digest-pinned `v2026.12.01` (`0b4db338`) service

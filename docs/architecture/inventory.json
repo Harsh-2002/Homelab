@@ -90,7 +90,7 @@
         "id": "orva",
         "label": "Orva / functions",
         "stack": "orva",
-        "state": "v2026.12.16; managed IAM; source display fixed; compact 83-tool MCP catalog; native Compose; separate persistent host witness; private HTTPS"
+        "state": "v2026.12.18; external OIDC sign-in support (disabled pending client setup); dependency refreshes; native Compose; separate persistent host witness; private HTTPS"
       },
       {
         "id": "karakeep",
