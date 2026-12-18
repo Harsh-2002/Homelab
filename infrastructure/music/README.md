@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `9e97013`, `registry.l3b.cc.cd/music@sha256:b8e0c0232cc8c9873e167f17109d0e9788c1cff2bc50cedd1c5b5a66c1b652f3` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `9d32fc1`, `registry.l3b.cc.cd/music@sha256:9d533639bc487ac84c7583c19a5abe3b3ae85804d954ed48da422969e3db59ae` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,29 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Pocket ID OIDC single sign-on — 2026-12-18
+
+Build `9d32fc1`
+(`registry.l3b.cc.cd/music@sha256:9d533639bc487ac84c7583c19a5abe3b3ae85804d954ed48da422969e3db59ae`)
+adds configurable external OIDC sign-in (Pocket ID compatible) with
+Quick Connect-backed Jellyfin account links. Settings and links live in
+additive `oidc_settings` and `oidc_links` SQLite tables; OIDC stays disabled by
+default and no production provider or links were configured. The candidate
+image passed fixture preflight (health/readiness, built-in healthcheck, OIDC
+state/routes, Jellyfin login, library projection) before the swap. Production
+verified: pinned digest running and healthy, `/healthz` and `/readyz` ok,
+`/api/v1/auth/state` includes disabled OIDC metadata, new OIDC routes respond,
+OIDC tables exist, and no container errors.
+
+Verified cold backup: `/BACKUP/buzz-oidc-sso-20261218T120647Z` (17 files, 156M,
+byte-identical, including Compose/config and the stopped data directory).
+Rollback: stop `music`, restore the protected pin in `secrets.env` (or the
+backup Compose files) to
+`registry.l3b.cc.cd/music@sha256:b8e0c0232cc8c9873e167f17109d0e9788c1cff2bc50cedd1c5b5a66c1b652f3`,
+restore `/BACKUP/buzz-oidc-sso-20261218T120647Z/data` to
+`/data/apps/music-player/data` (required before starting the previous build),
+then run `sudo /home/dev/Homelab/scripts/stack up music music`.
 
 ### Buzz Docker health check — 2026-12-15
 
