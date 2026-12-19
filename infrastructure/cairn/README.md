@@ -19,7 +19,7 @@ Public API clients must use valid S3 credentials. A new bucket has no anonymous-
 - Data, staging tree and SQLite database: `/data/apps/cairn` (bind-mounted at `/data/cairn`), database `cairn.db`. The database, staging tree and object blobs must stay on the same filesystem because the durability protocol relies on atomic rename.
 - Environment file: `/data/apps/cairn/runtime.env` (mode `0600`): `CAIRN_ROOT_ACCESS_KEY`, `CAIRN_ROOT_SECRET_KEY`, `CAIRN_MASTER_KEY`, plus addresses, public URLs, `CAIRN_TRUSTED_PROXIES` and `CAIRN_LOG_FORMAT=json`. Never print it.
 - The canonical `Cairn S3` item in the `HomeLab` 1Password vault holds the root keys and master key. Do not change or lose the master key once data or sealed credentials exist.
-- Content today: buckets `artifact` (used by Quick Share), `screenshots` and `notes`. `notes` holds the personal reading library and is private.
+- Content today: buckets `artifact` (used by Quick Share), `screenshots`, `notes` (personal reading library) and `reader` (Reader library; owned by root, with a bucket policy granting the dedicated Cairn user `reader` list/get/put/delete only inside `reader`; holds the 13 imported PDFs under `library/`). `notes` is unchanged and remains private.
 
 ## Validation
 

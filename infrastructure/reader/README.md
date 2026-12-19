@@ -1,0 +1,126 @@
+# Reader — private reading library
+
+Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, DOCX and CBZ documents. It runs on the single Debian Docker host as the native Compose stack `reader`; the app data lives under `/data/apps/reader` and the document originals live in the private Cairn bucket `reader`. The private endpoint is [https://read.l3b.cc.cd](https://read.l3b.cc.cd), behind Caddy's LAN/WireGuard source gate and Reader's own login.
+
+## Topology
+
+| Item | Value |
+| --- | --- |
+| Stack | `/srv/compose/reader/docker-compose.yaml` (native Compose) |
+| Repo mirror | [infrastructure/l3b/reader.compose.yaml](../l3b/reader.compose.yaml) |
+| Image | `registry.l3b.cc.cd/reader:0.1.0-4eeebd9@sha256:59dad7dc5cf7836f3306eda031380edb3378b1936e5c8a350990831bf670352e` |
+| URL | `https://read.l3b.cc.cd` — private via Caddy; public Cloudflare returns NXDOMAIN |
+| Ingress | Caddy `reader:3000` on `l3b`; no host port is published |
+| App data | `/data/apps/reader` → `/data` (owner `1000:1000`, mode `0700`) |
+| Secrets | `/srv/compose/reader/secrets.env` (`0600`, `root:root`); never print or commit it |
+| Document storage | Cairn bucket `reader` via internal `http://cairn:7373` (path-style); dedicated Cairn user `reader` with a bucket policy scoped to `reader` |
+| Backups | `S3_BACKUP_ENABLED=true`; metadata snapshots under `_backups/reader/<timestamp>/` in bucket `reader` |
+| Pre-change Caddy backup | `/BACKUP/reader-20261219T174137Z/Caddyfile.prechange` (deployment compose/secrets copies also retained root-only) |
+| Runtime identity | Container user `1000:1000`; read-only rootfs, `/tmp` tmpfs, all capabilities dropped, `no-new-privileges` |
+| Health | Docker healthcheck calls `http://127.0.0.1:3000/api/health`; returns `database`/`storage` state |
+
+### Storage modes
+
+Reader supports `local`, `sqlite`, and `s3` document backends, switched explicitly in Settings or via `POST /api/storage/switch`. The active backend and generation are persisted in `storage_state` and survive env changes. A switch copies and SHA-256/size-verifies every document before an atomic cutover and cleanup. Production uses `STORAGE_BACKEND=s3` with Cairn bucket `reader`; `local` and `sqlite` are still available for verified mode changes. Backups use the same S3 configuration and `S3_BACKUP_ENABLED=true`.
+
+The production container sets `BODY_SIZE_LIMIT=270000000` (matching the Reader Docker image) so uploads up to `MAX_UPLOAD_BYTES=262144000` plus multipart overhead are accepted by adapter-node. It also sets `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH=1` for Caddy.
+
+## Content
+
+The 13 PDFs from Cairn bucket `notes` were copied into bucket `reader` under `library/<original filename>.pdf` (26,068,638 bytes total; verified size and SHA-256 against `notes`):
+
+- `00-Start-Here.pdf`
+- `Engineering-Reading-2027/01-Netflix-Chaos-Engineering.pdf`
+- `Engineering-Reading-2027/02-Google-Site-Reliability-Engineering.pdf`
+- `Engineering-Reading-2027/03-Stripe-API-Design.pdf`
+- `Engineering-Reading-2027/04-Cloudflare-Postmortems.pdf`
+- `Engineering-Reading-2027/05-Discord-Database-Migrations.pdf`
+- `Engineering-Reading-2027/06-Figma-Postgres-Scaling.pdf`
+- `Engineering-Reading-2027/07-Shopify-Modular-Monolith.pdf`
+- `Engineering-Reading-2027/08-WhatsApp-Tiny-Team-at-Scale.pdf`
+- `Engineering-Reading-2027/09-Zerodha-Boring-Tech-Stack.pdf`
+- `Engineering-Reading-2027/10-37signals-Leaving-the-Cloud.pdf`
+- `Engineering-Reading-2027/11-Jeff-Dean-Latency-Numbers.pdf`
+- `Liquid-Options-Market-Primer.pdf`
+
+The pre-existing `notes` bucket and its `README.md` are unchanged. After the owner completes first-run setup, use **Settings → Sync library** (or `POST /api/library/sync`) in S3 mode to index these 13 PDFs into the catalog; sync imports their original basenames as titles.
+
+## First-run setup and authentication
+
+1. Read the generated `SETUP_TOKEN` from the root-only stack environment: `sudo grep '^SETUP_TOKEN=' /srv/compose/reader/secrets.env`.
+2. Open `https://read.l3b.cc.cd/setup`, enter the setup token, and create the single owner account with a unique password. The setup token is single-use only in the sense that once an owner exists `/api/setup/owner` refuses further creation; remove or rotate `SETUP_TOKEN` in `/srv/compose/reader/secrets.env` after setup and recreate the container with `scripts/stack up reader reader`.
+3. Sign in locally at `https://read.l3b.cc.cd/login` (break-glass password login).
+4. In **Settings**, link **Pocket ID** explicitly. Unlinked Pocket ID identities are rejected; no account is auto-provisioned. Pocket ID is optional and local password login remains the break-glass path.
+5. In **Settings → Document storage**, verify the active backend is `s3`; use **Sync library** to import the 13 bucket PDFs, then take a baseline backup (**Settings → Backup**).
+
+Pocket ID client: `reader` (confidential, PKCE enabled, skip consent, restricted to group `infrastructure-admins`), issuer `https://auth.l3b.cc.cd`, callback `https://read.l3b.cc.cd/api/auth/callback/pocketid`, logout callback `https://read.l3b.cc.cd`. The client secret is in `/srv/compose/reader/secrets.env` and the HomeLab 1Password item `Pocket ID OIDC - reader`; the stack secrets and initial setup token are also in the `Reader` 1Password item. The OIDC login button is present on the login page when the owner exists and OIDC is configured.
+
+## Operations
+
+```bash
+cd /home/dev/Homelab
+scripts/stack ps reader
+scripts/stack config reader
+scripts/stack logs reader reader --since 15m
+curl -fsS https://read.l3b.cc.cd/api/health
+curl -fsS https://read.l3b.cc.cd/api/setup/status
+curl -sS -o /dev/null -w '%{http_code}\n' https://read.l3b.cc.cd/api/documents   # 401 without session
+```
+
+### Caddyfile updates
+
+`/data/apps/caddy/Caddyfile` is bind-mounted as a single file. Update it in place (do not replace with `install`/rename):
+
+```bash
+sudo tee /data/apps/caddy/Caddyfile < infrastructure/l3b/Caddyfile >/dev/null
+sudo docker exec caddy /usr/bin/caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo docker exec caddy /usr/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+The Reader handler is inside the private route, after the `@outside` source gate, so Caddy returns its custom 403 page to LAN/VPN-unapproved sources. There is no public Reader handler and no public DNS record. `read.l3b.cc.cd` has an exact DNS-only Cloudflare `A` record to `10.1.1.10` (TTL 300); validate with:
+
+```bash
+dig @1.1.1.1 read.l3b.cc.cd A +short          # 10.1.1.10
+dig @10.1.1.10 read.l3b.cc.cd A +short         # 10.1.1.10 (AdGuard internal wildcard)
+sudo python3 infrastructure/l3b/verify-public-dns.py
+```
+
+`public-dns.py` and `verify-dns-policy.py` include `read.l3b.cc.cd` in the private origins list. Note: the repository's `verify-dns-policy.py` also contains a pre-existing public-host probe for the retired `dev.l3b.cc.cd` endpoint, which currently receives the private 403 page; this is unrelated to Reader and was not changed here. The Reader private route was tested directly with a synthetic untrusted source and returned the custom 403/no-store response, while LAN/VPN requests reach the app.
+
+### Updates
+
+Read the release/migration notes; Reader runs Drizzle migrations automatically on start. Before changing the image, take a backup from Settings (or `POST /api/backup`), and if compatibility is uncertain take a cold copy of `/data/apps/reader` and export the bucket `reader` objects. Build and push a new image to the private registry, pin its tag plus digest in both `/srv/compose/reader/docker-compose.yaml` and the repo mirror, then:
+
+```bash
+scripts/stack config reader
+scripts/stack up reader reader
+scripts/stack ps reader
+```
+
+Roll back by restoring the previous Compose file and image; restore data/cold copies if a migration is not backward-compatible. Never run `docker compose down -v`, prune volumes, or replace `/data/apps/reader` without an explicit backup.
+
+### Backup and restore
+
+Backups are created by the app job (`POST /api/backup` or Settings → Backup) and write `reader.db` (`VACUUM INTO` snapshot) plus `manifest.json` under `_backups/reader/<timestamp>/`. In S3 mode they contain the catalog/metadata snapshot; the bucket originals are themselves the storage source of truth (keep bucket data backed up independently). Local-mode backups include originals; SQLite-mode snapshots include chunked blobs. The server keeps the newest 7 backup folders and verifies size/SHA-256 as it writes. Restore is a CLI operation with `npm run backup:restore -- --into <empty-dir> [--from <timestamp>]` from a development checkout using the same S3 environment; never restore over a live data directory.
+
+### Cairn bucket policy
+
+Bucket `reader` is owned by the Cairn root administrator. Cairn user `reader` (display name `reader`, a member) has S3 credentials stored in `/srv/compose/reader/secrets.env`; the bucket policy grants only that user:
+- `s3:ListBucket`, `s3:GetBucketLocation` on `arn:aws:s3:::reader`
+- `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on `arn:aws:s3:::reader/*`
+
+Access to `notes`, `artifact`, and other buckets is denied (verified with the `reader` S3 credentials). The app's `S3_ENDPOINT` is the internal service address `http://cairn:7373`; the root credentials are not present in Reader's stack environment.
+
+### Verification record — 2026-12-19
+
+- Built and pushed `registry.l3b.cc.cd/reader:0.1.0-4eeebd9` from commit `4eeebd9`; deployed through native Compose with digest pin; container healthy, `/api/health` returned 200 with `status=ok`, `database=up`, `storage=up`.
+- Temporary owner verification (subsequently removed and data reset): setup API 201, login/local session, OIDC account link endpoint, Pocket ID authorize redirect with `redirect_uri=https://read.l3b.cc.cd/api/auth/callback/pocketid` and PKCE; S3 sync added 13 PDFs (0 errors) and all 13 reached `ready`; PDF original magic/size and text export (29,278 chars) passed.
+- Upload/read: 1,620,000-byte text upload (above adapter-node's 512 KiB default) returned 201; original read matched byte-for-byte; Range `0-99` returned 206; reading content and progress persistence passed; text→HTML export (1,680,200 chars) passed.
+- Backup job completed; bucket contained `_backups/reader/<timestamp>/manifest.json` and `reader.db`; manifest counts matched (users=1, documents=14, progress=1) and downloaded snapshot passed `PRAGMA integrity_check`.
+- Storage switch S3 → local → S3 completed on real Cairn (generations 2 and 3, 14 objects / 27,688,638 bytes copied and verified); post-switch original read matched; local originals cleaned after cutover.
+- Verification data, temporary owner/session files, test objects and test backups were removed. Final production state has a fresh empty Reader database (setup pending, no owner), active S3 storage configuration, and the final bucket contains exactly the 13 imported PDFs.
+- DNS: Cloudflare exact DNS-only A record `read.l3b.cc.cd -> 10.1.1.10`, TTL 300; no wildcard; authoritative/recursive checks and `verify-public-dns.py` passed. Caddy serves Reader only through the private source gate.
+
+## Rollback / retirement
+
+Preserve `/data/apps/reader`, `/srv/compose/reader`, and Cairn bucket `reader` (and its owned objects/policy) unless the owner explicitly retires the service. Restore the pre-change Caddyfile from `/BACKUP/reader-20261219T174137Z/Caddyfile.prechange` in place and reload Caddy if removing the route. Remove the `reader` Pocket ID client and DNS record only as part of an explicit retirement.

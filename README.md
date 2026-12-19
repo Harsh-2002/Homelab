@@ -94,6 +94,7 @@ Use `iam.anuragvishwakarma@gmail.com` for personal logins when a service accepts
   - `infrastructure/minio/` — historical MinIO-to-RustFS migration record.
   - `infrastructure/rustfs/` — native RustFS S3 service, OIDC, HA, and upgrade runbook.
   - `infrastructure/cairn/` — fresh native Cairn S3 service on the `s3` LXC and its operations runbook.
+  - `infrastructure/reader/` — private Reader library on `read.l3b.cc.cd`, Cairn `reader` bucket, 13 imported PDFs, and Pocket ID/local break-glass runbook.
   - `infrastructure/orva/` — Orva serverless VM, Proxmox firewall, HA, and replication runbook.
   - `infrastructure/restored-services/` — recovered Portainer workloads, storage paths, and validation state.
 - `scripts/` — administrative helper scripts.
@@ -142,6 +143,7 @@ Use `iam.anuragvishwakarma@gmail.com` for personal logins when a service accepts
 | RustFS Console | `https://rustfs.l3b.cc.cd` |
 | Cairn S3 API (public, S3-authenticated) | `https://cairn-s3.l3b.cc.cd` |
 | Cairn Console (private) | `https://cairn.l3b.cc.cd` |
+| Reader (private reading library) | `https://read.l3b.cc.cd` |
 | n8n UI | `https://n8n.l3b.cc.cd` |
 | Nivra notes (native owner login) | `https://notes.l3b.cc.cd` |
 | Separate friend Nivra (public, own onboarding) | `https://theking.l3b.cc.cd` |

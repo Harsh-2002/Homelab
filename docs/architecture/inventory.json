@@ -117,6 +117,12 @@
         "state": "Private HTTPS on l3b; Paperless also joins the internal paperless network, and its Valkey broker is internal only"
       },
       {
+        "id": "reader",
+        "label": "Reader 0.1.0",
+        "stack": "reader",
+        "state": "Private HTTPS on l3b at read.l3b.cc.cd; Cairn bucket reader with scoped S3 user and 13 imported PDFs; S3/local/SQLite switching and backups; Pocket ID client reader restricted to infrastructure-admins with local break-glass"
+      },
+      {
         "id": "n8n",
         "label": "n8n 3.5.6 / sandbox API and runner 1.19.0",
         "stack": "n8n",

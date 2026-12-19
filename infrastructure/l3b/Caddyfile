@@ -176,6 +176,13 @@
 			reverse_proxy paperless:8000
 		}
 
+		@reader host read.l3b.cc.cd
+		handle @reader {
+			reverse_proxy reader:3000 {
+				flush_interval -1
+			}
+		}
+
 		@n8n host n8n.l3b.cc.cd
 		handle @n8n {
 			reverse_proxy n8n:5678

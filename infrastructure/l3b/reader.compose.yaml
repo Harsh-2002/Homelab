@@ -1,0 +1,54 @@
+name: reader
+services:
+  reader:
+    image: registry.l3b.cc.cd/reader:0.1.0-4eeebd9@sha256:59dad7dc5cf7836f3306eda031380edb3378b1936e5c8a350990831bf670352e
+    pull_policy: never
+    container_name: reader
+    restart: unless-stopped
+    stop_grace_period: 30s
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=512m,mode=1777
+    env_file:
+      - ./secrets.env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /data
+      PORT: "3000"
+      HOST: 0.0.0.0
+      BODY_SIZE_LIMIT: "270000000"
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+    volumes:
+      - /data/apps/reader:/data
+    expose:
+      - "3000"
+    mem_limit: 1g
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - l3b
+
+networks:
+  l3b:
+    external: true
+    name: l3b
