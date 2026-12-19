@@ -11,7 +11,7 @@ from pathlib import Path
 import urllib.request
 
 PRIVATE_NAMES = [
-    'l3b.cc.cd', 'login.l3b.cc.cd',
+    'l3b.cc.cd', 'auth.l3b.cc.cd', 'login.l3b.cc.cd',
     'dns.l3b.cc.cd', 'memory.l3b.cc.cd', 'beszel.l3b.cc.cd', 'cairn.l3b.cc.cd',
     'docs.l3b.cc.cd', 'downloads.l3b.cc.cd', 'frigate.l3b.cc.cd', 'git.l3b.cc.cd',
     'motrix.l3b.cc.cd', 'n8n.l3b.cc.cd',
@@ -23,7 +23,6 @@ PUBLIC_NAMES = [
     'notes.l3b.cc.cd', 'pin.l3b.cc.cd', 'photos.l3b.cc.cd', 'drive.l3b.cc.cd',
     'cairn-s3.l3b.cc.cd', 'mdx.l3b.cc.cd', 'oc.l3b.cc.cd', 'theking.l3b.cc.cd', 'media.l3b.cc.cd',
     'home.l3b.cc.cd', 'dev.l3b.cc.cd', 'radio.l3b.cc.cd', 'stt.l3b.cc.cd',
-    'read.l3b.cc.cd', 'auth.l3b.cc.cd',
 ]
 DIRECT_NAMES = {
     'smb.l3b.cc.cd': '10.1.1.10',

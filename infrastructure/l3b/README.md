@@ -124,14 +124,6 @@ DNS record was preserved but does not grant a route. **Music**
 public origins with narrow Caddy handlers before the private gate and
 native app authentication; see `infrastructure/music/README.md`.
 
-**BookOrbit** (`read.l3b.cc.cd`) and **Pocket ID** (`auth.l3b.cc.cd`,
-passkey-only OIDC issuer) became public origins on 19 December 2026 with narrow
-public Caddy handlers and exact DNS-only WAN records; local clients still
-resolve both to `10.1.1.10` via AdGuard. This lets BookOrbit's native Pocket ID
-sign-in work away from the LAN/VPN. `read` keeps BookOrbit's own login and 401
-API boundary, and the local admin break-glass login remains. See
-[BookOrbit](../bookorbit/README.md) and [DNS policy](DNS-POLICY.md).
-
 **OpenCode** (`oc.l3b.cc.cd`) became a public origin on 3 November 2026 at the
 owner's request. It is the one public host that is not wired through the generic
 `import public` snippet, because it needs its own streaming handler

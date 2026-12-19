@@ -54,7 +54,7 @@
         "id": "pocketid",
         "label": "Pocket ID v3.0.0",
         "stack": "identity",
-        "state": "healthy; container pocketid; original identity and encryption key retained; public passkey-only OIDC endpoint at auth.l3b.cc.cd via Caddy and exact WAN DNS record (LAN split-horizon) for public BookOrbit sign-in (2026-12-19)"
+        "state": "healthy; container pocketid; original identity and encryption key retained"
       },
       {
         "id": "tinyauth",
@@ -115,12 +115,6 @@
         "label": "Paperless 3.6.0",
         "stack": "paperless",
         "state": "Private HTTPS on l3b; Paperless also joins the internal paperless network, and its Valkey broker is internal only"
-      },
-      {
-        "id": "bookorbit",
-        "label": "BookOrbit 3.13.0 / reading library",
-        "stack": "bookorbit",
-        "state": "Public HTTPS at read.l3b.cc.cd via Caddy (exact WAN DNS record; LAN split-horizon); native Compose app + PostgreSQL 18/pgvector on an internal bookorbit network; Pocket ID OIDC restricted to infrastructure-admins and linked to local admin, local break-glass retained; 13 PDFs imported from Cairn notes into local bind storage (BookOrbit has no S3 library backend); baseline backup recorded"
       },
       {
         "id": "n8n",

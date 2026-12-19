@@ -69,21 +69,6 @@
 			}
 		}
 
-		# Owner-approved public BookOrbit reading library, 2026-12-19; native OIDC.
-		@bookorbit host read.l3b.cc.cd
-		handle @bookorbit {
-			reverse_proxy bookorbit:3000 {
-				flush_interval -1
-			}
-		}
-
-		# Pocket ID is public for interactive OIDC sign-in (passkey only) so the
-		# public BookOrbit login works away from the LAN/VPN, 2026-12-19.
-		@identity host auth.l3b.cc.cd
-		handle @identity {
-			reverse_proxy pocketid:1411
-		}
-
 		# Ask Lab accepts only authenticated transcript submissions.
 		@speak_voice {
 			host stt.l3b.cc.cd
@@ -160,6 +145,11 @@
         <body><main><h1>403</h1><p>You don't have access.</p></main></body>
         </html>
         HTML 403
+
+		@identity host auth.l3b.cc.cd
+		handle @identity {
+			reverse_proxy pocketid:1411
+		}
 
 		@login host login.l3b.cc.cd
 		handle @login {
