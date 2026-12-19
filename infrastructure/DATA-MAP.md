@@ -17,7 +17,7 @@ per the host policy.
 | `frigate` | frigate | `/data/apps/frigate/config` -> `/config`; `/data/apps/frigate/media` -> `/media/frigate` |
 | `homeassistant` | homeassistant | `/data/apps/homeassistant` -> `/config`; `/data/apps/homeassistant/media` -> `/media`; `/data/apps/homeassistant/share` -> `/share`; `/data/apps/homeassistant/ssl` -> `/ssl`; `/BACKUP/homeassistant` -> `/BACKUP/homeassistant` |
 | `homepage` | dashboard | `/data/apps/homepage/config` -> `/app/config` |
-| `immich` | immich | `/data/apps/immich/media` -> `/data` |
+| `immich` | immich | `/data/apps/immich/media` -> `/data`; `/data/apps/immich/cache` -> `/cache` |
 | `immich-ml` | immich | `/data/apps/immich/model` -> `/cache` |
 | `immich-postgres` | immich | `/data/apps/immich/postgres` -> `/var/lib/postgresql/data` |
 | `jellyfin` | jellyfin | `/data/apps/jellyfin/cache` -> `/cache`; `/data/apps/jellyfin/config` -> `/config`; `/data/apps/smb` -> `/media` |

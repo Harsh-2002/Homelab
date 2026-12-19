@@ -1,5 +1,7 @@
 # Immich
 
+> **Current state (20 December 2026):** native Compose stack `immich` at `/srv/compose/immich` (mirrored in [`infrastructure/l3b/immich.compose.yaml`](../l3b/immich.compose.yaml)) runs **Immich v4.0.0** with **PostgreSQL 19.0 / VectorChord 1.5.0** at `https://photos.l3b.cc.cd`. The Portainer IDs, `/data/immich/...` paths, and PostgreSQL 14 references below are historical; see [Upgrade to v4.0.0 and PostgreSQL 19](#upgrade-to-v400-and-postgresql-19-20-december-2026).
+
 Immich runs on VM 204 `ctr` as the Portainer Stack `immich` (ID `147`) on the `Aether` endpoint. It is available at `https://photos.l3b.cc.cd`.
 
 ## Storage and access
@@ -138,3 +140,104 @@ Postgres and Valkey attach only to `immich`; the web service attaches to
 both `immich` and `l3b`. Machine learning remains on `l3b`.
 The handover was verified by checking network membership, backend DNS
 resolution from the web container, container health, and the HTTPS ping.
+
+## Upgrade to v4.0.0 and PostgreSQL 19, 20 December 2026
+
+Upgraded native Compose stack `immich` from Immich v3.4.2 / PostgreSQL 14.19 /
+VectorChord 0.4.3 / pgvector 0.8.1 to Immich **v4.0.0** with **PostgreSQL 19.0**,
+**VectorChord 1.5.0**, pgvector 0.8.1, and the existing Valkey 9 cache image.
+Immich v4.0.0 is a major release: Postgres 19 is recommended and now the default; the
+server caches ephemeral data in `/cache`; ML model revision defaults to `v2`; Helmet
+CSP/HSTS/frame headers are on by default; form bodies are disabled outside explicit
+endpoints; and mobile apps below v3 are unsupported. API/SDK changes (cursor search,
+nullable fields, removed `resized`, etc.) do not affect our setup beyond keeping the
+web/mobile clients current.
+
+### Cold backup (before any changes)
+
+- `/BACKUP/immich-pre-v4.0.0-20261219T183015Z` (root-only `0700`):
+  - `immich-pre-v4.0.0.sql.gz` (68 MiB, 86 `CREATE TABLE` statements) and
+    `immich-globals-pre-v4.0.0.sql.gz` from live PostgreSQL 14.19;
+  - `postgres-data-pg14.tar` (534 MiB) cold copy of `/data/apps/immich/postgres`
+    taken after stopping all four containers; verified with `tar -d` (no diffs);
+  - `media/` full 88 GiB cold copy (29,826 files) verified by cold rsync dry-run,
+    identical byte total `93,759,985,588`, including all six `.immich` markers;
+  - `docker-compose.yaml`, `secrets.env`, `pre-upgrade-info.txt`, and `SHA256SUMS`
+    (all checksums verified with `sha256sum -c`).
+- Baseline: 9,747 assets, 2 users, 43 albums, 19,778 `asset_file` rows,
+  9,512 `smart_search` rows, 8,304 `face_search` rows, 86 public tables, and 200
+  rows in the legacy `migrations` table.
+- Pre-pulled `immich-server:v4.0.0`,
+  `immich-machine-learning:v4.0.0`,
+  `postgres:19-vectorchord1.5.0-upgrade` (digest `03b67618…`), and
+  `postgres:19-vectorchord1.5.0`.
+
+### Procedure and the legacy `vectors` extension
+
+1. Updated the live stack to the digest-pinned v4.0.0 images and added
+   `/data/apps/immich/cache:/cache` (owner `1000:1000`, mode `0755`); set
+   `L3B_IMMICH_IMMICH_VERSION=v4.0.0` in `/srv/compose/immich/secrets.env`.
+2. The first start of the `19-vectorchord1.5.0-upgrade` image failed inside
+   `pg_upgrade` with `could not load library "vectors" ... No such file or directory`
+   in database `immich`. The database still carried the legacy pgvecto.rs `vectors`
+   0.2.0 extension and schema from the original 2025 restore, and `postgresql.conf`
+   still listed `shared_preload_libraries = 'vchord.so, vectors.so'`. This matches
+   Immich issue #34216. `face_search` and `smart_search` were already on pgvector
+   `vector(512)` with VectorChord indexes, and no external object depended on the
+   legacy extension.
+3. Started the previous PostgreSQL 14 image temporarily on the stopped data
+   directory (no network), verified dependencies, then ran
+   `DROP EXTENSION IF EXISTS vectors RESTRICT; DROP SCHEMA IF EXISTS vectors;` and
+   `ALTER SYSTEM SET shared_preload_libraries = 'vchord.so';`; also edited the copied
+   `postgresql.conf` line to `vchord.so`.
+4. Re-ran the upgrade image. `major-upgrade.sh` archived the old cluster to
+   `/data/apps/immich/postgres/14.bak` and reported `Major upgrade 14 -> 19 complete`.
+   PostgreSQL started as 19.0; Immich applied its migrations (`No schema drift
+   detected`) and recreated `vchord=1.5.0`.
+5. Switched to the plain image
+   `ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549…` and recreated only
+   `immich-postgres` with `scripts/stack up immich immich-postgres`, so the upgrade
+   image's "only for upgrading" warning no longer applies. After verification removed
+   `14.bak` from the live volume; the `/BACKUP` cold copy remains.
+6. **v4.0.0 core plugin workaround (Immich issue #34214):** on first start the core
+   plugin row was stuck at version 2.0.1 while the image ships 2.0.2, causing a
+   duplicate-key error on `plugin_name_uq`. Stopped `immich`, ran
+   `UPDATE plugin SET version = '2.0.2' WHERE name = 'immich-plugin-core'`, and
+   restarted; the plugin loaded cleanly as `immich-plugin-core@2.0.2`.
+
+### Verified after upgrade
+
+- All four containers (`immich`, `immich-ml`, `immich-postgres`, `immich-redis`)
+  healthy on the current images; old v3.4.2, PG14, and upgrade images were removed
+  after verification.
+- `https://photos.l3b.cc.cd/api/server/version` returns `4.0.0` (featureLevel 5);
+  `/api/server/ping` returns `pong`; `/auth/login` and `/` return HTTP 200 with the
+  Helmet CSP/HSTS/frame headers present. Public feature flags show OAuth and password
+  login still enabled.
+- Database: PostgreSQL 19.0, `vchord=1.5.0`, `vector=0.8.1`; tables 86 -> 89 (added
+  `asset_upload`, `futo_backups_api_keys`, `futo_backups_restic_endpoints`); row counts
+  preserved (9,747 assets, 2 users, 43 albums, 19,778 asset files, 9,512 smart-search
+  rows, 8,304 face-search rows); Immich migrations completed with no schema drift and
+  `kysely_migrations` records v4.
+- Media: 29,826 files / `93,759,985,588` bytes unchanged in `/data/apps/immich/media`;
+  all six `.immich` markers intact (including `backups/.immich`); `/cache` mount present
+  and empty on first start; `ORT_DISABLE_TELEMETRY=1` retained.
+- Live data path: `data_directory=/var/lib/postgresql/data/19` maps to
+  `/data/apps/immich/postgres/19`; Postgres uses the SSD template (`/data` is an SSD);
+  `shared_preload_libraries` resolves to `vchord.so`.
+- Observed benign warnings/limits: `IMMICH_MACHINE_LEARNING_URL` is deprecated in v4
+  (still supported; new config uses `IMMICH_CONFIG_MACHINE_LEARNING_URLS`); the log
+  records "Lost leadership"/"Acquired leadership" around the Postgres restart. ML
+  inference, a real upload/Quick Sync encode, OIDC login, passkeys, FUTO Backups,
+  Apprise notifications, and physical mobile apps were not exercised in this
+  maintenance window. Existing CLIP model config is preserved by the v4
+  `KeepClipModelForExistingInstances` migration; model cache is retained.
+
+### Rollback
+
+Immich does not support application downgrades and the PostgreSQL 19 data directory
+is one-way. To roll back, stop all four containers, restore `/data/apps/immich/postgres`
+from `postgres-data-pg14.tar` (or the `.sql.gz` dump), restore
+`/srv/compose/immich/docker-compose.yaml` and `secrets.env` from the backup, restore
+media from backup if modified, then pull the old pinned images and start with
+`scripts/stack up immich`.

@@ -102,7 +102,7 @@
         "id": "immich",
         "label": "Immich / photos",
         "stack": "immich",
-        "state": "v3.4.2; public HTTPS; server bridges l3b and the internal immich network; Postgres and Valkey are internal only"
+        "state": "v4.0.0 with PostgreSQL 19.0 / VectorChord 1.5.0; public HTTPS; server bridges l3b and the internal immich network; Postgres and Valkey are internal only"
       },
       {
         "id": "opencloud",

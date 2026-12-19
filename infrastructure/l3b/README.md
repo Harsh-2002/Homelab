@@ -77,7 +77,7 @@ Portainer records; current operations use native Compose. See the
 | Nivra latest | Portainer `nivra`, ID157; [stack](nivra.compose.yaml) | Restored SQLite/notes; internal `nivra:3000`; `https://notes.l3b.cc.cd` |
 | Orva v2026.12.18 | Native Compose `orva`; [stack](orva.compose.yaml) | Private HTTPS at `https://orva.l3b.cc.cd`; internal `orva:8443`; [upgrade and recovery record](../orva/README.md#2026-12-18-upgrade-to-v20261218) |
 | Karakeep 0.36.0 / Meilisearch v1.60.1 | `karakeep`; [stack](karakeep.compose.yaml) | Restored bookmarks/assets; internal `karakeep:3000`; `https://pin.l3b.cc.cd` |
-| Immich v3.4.2 | `immich`; [stack](immich.compose.yaml) | Restored 9,383 assets/43 albums; internal `immich:2283`; `https://photos.l3b.cc.cd` |
+| Immich v4.0.0 / PostgreSQL 19 | `immich`; [stack](immich.compose.yaml) | 9,747 assets/43 albums; PostgreSQL 19.0 / VectorChord 1.5.0; internal `immich:2283`; `https://photos.l3b.cc.cd`; [upgrade record](../immich/README.md#upgrade-to-v400-and-postgresql-19-20-december-2026) |
 | OpenCloud 7.2.4 | Portainer `opencloud`, ID148; [stack](opencloud.compose.yaml) | Restored decomposed storage; internal `opencloud:9200`; `https://drive.l3b.cc.cd` |
 | Paperless 3.6.0 | `paperless`; [stack](paperless.compose.yaml) | Restored documents; internal `paperless:8000`; `https://docs.l3b.cc.cd` |
 | Reader 0.1.0 | `reader`; [stack](reader.compose.yaml) | Private HTTPS at `https://read.l3b.cc.cd`; Cairn bucket `reader` with 13 imported PDFs, scoped S3 user, backups, Pocket ID client `reader`; [runbook](../reader/README.md) |
@@ -139,8 +139,7 @@ Core services remain private. Nivra, Orva and OLX MCPs are connected;
 OpenViking memory is active for OpenCode and Hermes, and Supabase is retired.
 Unmatched subdomains and outside sources receive the same black 403 page;
 configured-service failures are not masked by it. Karakeep uses its local
-asset store (no S3 dependency); OpenCloud uses local decomposed storage. Immich keeps the same PostgreSQL 14 image and data
-layout as the backup. Orva's `quick-share` function is restored; Cairn and RustFS
+asset store (no S3 dependency); OpenCloud uses local decomposed storage. Immich runs on native Compose with PostgreSQL 19.0 and VectorChord 1.5.0 since the v4.0.0 upgrade on 20 December 2026. Orva's `quick-share` function is restored; Cairn and RustFS
 are deployed, and an actual Quick Share upload/download round trip passed. The `tools`/browser-MCP stack was removed;
 Playwright CLI is the only agent browser interface. Application evidence:
 [apps verification](APPS-VERIFICATION-2026-11-02.json), [browser CLI](BROWSER-CLI-VERIFICATION-2026-11-02.json).

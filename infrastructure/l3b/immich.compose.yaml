@@ -1,41 +1,53 @@
+name: immich
 services:
   immich:
-    image: ghcr.io/immich-app/immich-server:v3.4.2
+    image: ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
     container_name: immich
     labels:
       com.centurylinklabs.watchtower.enable: "true"
     restart: unless-stopped
-    env_file:
-      - /data/apps/immich/runtime.env
     devices:
-      - /dev/dri/renderD128:/dev/dri/renderD128
+    - /dev/dri/renderD128:/dev/dri/renderD128
     volumes:
-      - /data/apps/immich/media:/data
-      - /etc/localtime:/etc/localtime:ro
+    - /data/apps/immich/media:/data
+    - /data/apps/immich/cache:/cache
+    - /etc/localtime:/etc/localtime:ro
     expose:
-      - "2283"
+    - '2283'
     depends_on:
       immich-redis:
         condition: service_healthy
       immich-postgres:
         condition: service_healthy
     networks:
-      - l3b
-      - immich
-
+    - l3b
+    - immich
+    environment:
+      TZ: ${L3B_IMMICH_TZ}
+      DB_PASSWORD: ${L3B_IMMICH_DB_PASSWORD}
+      DB_USERNAME: ${L3B_IMMICH_DB_USERNAME}
+      DB_DATABASE_NAME: ${L3B_IMMICH_DB_DATABASE_NAME}
+      DB_HOSTNAME: ${L3B_IMMICH_DB_HOSTNAME}
+      REDIS_HOSTNAME: ${L3B_IMMICH_REDIS_HOSTNAME}
+      IMMICH_HOST: ${L3B_IMMICH_IMMICH_HOST}
+      IMMICH_MACHINE_LEARNING_URL: ${L3B_IMMICH_IMMICH_MACHINE_LEARNING_URL}
+      IMMICH_VERSION: ${L3B_IMMICH_IMMICH_VERSION}
+      FFMPEG_HWACCEL: ${L3B_IMMICH_FFMPEG_HWACCEL}
   immich-ml:
-    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
     container_name: immich-ml
     labels:
       com.centurylinklabs.watchtower.enable: "true"
     restart: unless-stopped
-    env_file:
-      - /data/apps/immich/ml.env
     volumes:
-      - /data/apps/immich/model:/cache
+    - /data/apps/immich/model:/cache
     networks:
-      - l3b
-
+    - l3b
+    environment:
+      TZ: ${L3B_IMMICH_ML_TZ}
+      MACHINE_LEARNING_DEVICE: ${L3B_IMMICH_ML_MACHINE_LEARNING_DEVICE}
+      MACHINE_LEARNING_PROVIDER: ${L3B_IMMICH_ML_MACHINE_LEARNING_PROVIDER}
+      ORT_DISABLE_TELEMETRY: "1"
   immich-redis:
     image: docker.io/valkey/valkey:9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
     container_name: immich-redis
@@ -45,27 +57,31 @@ services:
     healthcheck:
       test: redis-cli ping | grep -q PONG || exit 1
     networks:
-      - immich
-
+    - immich
   immich-postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     container_name: immich-postgres
     labels:
       com.centurylinklabs.watchtower.enable: "false"
     restart: unless-stopped
-    env_file:
-      - /data/apps/immich/postgres.env
     volumes:
-      - /data/apps/immich/postgres:/var/lib/postgresql/data
+    - /data/apps/immich/postgres:/var/lib/postgresql/data
     shm_size: 128mb
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"]
+      test:
+      - CMD-SHELL
+      - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
       interval: 10s
       timeout: 5s
       retries: 10
     networks:
-      - immich
-
+    - immich
+    environment:
+      TZ: ${L3B_IMMICH_POSTGRES_TZ}
+      POSTGRES_PASSWORD: ${L3B_IMMICH_POSTGRES_POSTGRES_PASSWORD}
+      POSTGRES_USER: ${L3B_IMMICH_POSTGRES_POSTGRES_USER}
+      POSTGRES_DB: ${L3B_IMMICH_POSTGRES_POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: ${L3B_IMMICH_POSTGRES_POSTGRES_INITDB_ARGS}
 networks:
   l3b:
     external: true
