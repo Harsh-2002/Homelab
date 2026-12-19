@@ -1,4 +1,4 @@
-# DNS and private/public routing — updated 13 November 2026
+# DNS and private/public routing — updated 19 December 2026
 
 ## Current rule — exact records, no public wildcard
 
@@ -19,7 +19,7 @@ A device using public DNS **inside the LAN** must still resolve a private servic
 
 Private HTTPS origins currently include:
 
-`l3b.cc.cd`, `auth`, `login`, `dns`, `memory`, `beszel`, `cairn`, `docs`, `downloads`, `frigate`, `git`, `motrix`, `n8n`, `orva`, `os`, `registry`, `rustfs`, `s3`, `switch`, `preview`, `sandbox`.
+`l3b.cc.cd`, `login`, `dns`, `memory`, `beszel`, `cairn`, `docs`, `downloads`, `frigate`, `git`, `motrix`, `n8n`, `orva`, `os`, `registry`, `rustfs`, `s3`, `switch`, `preview`, `sandbox`.
 
 ### Public service
 
@@ -29,7 +29,7 @@ Private HTTPS origins currently include:
 | Private DNS (AdGuard) | **10.1.1.10** (split-horizon) |
 | Caddy | Approved public handler; application authentication as configured for each service |
 
-Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), `stt` (public Speak voice-notes UI and aggregate `/stats`; `/api/*` is public; of `/v1/*` only the keyed `POST /v1/transcribe` is routed there, owner-approved 2026-12-13, see [Speak](https://github.com/Harsh-2002/Speak); engine management and other upstream routes are loopback-only inside the container), and `music` (Music, Jellyfin sign-in; public Party links are in-app).
+Approved public origins are `notes`, `pin`, `photos`, `drive`, `cairn-s3`, `mdx`, `oc`, `theking`, `media` (Jellyfin), `home` (Home Assistant, native login), `auth` (Pocket ID passkey login for public OIDC, added 2026-12-19 with public BookOrbit), `read` (BookOrbit reading library, Pocket ID sign-in, added 2026-12-19), `stt` (public Speak voice-notes UI and aggregate `/stats`; `/api/*` is public; of `/v1/*` only the keyed `POST /v1/transcribe` is routed there, owner-approved 2026-12-13, see [Speak](https://github.com/Harsh-2002/Speak); engine management and other upstream routes are loopback-only inside the container), and `music` (Music, Jellyfin sign-in; public Party links are in-app).
 
 Public Radio is now served at `music.l3b.cc.cd/radio` in
 [Buzz](../music/README.md). The exact `radio` record stays public for its
@@ -43,6 +43,17 @@ independent off-LAN sign-in was tested. To revert, restore the private Caddy
 handler and reload, then set the exact DNS-only `home` A record back to
 `10.1.1.10`. The pre-change Caddyfile is retained under
 `/BACKUP/caddy-before-public-home-20261122.nqmo4gu6/`.
+
+On 2026-12-19 the owner approved public access to the BookOrbit reading library
+at `read.l3b.cc.cd`; `auth.l3b.cc.cd` (Pocket ID, passkey login) was also
+published so the BookOrbit Pocket ID sign-in works away from the LAN/VPN.
+Both have exact DNS-only WAN `A` records (`150.129.31.154`) and approved Caddy
+public handlers. AdGuard still resolves them to `10.1.1.10` internally.
+BookOrbit requires a session (`/api/` remains 401 unauthenticated) and Pocket ID
+has no password login. The pre-public Caddyfile is retained at
+`/BACKUP/bookorbit-20261219/Caddyfile.prepublic`; to revert, restore it and
+reload Caddy, delete the `read` public record, and set `auth` back to the
+private `10.1.1.10` record.
 
 `theking` is the separate friend-owned Nivra instance, public by owner request.
 Its separate data directory is populated; onboarding/account state was not

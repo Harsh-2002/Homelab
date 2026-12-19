@@ -94,7 +94,7 @@ Use `iam.anuragvishwakarma@gmail.com` for personal logins when a service accepts
   - `infrastructure/minio/` — historical MinIO-to-RustFS migration record.
   - `infrastructure/rustfs/` — native RustFS S3 service, OIDC, HA, and upgrade runbook.
   - `infrastructure/cairn/` — fresh native Cairn S3 service on the `s3` LXC and its operations runbook.
-  - `infrastructure/bookorbit/` — private BookOrbit reading library, Pocket ID sign-in, Cairn notes import, and backup/rollback runbook.
+  - `infrastructure/bookorbit/` — BookOrbit reading library (public/private split-horizon at read.l3b.cc.cd), Pocket ID sign-in, Cairn notes import, and backup/rollback runbook.
   - `infrastructure/orva/` — Orva serverless VM, Proxmox firewall, HA, and replication runbook.
   - `infrastructure/restored-services/` — recovered Portainer workloads, storage paths, and validation state.
 - `scripts/` — administrative helper scripts.
@@ -148,7 +148,7 @@ Use `iam.anuragvishwakarma@gmail.com` for personal logins when a service accepts
 | Separate friend Nivra (public, own onboarding) | `https://theking.l3b.cc.cd` |
 | OpenViking API/MCP (private) | `https://memory.l3b.cc.cd` (`/mcp`) |
 | OpenCloud files | `https://drive.l3b.cc.cd` |
-| BookOrbit reading library (private) | `https://read.l3b.cc.cd` |
+| BookOrbit reading library (public, Pocket ID login) | `https://read.l3b.cc.cd` |
 | Orva serverless | `https://orva.l3b.cc.cd` (`10.1.1.11:8443`) |
 | Supabase Studio (private) | `https://supabase.l3b.cc.cd`, Kubernetes |
 | Supabase API/MCP/PostgreSQL (private) | `https://sb.l3b.cc.cd`, `/mcp`, PostgreSQL port5432 |

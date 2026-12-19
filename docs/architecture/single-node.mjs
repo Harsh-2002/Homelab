@@ -83,7 +83,7 @@ function layout(inv, addresses = {}) {
   edge(1,'flow-opencode','flow-memory');
   add(1,'flow-pocket',1220,870,'Pocket ID',['OIDC / original passkeys','Human sign-in acceptance pending']);
   if (inv.services?.some(service => service.id === 'bookorbit')) {
-    add(1,'flow-bookorbit',1220,1060,'BookOrbit / private reading',['13 PDFs imported from Cairn notes','Pocket ID SSO; local admin break-glass']);
+    add(1,'flow-bookorbit',1220,1060,'BookOrbit / public reading',['13 PDFs imported from Cairn notes','Pocket ID OIDC; local break-glass']);
     edge(1,'flow-caddy','flow-bookorbit');
     edge(1,'flow-bookorbit','flow-pocket');
   }

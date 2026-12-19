@@ -94,10 +94,9 @@
 <text x="1234" y="947" font-size="16" fill="#18252c">Human sign-in acceptance pending</text>
 </g>
 <g data-node="true"><rect x="1220" y="1060" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="1234" y="1087" font-size="19" fill="#18252c">BookOrbit / private reading</text>
+<text x="1234" y="1087" font-size="19" fill="#18252c">BookOrbit / public reading</text>
 <text x="1234" y="1112" font-size="16" fill="#18252c">13 PDFs imported from Cairn notes</text>
-<text x="1234" y="1137" font-size="16" fill="#18252c">Pocket ID SSO; local admin</text>
-<text x="1234" y="1162" font-size="16" fill="#18252c">break-glass</text>
+<text x="1234" y="1137" font-size="16" fill="#18252c">Pocket ID OIDC; local break-glass</text>
 </g>
 <g data-node="true"><rect x="80" y="1240" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="94" y="1267" font-size="19" fill="#18252c">Docker Compose CLI</text>

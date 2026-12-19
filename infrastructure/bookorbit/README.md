@@ -1,6 +1,6 @@
-# BookOrbit — private reading library
+# BookOrbit — self-hosted reading library
 
-BookOrbit is an open-source, self-hosted library and reader for ebooks, PDFs, comics, and audiobooks. It runs on the single Docker host as the native Compose stack `bookorbit`; the book files, application data, and PostgreSQL data live in host bind mounts under `/data/apps/bookorbit`. The public-facing endpoint is private at [https://read.l3b.cc.cd](https://read.l3b.cc.cd), behind Caddy's LAN/WireGuard source gate and BookOrbit's own login. The iOS and Android apps connect directly to this server.
+BookOrbit is an open-source, self-hosted library and reader for ebooks, PDFs, comics, and audiobooks. It runs on the single Docker host as the native Compose stack `bookorbit`; the book files, application data, and PostgreSQL data live in host bind mounts under `/data/apps/bookorbit`. The public endpoint is [https://read.l3b.cc.cd](https://read.l3b.cc.cd), through Caddy with BookOrbit's own login. The iOS and Android apps connect directly to this server. Pocket ID at `https://auth.l3b.cc.cd` is also reachable publicly so the Pocket ID OIDC sign-in works away from the LAN/VPN.
 
 ## Topology
 
@@ -9,7 +9,8 @@ BookOrbit is an open-source, self-hosted library and reader for ebooks, PDFs, co
 | Stack | `/srv/compose/bookorbit/docker-compose.yaml` (native Compose) |
 | App | `bookorbit`, `ghcr.io/bookorbit/bookorbit:3.13.0@sha256:35efa51e56a50dc37df2d864da497395f3900cf8dd747ce8d8dc12e721b3d898` |
 | Database | `bookorbit-db`, `pgvector/pgvector:pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d` (PostgreSQL 18 + pgvector) |
-| URL | `https://read.l3b.cc.cd` — private via Caddy; public Cloudflare returns NXDOMAIN |
+| URL | `https://read.l3b.cc.cd` — public via Caddy; exact WAN DNS A `150.129.31.154`; AdGuard resolves LAN/WireGuard clients to `10.1.1.10` |
+| Authentication | BookOrbit native login at the app; Pocket ID OIDC at `https://auth.l3b.cc.cd` (public passkey-only IdP, Caddy public handler; DNS A `150.129.31.154`) |
 | Ingress | Caddy `bookorbit:3000` on `l3b`; no host port is published |
 | Networks | `l3b` for Caddy; dedicated internal `bookorbit` network for app↔PostgreSQL only |
 | App data | `/data/apps/bookorbit/app` → `/data` |
@@ -19,6 +20,7 @@ BookOrbit is an open-source, self-hosted library and reader for ebooks, PDFs, co
 | Secrets | `/srv/compose/bookorbit/secrets.env` (`0600 root:root`); a copy of the application/admin secrets is in 1Password HomeLab → `BookOrbit` |
 | Baseline backup | `/BACKUP/bookorbit-20261219T065040Z` (`bookorbit.dump`, app data, books, compose/secrets, Caddyfile, SHA256SUMS) |
 | Pre-deploy Caddy backup | `/BACKUP/bookorbit-20261219/Caddyfile.predeploy` |
+| Pre-public Caddy backup | `/BACKUP/bookorbit-20261219/Caddyfile.prepublic` |
 
 ### Storage notes
 
@@ -43,7 +45,7 @@ Scan mode is **File as Book** (`book_per_file`) over `/books`, so each PDF is it
   - `https://read.l3b.cc.cd/oauth2-callback` (web)
   - `bookorbit://oauth2-callback` (native iOS app)
 - Local account `iam-anuragvishwakarma` is the administrator. First Pocket ID sign-in linked that local account (preferred username match); `autoProvision` is off and local account linking is on. Local password sign-in remains enabled as break-glass (`DISABLE_LOCAL_AUTH=false`); registration is disabled.
-- BookOrbit must reach Pocket ID over the private address; `OIDC_ALLOW_LOCAL_ISSUERS=true` is set for this trusted homelab network. Caddy's public wildcard certificate is trusted by the app container; no custom CA mount is needed.
+- BookOrbit uses Caddy's public handlers for `read.l3b.cc.cd` and reaches Pocket ID at the public `auth.l3b.cc.cd` origin, so OIDC works when the browser/phone is off the LAN/VPN; AdGuard's internal wildcard still sends local clients to `10.1.1.10`. `OIDC_ALLOW_LOCAL_ISSUERS=true` is set because the issuer resolves to the private address from inside the app network. Caddy's public wildcard certificate is trusted by the app container; no custom CA mount is needed. Pocket ID remains passkey-only.
 
 ## Operations
 
@@ -64,8 +66,8 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://read.l3b.cc.cd/api/v1/librari
 ### Verification record — 2026-12-19
 
 - Both containers healthy; app health JSON reports database `up`.
-- `read.l3b.cc.cd` resolves internally to Caddy `10.1.1.10`; public Cloudflare has no record (NXDOMAIN). Caddy serves only the private route; no host port published.
-- Local admin login and initial setup succeeded through `/api/v1`; Pocket ID provider discovery/test returned `connected`; browser OIDC sign-in landed on the dashboard as Anurag and linked the local account.
+- Internal `read.l3b.cc.cd` resolves to Caddy `10.1.1.10` and public Cloudflare DNS returns `150.129.31.154`; `auth.l3b.cc.cd` has the same split-horizon mapping. Caddy serves the exact public handlers for both; no host port published. Public routed requests to `read` return 200 for `/` and `/api/v1/health`, and 401 for `/api/v1/libraries`; public `auth` returns 200 and its OIDC discovery document resolves to `https://auth.l3b.cc.cd`.
+- Local admin login and initial setup succeeded through `/api/v1`; Pocket ID provider discovery/test returned `connected`; browser OIDC sign-in landed on the dashboard as Anurag and linked the local account. A second Chromium session with host resolution pinned to the WAN address completed the same Pocket ID login through the public `auth` and `read` origins.
 - Library scan completed: 13 added, 13 updated, 0 missing; stats `totalBooks=13`, `totalSizeBytes=26068638`, format `pdf`.
 - PDF reader opened *Cloudflare’s Postmortems* (30 pages); page navigation persisted to BookOrbit progress (page 3, 10%).
 - `GET /api/v1/libraries` without a session returned `401`.
@@ -73,8 +75,9 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://read.l3b.cc.cd/api/v1/librari
 
 ### Rollback / retirement
 
-1. Restore `/BACKUP/bookorbit-20261219/Caddyfile.predeploy` to `/data/apps/caddy/Caddyfile` in place and reload Caddy (or restart Caddy if the bind was replaced).
-2. Stop the `bookorbit` stack services; preserve `/data/apps/bookorbit` and the database dump for reconciliation. Do not prune volumes or delete data without an explicit request.
-3. Remove the `bookorbit` client and provider configuration from Pocket ID only if retiring the service permanently.
+1. Restore `/BACKUP/bookorbit-20261219/Caddyfile.prepublic` to `/data/apps/caddy/Caddyfile` in place and reload Caddy (or restart Caddy if the bind was replaced). This returns BookOrbit and Pocket ID to private handlers.
+2. Revert DNS: delete the public `read.l3b.cc.cd` A record and set `auth.l3b.cc.cd` back to the private `10.1.1.10` A record (or restore the previously recorded DNS state).
+3. Stop the `bookorbit` stack services; preserve `/data/apps/bookorbit` and the database dump for reconciliation. Do not prune volumes or delete data without an explicit request.
+4. Remove the `bookorbit` client and provider configuration from Pocket ID only if retiring the service permanently.
 
 References: [BookOrbit installation](https://bookorbit.app/installation) · [OIDC](https://bookorbit.app/oidc) · [mobile apps](https://bookorbit.app/mobile-apps) · [storage requirements](https://github.com/bookorbit/bookorbit/blob/main/docs/STORAGE.md)
