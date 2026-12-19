@@ -95,8 +95,8 @@
 </g>
 <g data-node="true"><rect x="1220" y="1470" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1234" y="1497" font-size="19" fill="#18252c">Reader / private library</text>
-<text x="1234" y="1522" font-size="16" fill="#18252c">Cairn S3 + 13 PDFs; S3/local/SQLite</text>
-<text x="1234" y="1547" font-size="16" fill="#18252c">Pocket ID client; local break-glass</text>
+<text x="1234" y="1522" font-size="16" fill="#18252c">Cairn S3 + 13 synced PDFs</text>
+<text x="1234" y="1547" font-size="16" fill="#18252c">Pocket ID linked; local break-glass</text>
 </g>
 <g data-node="true"><rect x="80" y="1240" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="94" y="1267" font-size="19" fill="#18252c">Docker Compose CLI</text>

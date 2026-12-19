@@ -80,7 +80,7 @@ Portainer records; current operations use native Compose. See the
 | Immich v4.0.0 / PostgreSQL 19 | `immich`; [stack](immich.compose.yaml) | 9,747 assets/43 albums; PostgreSQL 19.0 / VectorChord 1.5.0; internal `immich:2283`; `https://photos.l3b.cc.cd`; [upgrade record](../immich/README.md#upgrade-to-v400-and-postgresql-19-20-december-2026) |
 | OpenCloud 7.2.4 | Portainer `opencloud`, ID148; [stack](opencloud.compose.yaml) | Restored decomposed storage; internal `opencloud:9200`; `https://drive.l3b.cc.cd` |
 | Paperless 3.6.0 | `paperless`; [stack](paperless.compose.yaml) | Restored documents; internal `paperless:8000`; `https://docs.l3b.cc.cd` |
-| Reader 0.1.0 | `reader`; [stack](reader.compose.yaml) | Private HTTPS at `https://read.l3b.cc.cd`; Cairn bucket `reader` with 13 imported PDFs, scoped S3 user, backups, Pocket ID client `reader`; [runbook](../reader/README.md) |
+| Reader 0.1.0 | `reader`; [stack](reader.compose.yaml) | Private HTTPS at `https://read.l3b.cc.cd`; Cairn bucket `reader` with 13 synced PDFs, scoped S3 user, baseline backup, Pocket ID client `reader` linked to owner; [runbook](../reader/README.md) |
 | n8n 3.5.6 / Sandbox API and runner 1.19.0 | `n8n`; [stack](n8n.compose.yaml) | Automation/PostgreSQL/SearXNG and sandbox API/runner; `https://n8n.l3b.cc.cd` |
 | qBittorrent latest | Portainer `qbittorrent`, ID160; [stack](qbittorrent.compose.yaml) | Restored config/media; `https://downloads.l3b.cc.cd` |
 | Motrix 2.5.2 | `motrix`; [stack](motrix.compose.yaml) | Restored config/downloads; `/mdxp` through `downloads` |

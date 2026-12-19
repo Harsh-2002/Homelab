@@ -120,7 +120,7 @@
         "id": "reader",
         "label": "Reader 0.1.0",
         "stack": "reader",
-        "state": "Private HTTPS on l3b at read.l3b.cc.cd; Cairn bucket reader with scoped S3 user and 13 imported PDFs; S3/local/SQLite switching and backups; Pocket ID client reader restricted to infrastructure-admins with local break-glass"
+        "state": "Private HTTPS on l3b at read.l3b.cc.cd; owner account linked to Pocket ID with local break-glass; Cairn bucket reader with scoped S3 user, 13 synced PDFs and baseline backup; S3/local/SQLite switching and backups"
       },
       {
         "id": "n8n",

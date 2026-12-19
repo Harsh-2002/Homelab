@@ -44,7 +44,7 @@ Existing OIDC client secrets are stored as `Pocket ID OIDC - <client>` API Crede
 | `Jellyfin` | URL-specific email/password login, full-name record, and Pocket ID OIDC client secret; the old `Jellyfinn` item was removed |
 | `Pocket ID OIDC - paperless` | Paperless native OIDC client secret |
 | `Pocket ID OIDC - reader` | Reader native OIDC client secret |
-| `Reader` | First-run setup token (until owner setup), app auth secret, and bucket-scoped S3 credentials |
+| `Reader` | Owner local break-glass email/password, app auth secret, and bucket-scoped S3 credentials (Pocket ID linked) |
 | `Portainer` | Native administrator login, the dedicated Homepage read-only API key, and an admin API access token for Stack management |
 | `Cloudflare DNS API Token` | Caddy ACME DNS-01 token |
 | `Proxmox` | Normal administrator login, plus the dedicated `Homepage` PVEAuditor API token |

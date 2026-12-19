@@ -43,17 +43,15 @@ The 13 PDFs from Cairn bucket `notes` were copied into bucket `reader` under `li
 - `Engineering-Reading-2027/11-Jeff-Dean-Latency-Numbers.pdf`
 - `Liquid-Options-Market-Primer.pdf`
 
-The pre-existing `notes` bucket and its `README.md` are unchanged. After the owner completes first-run setup, use **Settings → Sync library** (or `POST /api/library/sync`) in S3 mode to index these 13 PDFs into the catalog; sync imports their original basenames as titles.
+The pre-existing `notes` bucket and its `README.md` are unchanged. All 13 PDFs are synced into the Reader catalog in S3 mode, extracted and `ready`, with their original basenames preserved as titles.
 
-## First-run setup and authentication
+## Owner account and authentication (completed 2026-12-20)
 
-1. Read the generated `SETUP_TOKEN` from the root-only stack environment: `sudo grep '^SETUP_TOKEN=' /srv/compose/reader/secrets.env`.
-2. Open `https://read.l3b.cc.cd/setup`, enter the setup token, and create the single owner account with a unique password. The setup token is single-use only in the sense that once an owner exists `/api/setup/owner` refuses further creation; remove or rotate `SETUP_TOKEN` in `/srv/compose/reader/secrets.env` after setup and recreate the container with `scripts/stack up reader reader`.
-3. Sign in locally at `https://read.l3b.cc.cd/login` (break-glass password login).
-4. In **Settings**, link **Pocket ID** explicitly. Unlinked Pocket ID identities are rejected; no account is auto-provisioned. Pocket ID is optional and local password login remains the break-glass path.
-5. In **Settings → Document storage**, verify the active backend is `s3`; use **Sync library** to import the 13 bucket PDFs, then take a baseline backup (**Settings → Backup**).
+The single owner account `iam.anuragvishwakarma@gmail.com` was created through `/setup`, and Pocket ID was linked explicitly to that owner account. The local break-glass login credentials are stored in the HomeLab 1Password item `Reader` (`username` = owner email, `password` = generated local password). Normal sign-in is **Sign in with Pocket ID**; no account is auto-provisioned and unlinked Pocket ID identities are still rejected.
 
-Pocket ID client: `reader` (confidential, PKCE enabled, skip consent, restricted to group `infrastructure-admins`), issuer `https://auth.l3b.cc.cd`, callback `https://read.l3b.cc.cd/api/auth/callback/pocketid`, logout callback `https://read.l3b.cc.cd`. The client secret is in `/srv/compose/reader/secrets.env` and the HomeLab 1Password item `Pocket ID OIDC - reader`; the stack secrets and initial setup token are also in the `Reader` 1Password item. The OIDC login button is present on the login page when the owner exists and OIDC is configured.
+`SETUP_TOKEN` was removed from `/srv/compose/reader/secrets.env` and the root-only deployment copy after the owner existed, and the container was recreated. `/api/setup/status` returns `needsSetup:false`, `/api/setup/owner` cannot create another owner, and the login page shows the Pocket ID option.
+
+Pocket ID client: `reader` (confidential, PKCE enabled, skip consent, restricted to group `infrastructure-admins`), issuer `https://auth.l3b.cc.cd`, callback `https://read.l3b.cc.cd/api/auth/callback/pocketid`, logout callback `https://read.l3b.cc.cd`. The client secret is in `/srv/compose/reader/secrets.env` and the HomeLab 1Password item `Pocket ID OIDC - reader`; the app auth secret and bucket-scoped S3 credentials are also in the `Reader` 1Password item.
 
 ## Operations
 
@@ -120,6 +118,14 @@ Access to `notes`, `artifact`, and other buckets is denied (verified with the `r
 - Storage switch S3 → local → S3 completed on real Cairn (generations 2 and 3, 14 objects / 27,688,638 bytes copied and verified); post-switch original read matched; local originals cleaned after cutover.
 - Verification data, temporary owner/session files, test objects and test backups were removed. Final production state has a fresh empty Reader database (setup pending, no owner), active S3 storage configuration, and the final bucket contains exactly the 13 imported PDFs.
 - DNS: Cloudflare exact DNS-only A record `read.l3b.cc.cd -> 10.1.1.10`, TTL 300; no wildcard; authoritative/recursive checks and `verify-public-dns.py` passed. Caddy serves Reader only through the private source gate.
+
+### Verification record — 2026-12-20
+
+- Owner account `iam.anuragvishwakarma@gmail.com` created through `/api/setup/owner` (HTTP 201); HomeLab 1Password `Reader` updated with the owner email/local break-glass password and verified.
+- Pocket ID account linking completed through the real OIDC authorization flow; a fresh browser session signed in via Pocket ID only, `/api/documents` returned 200, `/api/account/oidc` reported linked, and the test session signed out.
+- Library sync scanned 13 objects, added 13, reported 0 errors; all 13 PDFs reached `ready` with original filenames preserved. `04-Cloudflare-Postmortems.pdf` original read returned 3,428,733 bytes with `%PDF-` magic; content kind `pdf`.
+- Baseline backup written to `_backups/reader/2026-12-19T19-04-50-824Z/` (`manifest.json` + `reader.db`): manifest counts `users=1`, `documents=13`, `progress=0`; downloaded snapshot passed `PRAGMA integrity_check` and contains 13 documents.
+- `SETUP_TOKEN` removed from active and backup `secrets.env`; container recreated; health `status=ok`, `database=up`, `storage=up`; setup status `needsSetup:false`, `oidcConfigured:true`; login page shows **Sign in with Pocket ID**. Local login using the 1Password-stored break-glass credential returned 200 with 13 ready documents and `linked:true`, then signed out.
 
 ## Rollback / retirement
 
