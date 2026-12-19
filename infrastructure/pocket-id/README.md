@@ -99,6 +99,7 @@ ARR rules/drop-in were retired2026-10-22. Only the retained qBittorrent rule rem
 | Immich | Native OIDC | Client `immich` is restricted to `infrastructure-admins`; the pre-existing photo account is explicitly linked and native login remains break-glass |
 | OpenCloud | Native public-client OIDC with PKCE | Web, desktop, Android, and iOS clients are restricted to `infrastructure-admins`; its `opencloud_role` claim grants `opencloudAdmin` |
 | Paperless-ngx | Native OIDC | Client `paperless` is restricted to `infrastructure-admins`; Paperless maps that group claim to superuser status and retains a separate local break-glass login |
+| BookOrbit | Native OIDC | Client `BookOrbit` is restricted to `infrastructure-admins`, with web and iOS redirect URIs; local admin account linked to Pocket ID and break-glass password login retained |
 | AdGuard Home | Caddy forward auth through Tinyauth | Exact OAuth email whitelist and required `infrastructure-admins` group |
 | Longhorn | Caddy forward auth through Tinyauth | Exact OAuth email whitelist and required `infrastructure-admins` group |
 | Homepage | Caddy forward auth through Tinyauth | Exact OAuth email whitelist and required `infrastructure-admins` group |

@@ -10,6 +10,8 @@
 <path d="M1980 738L1980 870" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1790 1689" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 1060L1980 988" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1030 679L1220 1119" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1410 1060L1410 988" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M460 679L650 679" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1220 679" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M840 738L840 870" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -90,6 +92,12 @@
 <text x="1234" y="897" font-size="19" fill="#18252c">Pocket ID</text>
 <text x="1234" y="922" font-size="16" fill="#18252c">OIDC / original passkeys</text>
 <text x="1234" y="947" font-size="16" fill="#18252c">Human sign-in acceptance pending</text>
+</g>
+<g data-node="true"><rect x="1220" y="1060" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="1234" y="1087" font-size="19" fill="#18252c">BookOrbit / private reading</text>
+<text x="1234" y="1112" font-size="16" fill="#18252c">13 PDFs imported from Cairn notes</text>
+<text x="1234" y="1137" font-size="16" fill="#18252c">Pocket ID SSO; local admin</text>
+<text x="1234" y="1162" font-size="16" fill="#18252c">break-glass</text>
 </g>
 <g data-node="true"><rect x="80" y="1240" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="94" y="1267" font-size="19" fill="#18252c">Docker Compose CLI</text>

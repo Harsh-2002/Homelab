@@ -82,6 +82,11 @@ function layout(inv, addresses = {}) {
   add(1,'flow-opencode',1790,1060,'OpenCode / native',['Official plugin / automatic memory',inv.opencodeRemote?.state==='verified'?'Private HTTPS / browser verified':'Private HTTPS / handover pending']);
   edge(1,'flow-opencode','flow-memory');
   add(1,'flow-pocket',1220,870,'Pocket ID',['OIDC / original passkeys','Human sign-in acceptance pending']);
+  if (inv.services?.some(service => service.id === 'bookorbit')) {
+    add(1,'flow-bookorbit',1220,1060,'BookOrbit / private reading',['13 PDFs imported from Cairn notes','Pocket ID SSO; local admin break-glass']);
+    edge(1,'flow-caddy','flow-bookorbit');
+    edge(1,'flow-bookorbit','flow-pocket');
+  }
   for (const [a,b] of [['flow-browser','flow-caddy'],['flow-caddy','flow-apps'],['flow-caddy','flow-tinyauth'],['flow-tinyauth','flow-pocket'],['flow-apps','flow-pocket']]) edge(1,a,b);
   add(1,'flow-portainer',80,1240,'Docker Compose CLI',['Reviewed stack definitions','No automatic legacy-stack restore']);
   add(1,'flow-docker',650,1240,'Docker / l3b bridge',['Stack lifecycle; dedicated subnet']);

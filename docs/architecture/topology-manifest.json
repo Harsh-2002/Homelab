@@ -1,5 +1,5 @@
 {
-  "sourceHash": "7bf98e67e54267aa6caecd0e2209b651a14403fb38e7dafdae34a4f906a9aebc",
+  "sourceHash": "46b187121b8eb85f4682289bc02c151a7ebc0ae13aff421492b66788b0abcd32",
   "frames": [
     "tree",
     "core-flow"
@@ -40,6 +40,7 @@
     "flow-asr",
     "flow-opencode",
     "flow-pocket",
+    "flow-bookorbit",
     "flow-portainer",
     "flow-docker",
     "flow-data",
