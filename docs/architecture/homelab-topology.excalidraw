@@ -3706,7 +3706,7 @@
       "x": 1790,
       "y": 3530,
       "width": 380,
-      "height": 118,
+      "height": 143,
       "frameId": "core-flow",
       "angle": 0,
       "strokeColor": "#263848",
@@ -3744,7 +3744,7 @@
       "x": 1804,
       "y": 3544,
       "width": 306.23999999999995,
-      "height": 80,
+      "height": 100,
       "frameId": "core-flow",
       "angle": 0,
       "strokeColor": "#263848",
@@ -3764,8 +3764,8 @@
       "updated": 1,
       "link": null,
       "locked": false,
-      "text": "stt / public voice UI + keyed API\nOne container: Cohere + Maya\nLoopback engines; duration/global\nlimits",
-      "originalText": "stt / public voice UI + keyed API\nOne container: Cohere + Maya\nLoopback engines; duration/global\nlimits",
+      "text": "stt / public voice UI + keyed API\nspeak: Cohere + Maya; kirinki:\nexperimental\nKirinki internal only;\nduration/global limits",
+      "originalText": "stt / public voice UI + keyed API\nspeak: Cohere + Maya; kirinki:\nexperimental\nKirinki internal only;\nduration/global limits",
       "fontSize": 16,
       "fontFamily": 2,
       "textAlign": "left",
@@ -4831,7 +4831,7 @@
       "x": 1030,
       "y": 2579,
       "width": 760,
-      "height": 1010,
+      "height": 1022.5,
       "frameId": "core-flow",
       "angle": 0,
       "strokeColor": "#263848",
@@ -4858,7 +4858,7 @@
         ],
         [
           760,
-          1010
+          1022.5
         ]
       ],
       "lastCommittedPoint": null,
