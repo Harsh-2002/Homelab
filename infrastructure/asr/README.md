@@ -8,17 +8,13 @@ runbook now live in the standalone repository:
 Deployment on this host:
 
 - Stack: `/srv/compose/asr/docker-compose.yaml`
-- Containers: `speak` on `l3b` + `voice`; experimental `kirinki` on internal `voice` only
-- Images: `speak:1.8.0`, experimental `speak-kirinki:0.1.0`
+- Container: `speak` on the `l3b` network
+- Image: `speak:1.7.8`
 - Models: read-only `/data/apps/asr/models` (`nano-q4.gguf`, `maya-transcribe-q4_k.gguf`,
-  `ggml-silero-v6.3.0.bin`, plus experimental `kirinki/{encoder.int8.onnx,decoder.onnx,joint_decision.onnx,mel_frontend.npz,parakeet_vocab.json}`)
+  `ggml-silero-v6.3.0.bin`)
 - Public origin: `https://stt.l3b.cc.cd` (UI + keyed `POST /v1/transcribe` and
   separately keyed `POST /v1/voice/requests`)
 - Caddy route, DNS policy and architecture inventory remain in this Homelab repository.
-
-The experimental Kirinki adapter is separate from the stable Speak container, English-only,
-reachable only through the Speak gateway (`KIRINKI_URL=http://kirinki:8000`) on the private
-`voice` network, and returns 503 when disabled. It is not a replacement for Cohere or Maya.
 
 Use the Speak repository for application code, build/test instructions, API details,
 model checksums and operational history.
@@ -35,9 +31,6 @@ credentials and the separate phone submission key are kept in
 `/srv/compose/asr/secrets.env`. Give the shortcut only `SPEAK_VOICE_KEY` via a
 private transfer. See the [Shortcut handoff](https://github.com/Harsh-2002/Speak/blob/main/docs/ASK-LAB.md).
 
-Rollback inputs are at `/BACKUP/asr-kirinki-20261220` (Compose + secrets from before the
-experimental Kirinki addition). Previous main image `speak:1.7.8` is retained. Restore the
-saved Compose file, recreate `speak`, and remove the experimental `kirinki` container if
-rolling back; the `voice` network may remain unused or be removed after verifying no
-container uses it. Older Ask Lab rollback inputs are at `/BACKUP/asr-ask-lab-20261215`.
-Keep the voice queue data for reconciliation rather than deleting it.
+Rollback inputs are at `/BACKUP/asr-ask-lab-20261215`. Restore the saved Compose
+file, secrets, and Caddyfile, recreate `stt`, and reload Caddy. Keep the voice
+queue data for reconciliation rather than deleting it.

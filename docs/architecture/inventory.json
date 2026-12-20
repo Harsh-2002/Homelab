@@ -46,9 +46,9 @@
       },
       {
         "id": "asr",
-        "label": "CrispASR / Cohere Nano + Maya / experimental Kirinki + public web UI",
+        "label": "CrispASR / Cohere Nano + Maya + public web UI",
         "stack": "asr",
-        "state": "Native Compose stack with main speak container running Cohere + UI and Maya on container loopback, plus separate experimental kirinki container (Kirinki-110M ONNX INT8, English-only raw Stage-1) attached only to the private internal voice network; source repo github.com/Harsh-2002/Speak; public HTTPS UI and keyed phone paths at stt.l3b.cc.cd only; CPU-only; Cohere default, Maya Q4_K Hindi/Hinglish, Kirinki experimental English speed option; 600 s duration check, global/per-IP limits, queue feedback, public aggregate stats; browser history; separately keyed Ask Lab queues transcripts into a fixed OpenCode chat and sends results through Home Assistant mobile notifications"
+        "state": "Native Compose stack with one speak container running Cohere + UI and Maya; source repo github.com/Harsh-2002/Speak; both engines listen on container loopback; public HTTPS UI and keyed phone paths at stt.l3b.cc.cd only; CPU-only; Cohere default, Maya Q4_K Hindi/Hinglish; 600 s duration check, global/per-IP limits, queue feedback, public aggregate stats; browser history; separately keyed Ask Lab queues transcripts into a fixed OpenCode chat and sends results through Home Assistant mobile notifications"
       },
       {
         "id": "pocketid",
