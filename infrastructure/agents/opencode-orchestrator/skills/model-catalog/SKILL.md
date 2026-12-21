@@ -5,7 +5,7 @@ description: Approved models for OpenCode sessions and subagents, with thinking 
 
 # Model catalog
 
-These are the approved models, 13 in total, reconciled with the live server on 2026-11-18 (thinking levels read from `/api/model`). The `model-allowlist` plugin hides every other model from the picker.
+These are the approved models, 13 in total, reconciled with the live server on 2026-11-18; Opus 5.6 and Sonnet 5.6 replaced 5.5 on 2026-12-22 (thinking levels read from `/api/model`). The `model-allowlist` plugin hides every other model from the picker.
 
 Owner decisions: no OpenCode free models; the only OpenCode Go models are DeepSeek V4.1 Flash 1017, GLM-5.3 and GLM-5.3-Flash; Kimi, MiniMax, Qwen and every other Go model are not offered. No custom agents are installed. The user decides when a subagent is used and which model it runs.
 
@@ -22,8 +22,8 @@ Owner decisions: no OpenCode free models; the only OpenCode Go models are DeepSe
 | `openai/gpt-6.1-sol` | Previous Sol, kept so older sessions keep working |
 | `openai/gpt-6.1-terra` | Terra; large context |
 | `openai/gpt-6-luna` | Luna; fast, low cost |
-| `claude-agent/claude-opus-5-5` | Opus 5.5; deepest Claude reasoning |
-| `claude-agent/claude-sonnet-5-5` | Sonnet 5.5; balanced |
+| `claude-agent/claude-opus-5-6` | Opus 5.6; deepest Claude reasoning |
+| `claude-agent/claude-sonnet-5-6` | Sonnet 5.6; balanced |
 | `claude-agent/claude-haiku-5-5` | Haiku 5.5; fast, low cost |
 | `claude-agent/claude-fable-5-2` | Fable 5.2, **premium escalation only**, $8 / $40 |
 
@@ -49,8 +49,8 @@ Only choose when the user has not named a model. If they name one, use it.
 | Tier | Models | Use for |
 |---|---|---|
 | 0, low cost | DeepSeek V4.1 Flash 1017, GLM-5.3-Flash, GPT-6 Luna, Haiku 5.5 | Research, reading, docs, simple edits, tests, routine changes |
-| 1, strong | GPT-6.2 Sol, Sonnet 5.5, GPT-6.1 Terra | Multi-file features, hard debugging, security review, migrations, verification |
-| 2, top | Opus 5.5 | The hardest or highest-stakes work |
+| 1, strong | GPT-6.2 Sol, Sonnet 5.6, GPT-6.1 Terra | Multi-file features, hard debugging, security review, migrations, verification |
+| 2, top | Opus 5.6 | The hardest or highest-stakes work |
 | 3, premium | Astra, Fable | Only when the user asks, or a cheaper model already failed the same task |
 
 Start at the cheapest adequate tier, and if quality is the problem go up one tier rather than sideways. Prefer a verifier from a different model family than the implementer. Use GLM-5.3-Flash for video input.
@@ -66,13 +66,13 @@ For an unavailable model, usage or quota limit, rate limit (429), authentication
 | DeepSeek V4.1 Flash | GLM-5.3-Flash, GPT-6 Luna, Haiku 5.5, GPT-6.2 Sol |
 | GLM-5.3-Flash | DeepSeek V4.1 Flash, GPT-6 Luna, Haiku 5.5 |
 | GLM-5.3 | DeepSeek V4.1 Flash, GLM-5.3-Flash, GPT-6.2 Sol |
-| GPT-6.2 Sol | Sonnet 5.5, GPT-6.1 Terra, Opus 5.5 (hard work), DeepSeek V4.1 Flash |
-| Sonnet 5.5 | GPT-6.2 Sol, GPT-6.1 Terra, DeepSeek V4.1 Flash |
-| GPT-6.1 Terra | GPT-6.2 Sol, Sonnet 5.5, DeepSeek V4.1 Flash |
-| Opus 5.5 | GPT-6.2 Sol (`#high` or `#xhigh`), Sonnet 5.5 `#high`, GPT-6.1 Terra `#high` |
+| GPT-6.2 Sol | Sonnet 5.6, GPT-6.1 Terra, Opus 5.6 (hard work), DeepSeek V4.1 Flash |
+| Sonnet 5.6 | GPT-6.2 Sol, GPT-6.1 Terra, DeepSeek V4.1 Flash |
+| GPT-6.1 Terra | GPT-6.2 Sol, Sonnet 5.6, DeepSeek V4.1 Flash |
+| Opus 5.6 | GPT-6.2 Sol (`#high` or `#xhigh`), Sonnet 5.6 `#high`, GPT-6.1 Terra `#high` |
 | GPT-6 Luna | Haiku 5.5, DeepSeek V4.1 Flash, GLM-5.3-Flash |
 | Haiku 5.5 | GPT-6 Luna, DeepSeek V4.1 Flash, GLM-5.3-Flash |
-| Astra or Fable | GPT-6.2 Sol `#xhigh` or Opus 5.5 `#xhigh` |
+| Astra or Fable | GPT-6.2 Sol `#xhigh` or Opus 5.6 `#xhigh` |
 
 If every `opencode-go/*` call fails the Go allowance is exhausted: two OpenCode Console profiles are saved, but switching them is the owner's call.
 

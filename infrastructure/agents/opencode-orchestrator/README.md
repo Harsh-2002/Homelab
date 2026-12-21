@@ -31,13 +31,13 @@ then set `"default_agent": "atlas"` in `~/.config/opencode/opencode.json`. The t
 
 ## Models
 
-13 approved models, reconciled with the live server on 2026-11-18:
+13 approved models, reconciled with the live server on 2026-11-18 (Opus 5.6 and Sonnet 5.6 updated 2026-12-22):
 
 | Group | Models |
 |---|---|
 | OpenCode Go | `opencode-go/deepseek-v4.1-flash` (DeepSeek V4.1 Flash 1017), `opencode-go/glm-5.3`, `opencode-go/glm-5.3-flash` |
 | OpenAI Codex | `openai/gpt-6.2-astra`, `openai/gpt-6.2-sol`, `openai/gpt-6-astra`, `openai/gpt-6.1-sol`, `openai/gpt-6.1-terra`, `openai/gpt-6-luna` |
-| Claude Agent | `claude-agent/claude-opus-5-5`, `claude-agent/claude-sonnet-5-5`, `claude-agent/claude-haiku-5-5`, `claude-agent/claude-fable-5-2` |
+| Claude Agent | `claude-agent/claude-opus-5-6`, `claude-agent/claude-sonnet-5-6`, `claude-agent/claude-haiku-5-5`, `claude-agent/claude-fable-5-2` |
 
 Excluded: OpenCode free models, MiniMax, Kimi, Qwen and every other Go model, DeepSeek V4 Pro, GPT-5 and older, all `anthropic/*` models. Use Claude Agent only; the separate `anthropic/*` provider is denied by a global `provider.use` policy. The Claude Agent entries use the original versioned IDs (the provider also exposes `opus`, `sonnet`, `haiku` and `fable` aliases, which the plugin hides); see `opencode.json.example`.
 

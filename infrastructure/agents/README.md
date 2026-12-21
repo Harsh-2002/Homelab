@@ -12,6 +12,12 @@
 > Browser Use or Browse below are history. The paired Mac browser's Browse extension must be
 > removed by the owner in Chrome.
 
+## Opus 5.6 and Sonnet 5.6 — 22 December 2026
+
+Replaced Opus 5.5 and Sonnet 5.5 with Opus 5.6 and Sonnet 5.6 in the `claude-agent` and `anthropic` providers in `opencode.json`, the model-allowlist plugin, the model-catalog skill, and the orchestrator example and model check script. Haiku 5.5 and Fable 5.2 remain.
+
+`opencode reload` applied the change without a service restart. `opencode models` and the live `/api/model` list show `claude-agent/claude-opus-5-6`, `claude-agent/claude-sonnet-5-6`, `anthropic/claude-opus-5-6`, and `anthropic/claude-sonnet-5-6`, with no Opus or Sonnet 5.5 entries. Live inference was not exercised. The pre-existing `check-models.sh` failure for `opencode-go/glm-5.3` (missing from `opencode models`) remains.
+
 ## Tear testing skill — 11 December 2026
 
 OpenCode discovers the upstream Tear skill at `~/.agents/skills/tear/SKILL.md`;
@@ -46,10 +52,10 @@ non-sensitive work. This supersedes the 2026-11-18 "no free models" rule for the
 
 OpenCode now offers the Anthropic API (per-token billing) beside the Claude Agent subscription
 provider. The `anthropic` deny policy was removed from `opencode.json`, and the allowlist plugin
-lists `anthropic/claude-opus-5-5`, `-sonnet-5-5`, `-haiku-5-5` and `-fable-5-2` with the variants
+lists `anthropic/claude-opus-5-6`, `-sonnet-5-6`, `-haiku-5-5` and `-fable-5-2` with the variants
 OpenCode offers (medium by default; Haiku also offers `none`). Display names are overridden in
-`opencode.json` (`providers.anthropic.models.*.name`) to match Claude Agent: Opus 5.5, Sonnet 5.5,
-Haiku 5.5, Fable 5.2. Two saved accounts, both from the
+`opencode.json` (`providers.anthropic.models.*.name`) to match Claude Agent: Opus 5.6, Sonnet 5.6,
+Haiku 5.5, Fable 5.2. Opus 5.6 and Sonnet 5.6 replaced 5.5 on 22 December 2026. Two saved accounts, both from the
 HomeLab `Anthropic API Key` item: **Personal** (field `credential`, also used by Hermes and
 OpenViking; active) and **Chandra** (field `chandra's credential`, a separate Anthropic
 organisation; saved, inactive). Do not use Chandra's key unless the owner says so. Claude Agent keeps one
