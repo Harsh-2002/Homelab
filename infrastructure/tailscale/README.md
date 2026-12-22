@@ -10,7 +10,12 @@ The owner authorized a fresh enrollment on the single Debian host. Tailscale
 The server hostname is `l3b`. It is configured to advertise the LAN
 `10.1.1.0/24` with default subnet masquerading. It does not accept tailnet DNS
 or other nodes' subnet routes; Debian still uses AdGuard at `10.1.1.10`.
-Automatic updates are enabled. No exit node or router forward was configured.
+Automatic updates are enabled. No router port forward was configured.
+
+The server also advertises exit-node routes. The admin console has not approved
+them yet (`ExitNodeOption: false`), and the LAN subnet route remains active.
+Clients must select the exit node individually. The host has IPv4 forwarding and
+no IPv6 default route; IPv6 internet egress is unavailable on the current uplink.
 
 The owner's DNS settings show AdGuard as the global nameserver with DNS
 override enabled. No other tailnet peer was visible on the server, so
