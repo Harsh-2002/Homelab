@@ -29,6 +29,8 @@ Reader now serves a stateless Streamable HTTP MCP endpoint at `https://read.l3b.
 
 Verification: after the Reader image update, `opencode mcp list` reported `reader connected`; a live OpenCode call to `list_artifacts` returned successfully, and the Reader MCP client verified `tools/list` plus `list_artifacts` with the owner key. `check-integrations.py` now expects `reader` in the enabled MCP set and passes. The OpenCode config reloaded without a service restart.
 
+Later on 22 December, Reader `7e164f9` added knowledge-base MCP tools (`search_documents`, `list_documents`, `get_document`, `read_document`, `put_document`) and the `reader-knowledge-base` skill was installed alongside the updated `reader-artifacts` design guidance. Live OpenCode calls against production `search_documents`, `list_documents`, and `read_document` succeeded (exact totals, snippets, chunk offsets). The Katachi skill (`8ae6d2c`) was also updated to require hidden scrollbar chrome with preserved scrolling across app UI, artifacts, and websites.
+
 ## Tear testing skill — 11 December 2026
 
 OpenCode discovers the upstream Tear skill at `~/.agents/skills/tear/SKILL.md`;
