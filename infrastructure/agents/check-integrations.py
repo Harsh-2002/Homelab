@@ -17,7 +17,7 @@ def main():
     servers = opencode['mcp']['servers']
     expected = {'context7', 'shadcn', 'rea', 'nivra', 'orva', 'olx', 'kite',
                 'parallel-mcp', 'context-mode'}
-    browser_mcps = {'playwright', 'chrome-devtools'}
+    browser_mcps = {'browse', 'playwright', 'chrome-devtools'}
     failures = []
     for name in sorted(set(servers) | expected):
         entry = servers.get(name)

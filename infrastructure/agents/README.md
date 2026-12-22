@@ -9,8 +9,13 @@
 >
 > **12 December 2026: one browser.** Browser Use (Docker container, launcher and skills) and the
 > Browse relay/MCP were removed; Playwright CLI is the only browser tool. Dated sections about
-> Browser Use or Browse below are history. The paired Mac browser's Browse extension must be
-> removed by the owner in Chrome.
+> Browser Use or Browse below are history.
+>
+> **22 December 2026: Browse uninstalled again after a brief pairing trial.** The owner
+> chose the existing local Playwright CLI browser. The Browse binary, MCP entry,
+> relay and pairing state were removed from the host. After a live configuration
+> reload, TCP 19988 had no listener, the integration check passed, and the public
+> OpenCode HTTPS endpoint returned HTTP 200.
 
 ## Opus 5.6 and Sonnet 5.6 — 22 December 2026
 
