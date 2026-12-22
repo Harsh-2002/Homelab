@@ -8,7 +8,7 @@ Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, D
 | --- | --- |
 | Stack | `/srv/compose/reader/docker-compose.yaml` (native Compose) |
 | Repo mirror | [infrastructure/l3b/reader.compose.yaml](../l3b/reader.compose.yaml) |
-| Image | `registry.l3b.cc.cd/reader:0.1.0-7e164f9@sha256:b0cba8bdec9271023757f1aae6e5ddd7a7660d1f209cc63b77dd7725af5d666b` |
+| Image | `registry.l3b.cc.cd/reader:0.1.0-87078de@sha256:cb4f8c785196b899928b8cd619c7e16e7c4c22d8db66be951d70443a8194174f` |
 | URL | `https://read.l3b.cc.cd` — private via Caddy; public Cloudflare returns NXDOMAIN |
 | Ingress | Caddy `reader:3000` on `l3b`; no host port is published |
 | App data | `/data/apps/reader` → `/data` (owner `1000:1000`, mode `0700`) |
@@ -143,6 +143,12 @@ Access to `notes`, `artifact`, and other buckets is denied (verified with the `r
 - Container healthy; `GET /api/health` returns `status=ok`, `database=up`, `storage=up`; `GET /api/setup/status` returns `needsSetup:false`, `oidcConfigured:true`; 6 migrations; all 15 documents ready; unauthenticated `POST /mcp` returns 401.
 - Live OpenCode MCP calls succeeded against production: `search_documents({query:"Latency"})` returned 9 exact matches with snippets and Reader URLs; `list_documents({limit:1})` returned exact total 15; `read_document` on the Jeff Dean latency document returned `totalChars=7794` with a 200-character first chunk and `nextOffset=200`.
 - Updated `reader-artifacts` skill and installed new `reader-knowledge-base` skill under `~/.agents/skills/`; `opencode mcp list` reports `reader connected`. Katachi skill (`/home/dev/Katachi`, commit `8ae6d2c` pushed) now requires hidden scrollbar chrome with preserved scrolling across app UI, artifacts, and websites.
+
+### Verification record — 2026-12-22 (full-bleed mobile read mode)
+
+- Built and pushed `registry.l3b.cc.cd/reader:0.1.0-87078de@sha256:cb4f8c785196b899928b8cd619c7e16e7c4c22d8db66be951d70443a8194174f` from Reader commit `87078de`: on compact widths and coarse pointers, read mode opens full-bleed with Reader chrome hidden; tapping reveals chrome for PDF/EPUB/HTML/CBZ, while artifacts use a subtle top-center reveal grip and Hide header button. Also avoids pointer-focus double toggles on touch and preserves keyboard focus reveal.
+- Cold backup `/BACKUP/reader-87078de-20261222T144615Z/` verified (`PRAGMA integrity_check`, 15 docs, 1 owner); live and mirror Compose files updated; container healthy, health `status=ok`, database/storage up, 15 documents ready, unauthenticated `/mcp` 401.
+- Reader tests: 97/97 unit/integration, 12/12 Chromium and 12/12 WebKit E2E, check/lint/build and AEL clean; full-bleed mobile artifact and reader screenshots inspected. Katachi Reader profile updated to commit `87078de` with the immersive read-mode rule (`04d530b` pushed).
 
 ## Rollback / retirement
 
