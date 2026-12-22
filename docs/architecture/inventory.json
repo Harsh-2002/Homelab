@@ -247,7 +247,7 @@
     ],
     "networkPlan": {
       "lan": "dedicated physical LAN subnet; unchanged",
-      "vpn": "none deployed; WireGuard retired and Tailscale pending",
+      "vpn": "native Tailscale on l3b; home LAN subnet route selected",
       "docker": "dedicated user-defined l3b bridge; migrated to owner-selected non-overlapping /24",
       "networkName": "l3b",
       "gatewayRole": "native-host upstream only; separate from physical LAN",
@@ -265,15 +265,15 @@
       "evidence": "infrastructure/l3b/NATIVE-HANDOVER-2026-11-02.json"
     },
     "vpn": {
-      "placement": "none deployed",
-      "routing": "private services are LAN-only from client networks",
-      "planned": "Tailscale, after owner creates an account; USB cellular failover is a separate project"
+      "placement": "native Tailscale on l3b; server online",
+      "routing": "home LAN subnet route selected; remote client access not yet verified",
+      "planned": "tailnet DNS and access-policy verification; USB cellular failover is a separate project"
     },
     "limits": [
       "Single host: no HA or independent current-node backup established",
       "OpenCode intentionally remains native on the host; duplicate Docker instance removed",
       "OpenViking memory restored; unrelated application stacks still not restored",
-      "Remote VPN access is unavailable until a replacement is verified",
+      "Tailscale enrollment and route selection verified; remote client DNS and app access pending",
       "Older inventory fields below are the retired environment snapshot, not live state"
     ]
   },

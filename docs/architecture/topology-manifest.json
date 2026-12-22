@@ -1,5 +1,5 @@
 {
-  "sourceHash": "292aa35d687db1060d0465e815032acc5990ab015e8a221f98cbd166a410284f",
+  "sourceHash": "a145d5dcefbf2e282d09201d9279dea379fc1f97a8b916a749d8eccf26d34dd9",
   "frames": [
     "tree",
     "core-flow"
@@ -13,6 +13,7 @@
     "nvme",
     "data",
     "backup",
+    "tailscale",
     "portainer",
     "core-dns",
     "core-proxy",

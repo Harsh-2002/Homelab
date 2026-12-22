@@ -15,8 +15,9 @@ Run `python3 infrastructure/agents/check-integrations.py` after agent changes.
 ## Living architecture
 
 Current deployment is one Debian Docker host. The owner retired the native
-WireGuard VPN on 22 December 2026. Tailscale is pending owner enrollment; do not
-restore historical tailnet routing. Docker publishes only 53/UDP and 443/TCP+UDP;
+WireGuard VPN on 22 December 2026. The single host is enrolled in the new
+Tailscale tailnet; remote client acceptance is pending. Do not restore
+historical tailnet routing. Docker publishes only 53/UDP and 443/TCP+UDP;
 keep container communication on service names and management ports internal.
 Owner's network plan: LAN 10.1.1.0/24,
 Docker custom bridge `l3b` 10.1.3.0/24 with gateway 10.1.3.1. Do not restore

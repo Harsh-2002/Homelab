@@ -1,8 +1,9 @@
-## Current VPN status — 22 December 2026
+## Current VPN status — 23 December 2026
 
-WireGuard was removed from the single Debian host. Private applications remain
-reachable from the LAN; Tailscale and USB cellular failover are planned and
-are not deployed. See the [retirement note](../../infrastructure/l3b/wireguard/README.md).
+WireGuard was removed from the single Debian host. Tailscale is enrolled and
+selected as the home LAN subnet router; tailnet DNS and off-LAN private app
+access have not yet been verified. USB cellular failover is not deployed.
+See the [Tailscale runbook](../../infrastructure/tailscale/README.md).
 
 ## Single-node deployment baseline — 2 November 2026
 
