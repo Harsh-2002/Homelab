@@ -10,15 +10,15 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `9d32fc1`, `registry.l3b.cc.cd/music@sha256:9d533639bc487ac84c7583c19a5abe3b3ae85804d954ed48da422969e3db59ae` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `3aac434`, `registry.l3b.cc.cd/music@sha256:3e0ef91f6642acc1c7fd20e9ab92fe643c87f92f8dd883ccb28f253ed981ff43` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
   the pre-pulled verified image. Keep the previous digest recorded for
   rollback.
 - Production runs non-root as UID/GID 65532 in a shell-less Distroless
-  image with a read-only root filesystem. There is no container
-  `HEALTHCHECK`; probe `/healthz` and `/readyz` from outside the container.
+  image with a read-only root filesystem. The image runs `/music healthcheck`
+  against `/readyz`; probe `/healthz` and `/readyz` from outside the container.
 - `/data/apps/music-player/data` (bind-mounted at `/data`) must be writable by
   UID/GID 65532 with directory mode `0700`. It holds `music.db` (plus
   `-wal`/`-shm`), `secret.key`, `token.key`, and cached `artifacts/`.
@@ -30,6 +30,34 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Now Playing heart placement and UI audit closeout — 2026-12-22
+
+Build `3aac434`
+(`registry.l3b.cc.cd/music@sha256:3e0ef91f6642acc1c7fd20e9ab92fe643c87f92f8dd883ccb28f253ed981ff43`)
+scopes the TrackRow heart grid rule so the Now Playing heart aligns with the
+title and cover edge, adds the static `Buzz` document title, quiet field focus
+states, the light/dark offline fallback, mobile playlist row spacing, and
+closes the remaining stale compact-sidebar, party-lease, 320 px row and UI
+focus tests. Shared fixture tests now restore appearance and likes. The
+candidate image passed a disposable fixture preflight (healthy, built-in
+healthcheck, no error logs). Verification: `svelte-check` 0 errors, 162 unit
+tests, `make test` and `make build`, preview suite 11/11 with cold-route CLS 0,
+`audit-ui`/`check-pwa` 0 errors, full browser suite 602 passed with the one
+catalog boot-focus race fixed and `catalog.spec.ts` rerun 30/30. Production
+verified: pinned digest running and healthy, `/healthz` and `/readyz` ok
+(database and Jellyfin), `/setup` 200 across repeated probes, CSP present,
+`<title>Buzz</title>`, light offline fallback served, radio on air, and no
+error/panic logs.
+
+Verified cold backup: `/BACKUP/buzz-ui-audit-20261222T112742Z` (21 files,
+~199M, byte-identical, including Compose/config and the stopped data directory).
+Rollback: stop `music`, restore the protected pin in `secrets.env` (or the
+backup Compose files) to
+`registry.l3b.cc.cd/music@sha256:9d533639bc487ac84c7583c19a5abe3b3ae85804d954ed48da422969e3db59ae`,
+restore `/BACKUP/buzz-ui-audit-20261222T112742Z/data` to
+`/data/apps/music-player/data`, then run
+`sudo /home/dev/Homelab/scripts/stack up music music`.
 
 ### Pocket ID OIDC single sign-on — 2026-12-18
 
