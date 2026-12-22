@@ -31,6 +31,8 @@ Verification: after the Reader image update, `opencode mcp list` reported `reade
 
 Later on 22 December, Reader `7e164f9` added knowledge-base MCP tools (`search_documents`, `list_documents`, `get_document`, `read_document`, `put_document`) and the `reader-knowledge-base` skill was installed alongside the updated `reader-artifacts` design guidance. Live OpenCode calls against production `search_documents`, `list_documents`, and `read_document` succeeded (exact totals, snippets, chunk offsets). The Katachi skill (`8ae6d2c`) was also updated to require hidden scrollbar chrome with preserved scrolling across app UI, artifacts, and websites.
 
+Later on 22 December, Reader `68634fe` made mobile responsiveness a hard gate in MCP instructions and `reader-artifacts` (installed globally with `templates/responsive-diagram.html`; template verified at 320/390/768/1440 in Chromium and WebKit). Katachi (`7f720e5`) now requires responsive diagrams/data visuals and forbids hiding core diagrams on mobile.
+
 ## Tear testing skill — 11 December 2026
 
 OpenCode discovers the upstream Tear skill at `~/.agents/skills/tear/SKILL.md`;

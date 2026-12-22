@@ -8,7 +8,7 @@ Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, D
 | --- | --- |
 | Stack | `/srv/compose/reader/docker-compose.yaml` (native Compose) |
 | Repo mirror | [infrastructure/l3b/reader.compose.yaml](../l3b/reader.compose.yaml) |
-| Image | `registry.l3b.cc.cd/reader:0.1.0-1a7ddfc@sha256:ed2aac152f1762b03078b2f1b242c1931ccd1f65a40d41b98ea5554199d34ea2` |
+| Image | `registry.l3b.cc.cd/reader:0.1.0-68634fe@sha256:696a90cd37ac0ded8033dc0eb85af627174fc4d3e6281fc93f0a3018ce1a0575` |
 | URL | `https://read.l3b.cc.cd` — private via Caddy; public Cloudflare returns NXDOMAIN |
 | Ingress | Caddy `reader:3000` on `l3b`; no host port is published |
 | App data | `/data/apps/reader` → `/data` (owner `1000:1000`, mode `0700`) |
@@ -154,6 +154,11 @@ Access to `notes`, `artifact`, and other buckets is denied (verified with the `r
 
 - Built and pushed `registry.l3b.cc.cd/reader:0.1.0-1a7ddfc@sha256:ed2aac152f1762b03078b2f1b242c1931ccd1f65a40d41b98ea5554199d34ea2` from Reader commit `1a7ddfc`: removed the persistent bottom reading-progress line; unified to one non-media `theme-color` meta and made read mode update it plus root `color-scheme` to the active Paper/Sepia/Night surface (canvas for PDF/CBZ, page for reflowable/EPUB/artifacts) so iOS/Android status bars and browser chrome blend with the reading background and restore app appearance colour on exit.
 - Cold backup `/BACKUP/reader-1a7ddfc-20261222T151457Z/` verified (`PRAGMA integrity_check`, 15 docs, 1 owner); live and mirror Compose updated; container healthy, `/api/health` ok, 15 docs ready, unauthenticated `/mcp` 401. Tests: 97/97 unit/integration, 12/12 Chromium + 12/12 WebKit E2E, check/lint/build/AEL clean; meta theme-color asserts cover Paper/Sepia/Night text, Sepia canvas note, and restore on leaving reader. Physical iPhone/Android system bars remain device-level checks; Katachi platform/PWA guidance updated in commit `d60630d`.
+
+### Verification record — 2026-12-22 (artifact mobile responsiveness gate)
+
+- Built and pushed `registry.l3b.cc.cd/reader:0.1.0-68634fe@sha256:696a90cd37ac0ded8033dc0eb85af627174fc4d3e6281fc93f0a3018ce1a0575` from Reader commit `68634fe`: MCP instructions and `publish_artifact`/`update_artifact` descriptions now require mobile-responsive artifacts; `reader-artifacts` skill adds a mandatory 320px-first responsiveness gate with diagram/table patterns, Playwright width checks, and `templates/responsive-diagram.html` (validated at 320/390/768/1440 in Chromium and WebKit with zero page overflow and visible pannable diagram); `reader-knowledge-base` links the gate; Katachi skill updated with responsive diagram/data-visual rules (commit `7f720e5`).
+- Cold backup `/BACKUP/reader-68634fe-20261222T171926Z/` verified (`PRAGMA integrity_check`, 15 docs, 1 owner); live and mirror Compose updated; container healthy, `/api/health` ok, 15 docs ready, unauthenticated `/mcp` 401. Reader check/lint/97 unit+integration tests/AEL clean; global skills updated under `~/.agents/skills/`. Note: the existing Homelab Architecture artifact currently hides its route map SVG below 600px (`display:none`), which the new skill forbids; republish/update it to use the responsive diagram pattern.
 
 ## Rollback / retirement
 
