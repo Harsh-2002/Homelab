@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const out = dirname(fileURLToPath(import.meta.url));
 const inventory = JSON.parse(readFileSync(join(out, 'inventory.json'), 'utf8'));
 if (inventory.currentDeployment?.platform === 'single-node-docker') {
-  // Current relationships include the dedicated l3b bridge, separate from LAN/VPN.
+  // Current relationships include the dedicated l3b bridge, separate from the LAN.
   // The shared layout includes verified localDeviceIntegrations (HA → PC plug).
   // plannedDeviceIntegrations do not create live service edges.
   // Browser automation is Playwright CLI only.

@@ -1,6 +1,15 @@
 # Host-native WireGuard on l3b
 
-## Current acceptance — 2 November 2026
+> **Retired 22 December 2026.** The host tunnel, tools, private server and
+> client configurations, helper scripts, systemd overrides and VPN firewall
+> chain were removed at the owner's request. The retired subnet was removed
+> from the live Caddy and AdGuard access lists, and the dedicated Cloudflare
+> DNS record was deleted and verified absent. Private apps remain LAN-only
+> for clients until a replacement VPN is enrolled. The old router UDP 51820
+> forward, VPN-subnet static route, and any client copies must be removed
+> separately; do not treat this historical setup as a deployment procedure.
+
+## Historical acceptance — 2 November 2026
 
 The owner reports WireGuard working. The [live verification record](VERIFICATION-2026-11-02.json)
 confirms an iPhone handshake and bidirectional traffic, active/enabled service

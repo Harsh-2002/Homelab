@@ -1,5 +1,9 @@
 # DNS and private/public routing — updated 19 December 2026
 
+> **22 December:** WireGuard is retired. Private client access is LAN-only
+> pending Tailscale enrollment. Earlier WireGuard profile and access checks
+> below are historical. Public HTTPS policies are unchanged.
+
 ## Current rule — exact records, no public wildcard
 
 This is the authoritative DNS policy. It supersedes the historical public-wildcard model below.
@@ -55,8 +59,9 @@ verified. Preserve its data and let its user handle onboarding.
 | Name | Answer |
 |---|---|
 | `smb.l3b.cc.cd` | `10.1.1.10` |
-| `wg.l3b.cc.cd` | `150.129.31.154` |
 | `ntfy.l3b.cc.cd`, `watch.l3b.cc.cd` | `8.235.70.28` |
+
+The dedicated public `wg.l3b.cc.cd` record was removed on 22 December 2026.
 
 AdGuard carries one exact rewrite, `smb.l3b.cc.cd` -> `10.1.1.10`. On 2026-11-16 the owner removed the `k8s*`, `ntfy`, `watch`, `argocd`, `store` and `omni*` entries. Without them the internal wildcard answers `10.1.1.10` for those names. **Do not make `smb` a pass-through (self-CNAME) rule again:** the filter lists include `||cc.cd^` (HaGeZi, refreshed 2026-11-17), so a pass-through query is blocked and returns `0.0.0.0`. Rewrites are answered before filtering. Keep `adguard-rewrites.yaml` in sync with the live config.
 

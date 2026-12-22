@@ -25,12 +25,11 @@ function layout(inv, addresses = {}) {
   add(0,'lan',500,620,'LAN',['Physical path not re-audited']);
   add(0,'l3b',945,620,inv.host.name+' / '+inv.host.model,[inv.host.cpu,inv.host.ram+' / Debian','Native networkd + resolved','Playwright CLI browser',...(inv.nightlyMaintenance ? [inv.nightlyMaintenance.host] : [])]);
   add(0,'docker',1390,160,'Docker engine / l3b bridge',['One bare-metal Debian host','Dedicated subnet; service-name routing','Embedded DNS → internal AdGuard']);
-  add(0,'wireguard',1390,620,'WireGuard / native host',['Routed LAN access; no source NAT','iPhone accepted; MacBook not yet tested']);
   add(0,'opencode',1390,800,'OpenCode / native host',['Session history preserved; no duplicate',inv.opencodeRemote?.state==='verified'?'Private HTTPS / browser verified':'Private HTTPS / handover pending',...(inv.nightlyMaintenance ? [inv.nightlyMaintenance.report] : [])]);
   add(0,'nvme',1390,990,'Samsung NVMe / XFS',['Root OS; Docker-managed runtime','Images and named volumes']);
   add(0,'data',1390,1150,'Seagate SATA / XFS',['/data/apps/<service>','Application bind data']);
   add(0,'backup',1390,1310,'Crucial USB / ext4',['Existing backup mounted temporarily','Not current-node backup coverage']);
-  for (const [a,b] of [['clients','lan'],['lan','l3b'],['l3b','docker'],['l3b','wireguard'],['l3b','opencode'],['l3b','nvme'],['l3b','data'],['l3b','backup']]) edge(0,a,b);
+  for (const [a,b] of [['clients','lan'],['lan','l3b'],['l3b','docker'],['l3b','opencode'],['l3b','nvme'],['l3b','data'],['l3b','backup']]) edge(0,a,b);
   const groups = [
     ['portainer','Docker Compose / management',['One directory per stack on the host','Portainer retired; backup retained']],
     ['core-dns','dns / AdGuard and Unbound',['AdGuard Home → public Unbound image','Only UDP DNS published; UI via Caddy']],
@@ -50,7 +49,7 @@ function layout(inv, addresses = {}) {
     edge(0,'homeassistant-local','gaming-pc-plug');
   }
 
-  add(1,'flow-client',80,260,'DNS clients',['LAN / WireGuard / host / Docker','Host: native systemd-networkd','Internal AdGuard; no public fallback']);
+  add(1,'flow-client',80,260,'DNS clients',['LAN / host / Docker','Host: native systemd-networkd','Internal AdGuard; no public fallback']);
   if (inv.services?.some(service => service.id === 'browser')) {
     if (inv.services?.some(service => service.id === 'mdx')) {
       add(1,'flow-mdx',1220,1630,'mdx / editable Markdown',['Public HTTPS; no authentication','Native CLI; dedicated shared files']);
@@ -167,7 +166,7 @@ export function buildSingleNodeScene(base,inv,internal=false) {
         startBinding:{elementId:e.a,focus:0,gap:0},endBinding:{elementId:e.b,focus:0,gap:0},elbowed:false});
       for(const target of [e.a,e.b]) elements.find(el=>el.id===target).boundElements.push({id,type:'arrow'});
     }
-    text(page.id+'-limits',55,offset+1680,'OpenCode and WireGuard intentionally stay native.\nExisting USB backup preserved; new-node backup coverage not established.',18);
+    text(page.id+'-limits',55,offset+1680,'OpenCode stays native. Private remote VPN access is pending.\nExisting USB backup preserved; new-node backup coverage not established.',18);
   }
   mkdirSync(output,{recursive:true});
   writeFileSync(join(output,'homelab-topology.excalidraw'),JSON.stringify({type:'excalidraw',version:2,

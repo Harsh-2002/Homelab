@@ -222,13 +222,12 @@
     ],
     "dnsPolicy": {
       "state": "verified",
-      "clients": "host, Docker embedded DNS and generated WireGuard profiles use internal AdGuard only",
+      "clients": "host and Docker embedded DNS use internal AdGuard only",
       "hostResolverManagement": "native systemd-networkd owns only physical eno1 static IP/gateway/DNS; systemd-resolved generates uplink resolver file with stub/fallback disabled; ifupdown/resolvconf removed, no Netplan",
       "upstream": "AdGuard to Unbound recursive DNSSEC; no public fallback",
       "exposure": "private by default; exact owner-approved public routes include production Radio and Music",
       "cloudflare": "no public wildcard DNS; exact DNS-only records direct public origins to WAN and private origins to their internal addresses",
       "publicDnsEvidence": "infrastructure/l3b/PUBLIC-DNS-VERIFICATION-2026-11-02.json",
-      "ownerStep": "re-import updated MacBook/iPhone vault Documents; existing imported tunnels cannot be changed remotely",
       "evidence": "infrastructure/l3b/DNS-POLICY-VERIFICATION-2026-11-02.json"
     },
     "localDeviceIntegrations": [
@@ -248,7 +247,7 @@
     ],
     "networkPlan": {
       "lan": "dedicated physical LAN subnet; unchanged",
-      "vpn": "dedicated WireGuard peer subnet; unchanged",
+      "vpn": "none deployed; WireGuard retired and Tailscale pending",
       "docker": "dedicated user-defined l3b bridge; migrated to owner-selected non-overlapping /24",
       "networkName": "l3b",
       "gatewayRole": "native-host upstream only; separate from physical LAN",
@@ -266,16 +265,15 @@
       "evidence": "infrastructure/l3b/NATIVE-HANDOVER-2026-11-02.json"
     },
     "vpn": {
-      "placement": "host-native WireGuard / wg0; Tailscale retired by owner",
-      "acceptance": "Owner reports working; iPhone handshake and bidirectional traffic recorded",
-      "routing": "Routed LAN access without source NAT; router route and UDP forwarding confirmed by owner screenshots",
-      "limits": "MacBook and cold-boot/Docker-restart checks remain separate; client DNS unchanged"
+      "placement": "none deployed",
+      "routing": "private services are LAN-only from client networks",
+      "planned": "Tailscale, after owner creates an account; USB cellular failover is a separate project"
     },
     "limits": [
       "Single host: no HA or independent current-node backup established",
       "OpenCode intentionally remains native on the host; duplicate Docker instance removed",
       "OpenViking memory restored; unrelated application stacks still not restored",
-      "WireGuard is accepted for iPhone; router/client DNS cutover, human passkey/OIDC sign-in and model turns not acceptance-tested",
+      "Remote VPN access is unavailable until a replacement is verified",
       "Older inventory fields below are the retired environment snapshot, not live state"
     ]
   },

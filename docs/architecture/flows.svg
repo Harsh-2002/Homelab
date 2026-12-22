@@ -23,7 +23,7 @@
 <path d="M460 1529L650 1529" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <g data-node="true"><rect x="80" y="260" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="94" y="287" font-size="19" fill="#18252c">DNS clients</text>
-<text x="94" y="312" font-size="16" fill="#18252c">LAN / WireGuard / host / Docker</text>
+<text x="94" y="312" font-size="16" fill="#18252c">LAN / host / Docker</text>
 <text x="94" y="337" font-size="16" fill="#18252c">Host: native systemd-networkd</text>
 <text x="94" y="362" font-size="16" fill="#18252c">Internal AdGuard; no public fallback</text>
 </g>

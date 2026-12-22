@@ -14,15 +14,14 @@ Run `python3 infrastructure/agents/check-integrations.py` after agent changes.
 
 ## Living architecture
 
-Current deployment is one Debian Docker host. WireGuard is the chosen VPN;
-the owner retired Tailscale on 2 November 2026. Do not install/re-enroll it or
+Current deployment is one Debian Docker host. The owner retired the native
+WireGuard VPN on 22 December 2026. Tailscale is pending owner enrollment; do not
 restore historical tailnet routing. Docker publishes only 53/UDP and 443/TCP+UDP;
 keep container communication on service names and management ports internal.
-Owner's network plan: LAN 10.1.1.0/24, WireGuard peers 10.1.2.0/24,
+Owner's network plan: LAN 10.1.1.0/24,
 Docker custom bridge `l3b` 10.1.3.0/24 with gateway 10.1.3.1. Do not restore
 the superseded 172.17.0.0/16 bridge or old native-host gateway aliases.
-Let Docker manage its bridge/NAT/publication firewall rules, and the existing
-WireGuard manager own VPN forwarding. Do not add manual iptables rules for
+Let Docker manage its bridge/NAT/publication firewall rules. Do not add manual iptables rules for
 application routing. Caddy owns HTTP source/auth gates.
 
 Browser automation uses Playwright CLI only (owner decision, 12 December 2026:
@@ -43,8 +42,8 @@ matching public Caddy policy. Owner-approved public app origins are `notes`,
 `pin`, `photos`, `drive` and `music`; production Radio is also public (see
 `infrastructure/l3b/DNS-POLICY.md`). Orva and all core services stay private. Wildcard
 TLS certificates are independent of DNS.
-Host networking uses native systemd-networkd only for eno1; keep Docker/WireGuard
-links unmanaged by it. DNS belongs in the same .network file and flows through
+Host networking uses native systemd-networkd only for eno1; keep Docker links
+unmanaged by it. DNS belongs in the same .network file and flows through
 systemd-resolved's generated uplink file, with stub/public fallback disabled.
 Do not restore ifupdown/resolvconf or add Netplan as another configuration layer.
 Manage Docker stacks with native Compose from `/srv/compose/<stack>/docker-compose.yaml`.

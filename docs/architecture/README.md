@@ -1,4 +1,10 @@
-## Current single node — 2 November 2026
+## Current VPN status — 22 December 2026
+
+WireGuard was removed from the single Debian host. Private applications remain
+reachable from the LAN; Tailscale and USB cellular failover are planned and
+are not deployed. See the [retirement note](../../infrastructure/l3b/wireguard/README.md).
+
+## Single-node deployment baseline — 2 November 2026
 
 The primary editable topology and current SVG/PNG/PDF sheets now describe one
 bare-metal Debian `l3b`, its NVMe/SATA/external-backup boundaries, Portainer-managed

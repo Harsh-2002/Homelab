@@ -1,5 +1,5 @@
 {
-  "sourceHash": "9a1a398fcefbdb9e885638b18257e4562302af37f274c9944362308cba51eea2",
+  "sourceHash": "292aa35d687db1060d0465e815032acc5990ab015e8a221f98cbd166a410284f",
   "frames": [
     "tree",
     "core-flow"
@@ -9,7 +9,6 @@
     "lan",
     "l3b",
     "docker",
-    "wireguard",
     "opencode",
     "nvme",
     "data",

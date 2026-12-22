@@ -1,8 +1,9 @@
 # l3b core services — 2 November 2026
 
 Current target: **one Debian host**, with the core applications managed through
-native Compose under `/srv/compose/<stack>/`. OpenCode and WireGuard
-remain **host-native**. Historical Proxmox/VM/LXC instructions are not deployment
+native Compose under `/srv/compose/<stack>/`. OpenCode remains **host-native**.
+[WireGuard was retired on 22 December](wireguard/README.md); Tailscale is pending.
+Historical Proxmox/VM/LXC instructions are not deployment
 instructions for this node.
 
 Read the [setup/WireGuard handoff](HANDOFF-2026-11-02.md),
