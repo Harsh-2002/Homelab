@@ -1,4 +1,23 @@
-# Tailscale — retired 2 November 2026
+# Tailscale on l3b
+
+## Enrollment pending — 23 December 2026
+
+The owner authorized a fresh enrollment on the single Debian host. Tailscale
+1.106.6 was installed from the official signed stable APT repository.
+`tailscaled` is active and enabled; its backend is `NeedsLogin`.
+
+The server hostname is `l3b`. It is configured to advertise the LAN
+`10.1.1.0/24` with default subnet masquerading. It does not accept tailnet DNS
+or other nodes' subnet routes; Debian still uses AdGuard at `10.1.1.10`.
+Automatic updates are enabled. No exit node or router forward was configured.
+
+After owner sign-in, approve the advertised route, restrict DNS and application
+access with tailnet grants, and set AdGuard as the global tailnet nameserver
+with DNS override enabled for clients. Verify DNS and private HTTPS from an
+off-LAN client before marking the deployment complete. The future USB uplink
+failover is a separate acceptance test.
+
+## Historical retirement — 2 November 2026
 
 The owner no longer uses Tailscale. The current Debian `l3b` has no Tailscale
 package, daemon or container; no uninstall or re-enrollment was needed.
