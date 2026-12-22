@@ -1,6 +1,6 @@
 # Reader — private reading library
 
-Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, DOCX and CBZ documents. It runs on the single Debian Docker host as the native Compose stack `reader`; the app data lives under `/data/apps/reader` and the document originals live in the private Cairn bucket `reader`. The private endpoint is [https://read.l3b.cc.cd](https://read.l3b.cc.cd), behind Caddy's LAN/WireGuard source gate and Reader's own login.
+Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, DOCX and CBZ documents, plus sandboxed self-contained HTML artifacts published from the UI or over MCP. It runs on the single Debian Docker host as the native Compose stack `reader`; the app data lives under `/data/apps/reader` and the document originals live in the private Cairn bucket `reader`. The private endpoint is [https://read.l3b.cc.cd](https://read.l3b.cc.cd), behind Caddy's LAN/WireGuard source gate and Reader's own login; the MCP endpoint is `https://read.l3b.cc.cd/mcp`.
 
 ## Topology
 
@@ -8,7 +8,7 @@ Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, D
 | --- | --- |
 | Stack | `/srv/compose/reader/docker-compose.yaml` (native Compose) |
 | Repo mirror | [infrastructure/l3b/reader.compose.yaml](../l3b/reader.compose.yaml) |
-| Image | `registry.l3b.cc.cd/reader:0.1.0-4eeebd9@sha256:59dad7dc5cf7836f3306eda031380edb3378b1936e5c8a350990831bf670352e` |
+| Image | `registry.l3b.cc.cd/reader:0.1.0-dacc890@sha256:1b78112ac307ef02ce67c0e0e82e2123debcb773b0f7d8638b44826ef5f033ee` |
 | URL | `https://read.l3b.cc.cd` — private via Caddy; public Cloudflare returns NXDOMAIN |
 | Ingress | Caddy `reader:3000` on `l3b`; no host port is published |
 | App data | `/data/apps/reader` → `/data` (owner `1000:1000`, mode `0700`) |
@@ -126,6 +126,15 @@ Access to `notes`, `artifact`, and other buckets is denied (verified with the `r
 - Library sync scanned 13 objects, added 13, reported 0 errors; all 13 PDFs reached `ready` with original filenames preserved. `04-Cloudflare-Postmortems.pdf` original read returned 3,428,733 bytes with `%PDF-` magic; content kind `pdf`.
 - Baseline backup written to `_backups/reader/2026-12-19T19-04-50-824Z/` (`manifest.json` + `reader.db`): manifest counts `users=1`, `documents=13`, `progress=0`; downloaded snapshot passed `PRAGMA integrity_check` and contains 13 documents.
 - `SETUP_TOKEN` removed from active and backup `secrets.env`; container recreated; health `status=ok`, `database=up`, `storage=up`; setup status `needsSetup:false`, `oidcConfigured:true`; login page shows **Sign in with Pocket ID**. Local login using the 1Password-stored break-glass credential returned 200 with 13 ready documents and `linked:true`, then signed out.
+
+### Verification record — 2026-12-22
+
+- Built and pushed `registry.l3b.cc.cd/reader:0.1.0-dacc890@sha256:1b78112ac307ef02ce67c0e0e82e2123debcb773b0f7d8638b44826ef5f033ee` from Reader commit `dacc890` (sandboxed HTML artifacts, MCP agent publishing with artifact tags, owner profile display name, Buzz-style multi-column settings cards, and aligned Continue reading cards).
+- Cold backup `/BACKUP/reader-dacc890-20261222T134736Z/` (root-only `700`, data + compose/secrets + image references); copied database passed `PRAGMA integrity_check` with 14 documents and 1 owner before upgrade.
+- Stopped `reader`, copied state, updated the live `/srv/compose/reader/docker-compose.yaml` and repository mirror to the new digest, and started with `scripts/stack up reader reader`. Container is healthy; `GET /api/health` returns `status=ok`, `database=up`, `storage=up`; `GET /api/setup/status` returns `needsSetup:false`, `oidcConfigured:true`.
+- Migrations applied on start (6 tracked migrations); `settings.display_name` and `mcp_tokens` exist; all 14 documents are still `ready`. No test artifacts were left in the production library (0 artifacts).
+- MCP unauthenticated `POST /mcp` returned 401. An owner-created `OpenCode` read/write key was verified with the MCP client: `tools/list` returned `get_artifact`, `list_artifacts`, `publish_artifact`, `update_artifact`; `list_artifacts` returned an empty list with no error. The key is stored only in the protected OpenCode configuration; no credential was printed.
+- OpenCode global config now includes `mcp.servers.reader` at `https://read.l3b.cc.cd/mcp` with header auth and `oauth:false`; `opencode mcp list` shows `reader connected`, a live OpenCode `list_artifacts` call succeeded, the `reader-artifacts` skill was installed under `~/.agents/skills/`, and `python3 infrastructure/agents/check-integrations.py` passes.
 
 ## Rollback / retirement
 

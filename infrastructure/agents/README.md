@@ -23,6 +23,12 @@ Replaced Opus 5.5 and Sonnet 5.5 with Opus 5.6 and Sonnet 5.6 in the `claude-age
 
 `opencode reload` applied the change without a service restart. `opencode models` and the live `/api/model` list show `claude-agent/claude-opus-5-6`, `claude-agent/claude-sonnet-5-6`, `anthropic/claude-opus-5-6`, and `anthropic/claude-sonnet-5-6`, with no Opus or Sonnet 5.5 entries. Live inference was not exercised. The pre-existing `check-models.sh` failure for `opencode-go/glm-5.3` (missing from `opencode models`) remains.
 
+## Reader MCP — 22 December 2026
+
+Reader now serves a stateless Streamable HTTP MCP endpoint at `https://read.l3b.cc.cd/mcp` with scoped bearer keys created from **Reader → Settings → Agent access**. OpenCode's global config has `mcp.servers.reader` with `oauth:false` and the authorization header; the raw key is stored only in the private 0600 OpenCode config and was not printed. The `reader-artifacts` authoring skill is installed at `~/.agents/skills/reader-artifacts/SKILL.md`.
+
+Verification: after the Reader image update, `opencode mcp list` reported `reader connected`; a live OpenCode call to `list_artifacts` returned successfully, and the Reader MCP client verified `tools/list` plus `list_artifacts` with the owner key. `check-integrations.py` now expects `reader` in the enabled MCP set and passes. The OpenCode config reloaded without a service restart.
+
 ## Tear testing skill — 11 December 2026
 
 OpenCode discovers the upstream Tear skill at `~/.agents/skills/tear/SKILL.md`;
