@@ -8,7 +8,7 @@ Reader is the single-owner reading library for PDF, EPUB, Markdown, TXT, HTML, D
 | --- | --- |
 | Stack | `/srv/compose/reader/docker-compose.yaml` (native Compose) |
 | Repo mirror | [infrastructure/l3b/reader.compose.yaml](../l3b/reader.compose.yaml) |
-| Image | `registry.l3b.cc.cd/reader:0.1.0-87078de@sha256:cb4f8c785196b899928b8cd619c7e16e7c4c22d8db66be951d70443a8194174f` |
+| Image | `registry.l3b.cc.cd/reader:0.1.0-1a7ddfc@sha256:ed2aac152f1762b03078b2f1b242c1931ccd1f65a40d41b98ea5554199d34ea2` |
 | URL | `https://read.l3b.cc.cd` — private via Caddy; public Cloudflare returns NXDOMAIN |
 | Ingress | Caddy `reader:3000` on `l3b`; no host port is published |
 | App data | `/data/apps/reader` → `/data` (owner `1000:1000`, mode `0700`) |
@@ -149,6 +149,11 @@ Access to `notes`, `artifact`, and other buckets is denied (verified with the `r
 - Built and pushed `registry.l3b.cc.cd/reader:0.1.0-87078de@sha256:cb4f8c785196b899928b8cd619c7e16e7c4c22d8db66be951d70443a8194174f` from Reader commit `87078de`: on compact widths and coarse pointers, read mode opens full-bleed with Reader chrome hidden; tapping reveals chrome for PDF/EPUB/HTML/CBZ, while artifacts use a subtle top-center reveal grip and Hide header button. Also avoids pointer-focus double toggles on touch and preserves keyboard focus reveal.
 - Cold backup `/BACKUP/reader-87078de-20261222T144615Z/` verified (`PRAGMA integrity_check`, 15 docs, 1 owner); live and mirror Compose files updated; container healthy, health `status=ok`, database/storage up, 15 documents ready, unauthenticated `/mcp` 401.
 - Reader tests: 97/97 unit/integration, 12/12 Chromium and 12/12 WebKit E2E, check/lint/build and AEL clean; full-bleed mobile artifact and reader screenshots inspected. Katachi Reader profile updated to commit `87078de` with the immersive read-mode rule (`04d530b` pushed).
+
+### Verification record — 2026-12-22 (reader theme status-bar blend, no bottom progress line)
+
+- Built and pushed `registry.l3b.cc.cd/reader:0.1.0-1a7ddfc@sha256:ed2aac152f1762b03078b2f1b242c1931ccd1f65a40d41b98ea5554199d34ea2` from Reader commit `1a7ddfc`: removed the persistent bottom reading-progress line; unified to one non-media `theme-color` meta and made read mode update it plus root `color-scheme` to the active Paper/Sepia/Night surface (canvas for PDF/CBZ, page for reflowable/EPUB/artifacts) so iOS/Android status bars and browser chrome blend with the reading background and restore app appearance colour on exit.
+- Cold backup `/BACKUP/reader-1a7ddfc-20261222T151457Z/` verified (`PRAGMA integrity_check`, 15 docs, 1 owner); live and mirror Compose updated; container healthy, `/api/health` ok, 15 docs ready, unauthenticated `/mcp` 401. Tests: 97/97 unit/integration, 12/12 Chromium + 12/12 WebKit E2E, check/lint/build/AEL clean; meta theme-color asserts cover Paper/Sepia/Night text, Sepia canvas note, and restore on leaving reader. Physical iPhone/Android system bars remain device-level checks; Katachi platform/PWA guidance updated in commit `d60630d`.
 
 ## Rollback / retirement
 

@@ -1,7 +1,7 @@
 name: reader
 services:
   reader:
-    image: registry.l3b.cc.cd/reader:0.1.0-87078de@sha256:cb4f8c785196b899928b8cd619c7e16e7c4c22d8db66be951d70443a8194174f
+    image: registry.l3b.cc.cd/reader:0.1.0-1a7ddfc@sha256:ed2aac152f1762b03078b2f1b242c1931ccd1f65a40d41b98ea5554199d34ea2
     pull_policy: never
     container_name: reader
     restart: unless-stopped
