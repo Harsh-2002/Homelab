@@ -55,3 +55,8 @@ can isolate the outdoor run from the camera and switch hardware. Use
 outdoor-rated Ethernet and weatherproof terminations for the permanent repair.
 Afterward, confirm that `g1` negotiates a stable link, the expected MAC returns,
 and Frigate shows live video, about 5 camera FPS, and a new motion recording.
+
+Recovery verified at 19:56 IST on 2026-12-25: the host reached the expected
+camera MAC and RTSP endpoint, both Frigate streams delivered media at about
+5 camera FPS, and new recording files were present. The physical repair
+method and current switch port were not independently verified.
