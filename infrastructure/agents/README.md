@@ -17,6 +17,21 @@
 > reload, TCP 19988 had no listener, the integration check passed, and the public
 > OpenCode HTTPS endpoint returned HTTP 200.
 
+## Home Assistant MCP — 25 December 2026
+
+OpenCode registers the official Home Assistant MCP Server globally as
+`homeassistant`, using native OAuth at `https://home.l3b.cc.cd/api/mcp`.
+The main endpoint serves only the built-in Device control tool set in
+read-only mode. It can read Assist-exposed entities but cannot issue device
+commands. Existing Assist entity exposure and host script credentials were
+left in place.
+
+Verified directly: unauthenticated requests receive an OAuth challenge, and
+authenticated discovery lists `GetLiveContext` and `GetDateTime`; the live
+context query succeeded. OpenCode reports **needs authentication**. Complete
+the account sign-in from OpenCode's `/mcps` picker, then verify a live tool
+call through OpenCode.
+
 ## Opus 5.6 and Sonnet 5.6 — 22 December 2026
 
 Replaced Opus 5.5 and Sonnet 5.5 with Opus 5.6 and Sonnet 5.6 in the `claude-agent` and `anthropic` providers in `opencode.json`, the model-allowlist plugin, the model-catalog skill, and the orchestrator example and model check script. Haiku 5.5 and Fable 5.2 remain.

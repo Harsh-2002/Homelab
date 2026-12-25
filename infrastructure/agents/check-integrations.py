@@ -16,7 +16,7 @@ def main():
     opencode = json.loads(op_path.read_text())
     servers = opencode['mcp']['servers']
     expected = {'context7', 'shadcn', 'rea', 'nivra', 'orva', 'olx', 'kite',
-                'parallel-mcp', 'context-mode', 'reader'}
+                'parallel-mcp', 'context-mode', 'reader', 'homeassistant'}
     browser_mcps = {'browse', 'playwright', 'chrome-devtools'}
     failures = []
     for name in sorted(set(servers) | expected):
