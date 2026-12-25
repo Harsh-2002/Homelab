@@ -38,3 +38,20 @@ curl --resolve frigate.l3b.cc.cd:443:10.1.1.3 -I https://frigate.l3b.cc.cd
 ```
 
 The record path uses `-c:v copy`: recordings retain the source video rather than being unnecessarily transcoded. The detect path uses `preset-vaapi`, which decodes and scales frames on the Intel GPU. Confirm the Frigate system page reports VAAPI hardware acceleration and that access redirects through Pocket ID when no Tinyauth session exists.
+
+### Outdoor camera cable fault — 2026-12-25
+
+Frigate was healthy, but `outdoor` had zero FPS on both the main and detect
+feeds. The Docker host also could not resolve the camera over ARP. The router
+still had the enabled reservation for the expected address and MAC. The
+[Netgear switch](../network/NETGEAR-SWITCH.md) showed camera port `g1` enabled and
+delivering PoE, with Ethernet link down and no learned camera MAC. Cycling PoE on
+`g1` alone did not restore the link. Two switch cable tests on `g1` reported
+**Short** at **10–20 m** from the switch.
+
+Replace or repair the outdoor Ethernet run and inspect the connectors for
+damage or moisture. A known-good short cable with the camera beside the switch
+can isolate the outdoor run from the camera and switch hardware. Use
+outdoor-rated Ethernet and weatherproof terminations for the permanent repair.
+Afterward, confirm that `g1` negotiates a stable link, the expected MAC returns,
+and Frigate shows live video, about 5 camera FPS, and a new motion recording.
