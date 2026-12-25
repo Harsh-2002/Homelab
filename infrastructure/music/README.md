@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `5c9e90d`, `registry.l3b.cc.cd/music@sha256:56ccfa10d02abeae4aa9bf21c0b3907aa8e33d6922758d6e675c83168eb6f387` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `eb9b230`, `registry.l3b.cc.cd/music@sha256:db8a920c21fe67b05a9ab33ec9544666a3d1b403e3e497fe1073a4da231c0b7e` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,60 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Smooth Party handoffs, Radio long-track recovery and skeleton loading — 2026-12-25
+
+Build `eb9b230`
+(`registry.l3b.cc.cd/music@sha256:db8a920c21fe67b05a9ab33ec9544666a3d1b403e3e497fe1073a4da231c0b7e`)
+replaces the intermediate `bb9bae2` image (`3f3b36a66a24eb31af905ea582de6d4092dec305a6b8bb14bebeb1d01df738ce`).
+It changes:
+
+- **Radio:** station tracks are capped at 20 minutes with a 32 MiB normalized
+  rendition limit. Over-limit, empty, invalid or unparseable renditions are
+  suppressed and their round entry invalidated; locked fallback and startup
+  recovery skip them instead of retrying the same slot forever. Production was
+  stuck on the 61-minute “50rry (feat. ISÁK) - Gamers Mix”; after the swap the
+  log showed `Track cannot be prepared; skipping it`, then `Now playing` for
+  `Happier` with `Fly Away` planned. The long track is recorded suppressed, the
+  station returns `on_air`, and the checkpoint advances.
+- **Party audio handoffs:** starting or joining a queue/Radio Party keeps the
+  current song or station audible while the room stream plan resolves. Ending
+  a queue Party negotiates the personal stream while Party audio still plays
+  and commits it synchronously after release; a paused Party hands back paused.
+  Ending a Radio Party returns the adopted station to ordinary personal Radio
+  without restarting it.
+- **Skeleton loading:** shared `Skeleton`, `TrackRowsSkeleton`,
+  `CardGridSkeleton` and destination-aware `RouteSkeleton` primitives with a
+  palette-derived sheen (static under reduced motion, outlined in forced
+  colors). Used for session connect, Radio connect, Party opening/people,
+  Playlist load-more and slow route navigation after 180 ms, without replacing
+  existing content or Search results.
+
+Verified before the swap: `make test` (fixture contracts, backend suite,
+`svelte-check`), 164 unit tests, `make build`, preview suite 11/11, 138
+browser specs across Catalog, navigation cache, Playlists, Search, Now Playing,
+Party, sidebar, error and Settings suites (all passed), targeted
+Party/Radio/no-flicker/sign-in/handoff/skeleton specs, exact-image composed
+Radio 2/2 (including ending a Radio Party while the station keeps playing) and
+composed Party/guest specs 11/11 (two sign-in rate-limited tests passed on
+rerun after a fresh service). The full historical fixture browser suite was not
+rerun from scratch after this final patch.
+
+Production checks at the pinned digest: healthy with 0 restarts,
+`/healthz` and `/readyz` ok (database and Jellyfin), `/setup` 200 with the
+hash-only CSP and `Buzz` title, Party capabilities still exposing the
+500-entry cap, new skeleton chunks served, and served Radio showing `Happier`
+with `Fly Away` planned.
+
+Verified cold backup:
+`/BACKUP/buzz-smooth-handoff-skeleton-20261225T065208Z` (275M; 37 data files
+byte-identical checksummed, plus protected Compose files and the stopped data
+directory). No schema change. Rollback: stop `music`, restore
+`/srv/compose/music/secrets.env` to the previous documented digest
+`registry.l3b.cc.cd/music@sha256:56ccfa10d02abeae4aa9bf21c0b3907aa8e33d6922758d6e675c83168eb6f387`
+(or the intermediate `3f3b36a66a24eb31af905ea582de6d4092dec305a6b8bb14bebeb1d01df738ce`),
+restore the new backup if the pre-suppression station state is wanted, then run
+`sudo /home/dev/Homelab/scripts/stack up music music`.
 
 ### Unified Party player, Radio and PWA resilience — 2026-12-25
 
