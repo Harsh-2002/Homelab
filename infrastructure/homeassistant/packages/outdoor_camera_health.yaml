@@ -1,0 +1,52 @@
+rest:
+  - resource: http://frigate:5000/api/stats
+    scan_interval: 15
+    timeout: 5
+    sensor:
+      - name: Frigate Outdoor Capture FPS
+        unique_id: l3b_outdoor_camera_fps
+        unit_of_measurement: fps
+        value_template: "{{ value_json.get('cameras', {}).get('outdoor', {}).get('camera_fps') | float(default=0) }}"
+
+template:
+  - binary_sensor:
+      - name: Outdoor Camera Stream Problem
+        unique_id: l3b_outdoor_camera_stream_problem
+        device_class: problem
+        state: "{{ states('sensor.frigate_outdoor_capture_fps') | float(default=0) <= 0 }}"
+
+automation:
+  - id: l3b_outdoor_camera_stream_alert
+    alias: Outdoor camera stream alert
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.outdoor_camera_stream_problem
+        to: "on"
+        for:
+          minutes: 2
+        id: outage
+      - trigger: state
+        entity_id: binary_sensor.outdoor_camera_stream_problem
+        to: "off"
+        for:
+          minutes: 1
+        id: recovered
+    actions:
+      - choose:
+          - conditions: "{{ trigger.id == 'outage' }}"
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  notification_id: outdoor_camera_stream_problem
+                  title: Outdoor camera is offline
+                  message: Frigate has reported no live frames for two minutes, or its camera stats are unreachable. Check the camera in Frigate and its Ethernet connection.
+              - action: notify.mobile_app_anurags_iphone
+                data:
+                  title: Outdoor camera is offline
+                  message: Frigate has no live frames or is unreachable. Check the outdoor camera.
+                  data:
+                    tag: outdoor_camera_stream_problem
+        default:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: outdoor_camera_stream_problem

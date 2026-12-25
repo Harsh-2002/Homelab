@@ -3,6 +3,18 @@
 The current l3b native Compose deployment uses the `stable` container image;
 the running version verified on 11 December 2026 was 2026.12.2.
 
+## Outdoor camera stream alert
+
+`packages/outdoor_camera_health.yaml` polls Frigate's internal camera stats
+every 15 seconds. After two minutes with no frames or unavailable stats, Home
+Assistant creates a persistent notification and sends an iPhone push. The Home
+Assistant notification clears after one minute of healthy frames. The alert
+checks the stream even if the Frigate web UI still responds.
+
+The Overview camera tile shows snapshots; the Homelab Cameras view is
+configured for live playback. The Home Assistant live feed was verified as
+1080p H.264 at 25 FPS over HLS. Frigate's 5 FPS detection feed is separate.
+
 Smart plugs (2026-11-09): gaming-PC 10A plug authenticated through Tuya Local 3.5,
 current address reserved without power interruption. One shared **Smart Plugs**
 dashboard at `/smart-plugs/monitor` has a plug filter, live readings, clearly
