@@ -1,0 +1,114 @@
+template:
+  - binary_sensor:
+      - name: Homelab CPU Saturation
+        unique_id: l3b_alert_cpu_saturation
+        device_class: problem
+        availability: "{{ has_value('sensor.host_cpu') }}"
+        state: "{{ states('sensor.host_cpu') | float(0) >= 90 }}"
+      - name: Homelab High Memory Usage
+        unique_id: l3b_alert_high_memory
+        device_class: problem
+        availability: "{{ has_value('sensor.host_memory') }}"
+        state: "{{ states('sensor.host_memory') | float(0) >= 90 }}"
+      - name: Homelab Root Disk Nearly Full
+        unique_id: l3b_alert_root_disk
+        device_class: problem
+        availability: "{{ has_value('sensor.host_disk_root') }}"
+        state: "{{ states('sensor.host_disk_root') | float(0) >= 85 }}"
+      - name: Homelab Data Disk Nearly Full
+        unique_id: l3b_alert_data_disk
+        device_class: problem
+        availability: "{{ has_value('sensor.host_disk_data') }}"
+        state: "{{ states('sensor.host_disk_data') | float(0) >= 85 }}"
+      - name: Homelab Backup Disk Nearly Full
+        unique_id: l3b_alert_backup_disk
+        device_class: problem
+        availability: "{{ has_value('sensor.host_disk_backup') }}"
+        state: "{{ states('sensor.host_disk_backup') | float(0) >= 85 }}"
+      - name: Homelab High Host Temperature
+        unique_id: l3b_alert_high_temperature
+        device_class: problem
+        availability: "{{ has_value('sensor.host_temperature') }}"
+        state: "{{ states('sensor.host_temperature') | float(0) >= 85 }}"
+      - name: Homelab Unhealthy Containers
+        unique_id: l3b_alert_unhealthy_containers
+        device_class: problem
+        availability: "{{ has_value('sensor.host_unhealthy') }}"
+        state: "{{ states('sensor.host_unhealthy') | int(0) > 0 }}"
+      - name: Homelab Failed System Services
+        unique_id: l3b_alert_failed_services
+        device_class: problem
+        availability: "{{ has_value('sensor.host_failed_units') }}"
+        state: "{{ states('sensor.host_failed_units') | int(0) > 0 }}"
+      - name: Homelab Host Metrics Unavailable
+        unique_id: l3b_alert_metrics_unavailable
+        device_class: problem
+        state: "{{ not has_value('sensor.host_cpu') or not has_value('sensor.host_memory') }}"
+
+automation:
+  - id: l3b_host_health_alerts
+    alias: Homelab host health alerts
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.homelab_cpu_saturation
+          - binary_sensor.homelab_high_memory_usage
+          - binary_sensor.homelab_root_disk_nearly_full
+          - binary_sensor.homelab_data_disk_nearly_full
+          - binary_sensor.homelab_backup_disk_nearly_full
+        to: "on"
+        for:
+          minutes: 10
+        id: sustained
+      - trigger: state
+        entity_id:
+          - binary_sensor.homelab_high_host_temperature
+          - binary_sensor.homelab_unhealthy_containers
+          - binary_sensor.homelab_failed_system_services
+          - binary_sensor.homelab_host_metrics_unavailable
+        to: "on"
+        for:
+          minutes: 5
+        id: sustained
+      - trigger: state
+        entity_id:
+          - binary_sensor.homelab_cpu_saturation
+          - binary_sensor.homelab_high_memory_usage
+          - binary_sensor.homelab_root_disk_nearly_full
+          - binary_sensor.homelab_data_disk_nearly_full
+          - binary_sensor.homelab_backup_disk_nearly_full
+          - binary_sensor.homelab_high_host_temperature
+          - binary_sensor.homelab_unhealthy_containers
+          - binary_sensor.homelab_failed_system_services
+          - binary_sensor.homelab_host_metrics_unavailable
+        to: "off"
+        for:
+          minutes: 2
+        id: recovered
+    variables:
+      notice_id: "{{ trigger.entity_id.split('.')[1] }}"
+      title: "{{ trigger.to_state.name }}"
+      message: >-
+        {{ title }} for at least {{ (trigger.for.total_seconds() / 60) | int }} minutes.
+        Check Home Assistant → Homelab → Nodes for current readings.
+    actions:
+      - choose:
+          - conditions: "{{ trigger.id == 'sustained' }}"
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  notification_id: "{{ notice_id }}"
+                  title: "{{ title }}"
+                  message: "{{ message }}"
+              - action: notify.mobile_app_anurags_iphone
+                data:
+                  title: "{{ title }}"
+                  message: "{{ message }}"
+                  data:
+                    tag: "{{ notice_id }}"
+        default:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: "{{ notice_id }}"

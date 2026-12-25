@@ -21,16 +21,14 @@
 
 OpenCode registers the official Home Assistant MCP Server globally as
 `homeassistant`, using native OAuth at `https://home.l3b.cc.cd/api/mcp`.
-The main endpoint serves only the built-in Device control tool set in
-read-only mode. It can read Assist-exposed entities but cannot issue device
-commands. Existing Assist entity exposure and host script credentials were
-left in place.
+The main endpoint requires a Home Assistant administrator and serves all
+registered tool sets: Device control, Home Assistant management, and Frigate.
+Its tools can change devices, integrations, and automations. The existing
+Assist entity exposure and host script credentials were left in place.
 
-Verified directly: unauthenticated requests receive an OAuth challenge, and
-authenticated discovery lists `GetLiveContext` and `GetDateTime`; the live
-context query succeeded. OpenCode reports **needs authentication**. Complete
-the account sign-in from OpenCode's `/mcps` picker, then verify a live tool
-call through OpenCode.
+Completed OAuth sign-in in OpenCode's web Extensions settings. Direct discovery
+listed 58 tools. Through OpenCode, verified live outdoor motion state and
+listed the deployed camera and host alert automations without changing devices.
 
 ## Opus 5.6 and Sonnet 5.6 — 22 December 2026
 

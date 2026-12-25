@@ -15,6 +15,16 @@ The Overview camera tile shows snapshots; the Homelab Cameras view is
 configured for live playback. The Home Assistant live feed was verified as
 1080p H.264 at 25 FPS over HLS. Frigate's 5 FPS detection feed is separate.
 
+## Host health alerts
+
+`packages/homelab_host_alerts.yaml` uses the existing Debian host metrics.
+CPU or memory at 90% and root, data, or backup disks at 85% alert after ten
+minutes. Host temperature at 85 °C, unhealthy containers, failed system
+services, or unavailable CPU/memory telemetry alert after five minutes.
+Each condition sends one iPhone push and creates a Home Assistant notification
+that clears after two minutes of recovery. These checks run inside Home
+Assistant, so they cannot notify if Home Assistant or the whole host is down.
+
 Smart plugs (2026-11-09): gaming-PC 10A plug authenticated through Tuya Local 3.5,
 current address reserved without power interruption. One shared **Smart Plugs**
 dashboard at `/smart-plugs/monitor` has a plug filter, live readings, clearly
