@@ -1,6 +1,25 @@
 # Pocket ID
 
-Pocket ID runs as a pinned standalone Go binary under systemd in Proxmox CT 103. Docker is intentionally not installed.
+## Current deployment — 26 December 2026
+
+Pocket ID runs as the `pocketid` container in the native Compose `identity`
+stack. Upgraded v3.0.0 to digest-pinned v3.4.0. The
+[official v3 migration guide](https://pocket-id.org/docs/setup/upgrade-to-v3)
+documents the one-way v2-to-v3 migration; this host had already completed it.
+The runtime configuration, encryption key, bind mounts, and Tinyauth were
+preserved. See the [v3.4.0 release notes](https://github.com/pocket-id/pocket-id/releases/tag/v3.4.0).
+
+Cold rollback backup: `/BACKUP/pocket-id-pre-3.4.0-20261226-012759`
+(root only). Verified container health, OIDC discovery and signing key IDs,
+an authorization request with a registered client, database integrity, and
+user, passkey, group, and client counts. A physical passkey sign-in was not
+exercised. The separate Jellyfin SSO entry point returned HTTP 500 in Jellyfin:
+two installed SSO plugins register the same route, before any request reaches
+Pocket ID.
+
+## Historical Proxmox deployment
+
+Pocket ID ran as a pinned standalone Go binary under systemd in Proxmox CT 103.
 
 ## Topology
 

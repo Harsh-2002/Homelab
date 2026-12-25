@@ -71,7 +71,7 @@ Portainer records; current operations use native Compose. See the
 | AdGuard Home 0.107.79 | Portainer `dns`, ID169; [stack](dns.compose.yaml) | Host **53/UDP only**; UI `adguard:3000` through `https://dns.l3b.cc.cd` |
 | Unbound 1.26.2 | Same `dns` stack | Internal `unbound:5335`; no host port |
 | Caddy 2.11.9 + saved custom plugins | Portainer `proxy`, ID171; [stack](proxy.compose.yaml) | Host **443/TCP and 443/UDP only** |
-| Pocket ID v3.0.0 | `identity`; [stack](identity.compose.yaml) | Internal `pocketid:1411`; `https://auth.l3b.cc.cd` |
+| Pocket ID v3.4.0 | `identity`; [stack](identity.compose.yaml) | Internal `pocketid:1411`; `https://auth.l3b.cc.cd` |
 | Tinyauth 5.2.0 | Same `identity` stack | Internal `tinyauth:3000`; `https://login.l3b.cc.cd` |
 | Homepage v2.10.0 | `dashboard`; [stack](dashboard.compose.yaml) | Internal `homepage:3000`; `https://l3b.cc.cd` behind Tinyauth |
 | OpenViking 0.4.22 / Ollama 0.40.21 | `memory`; [stack](memory.compose.yaml) | Internal `openviking:1933` / `ollama:11434`; `https://memory.l3b.cc.cd` |

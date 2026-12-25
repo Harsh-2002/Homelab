@@ -52,7 +52,7 @@
       },
       {
         "id": "pocketid",
-        "label": "Pocket ID v3.0.0",
+        "label": "Pocket ID v3.4.0",
         "stack": "identity",
         "state": "healthy; container pocketid; original identity and encryption key retained"
       },

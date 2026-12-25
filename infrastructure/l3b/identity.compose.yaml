@@ -1,6 +1,6 @@
 services:
   pocketid:
-    image: ghcr.io/pocket-id/pocket-id@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002
+    image: ghcr.io/pocket-id/pocket-id:v3.4.0@sha256:a8ea109244b62dec1384f70715ba6a9b1a3a155f86c6bcf8792a08915f85611d
     container_name: pocketid
     labels:
       com.centurylinklabs.watchtower.enable: "true"
