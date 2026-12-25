@@ -10,7 +10,7 @@ tracked host deployment.
 
 | Service | Serving build | Runtime and persistent state |
 | --- | --- | --- |
-| [Buzz](https://music.l3b.cc.cd/) | `3aac434`, `registry.l3b.cc.cd/music@sha256:3e0ef91f6642acc1c7fd20e9ab92fe643c87f92f8dd883ccb28f253ed981ff43` | Native Compose `music`; state at `/data/apps/music-player/data` |
+| [Buzz](https://music.l3b.cc.cd/) | `5c9e90d`, `registry.l3b.cc.cd/music@sha256:56ccfa10d02abeae4aa9bf21c0b3907aa8e33d6922758d6e675c83168eb6f387` | Native Compose `music`; state at `/data/apps/music-player/data` |
 
 - The image is pinned by digest in `MUSIC_IMAGE` in the protected
   `/srv/compose/music/secrets.env`; the stack uses `pull_policy: never`, so a recreate uses
@@ -30,6 +30,49 @@ tracked host deployment.
 Deploy verified Buzz changes to production as part of completing them. Test
 the exact image with fixtures first, take a verified backup, and record the
 previous digest and rollback location with each release.
+
+### Unified Party player, Radio and PWA resilience — 2026-12-25
+
+Build `5c9e90d`
+(`registry.l3b.cc.cd/music@sha256:56ccfa10d02abeae4aa9bf21c0b3907aa8e33d6922758d6e675c83168eb6f387`)
+makes `/party` a normal-shell hub with Invite, permissions/source, People and
+Party settings, and routes hosts and signed-in members through the normal
+PlayerBar, Now Playing, Queue and library. Starting a Party preserves the
+current queue or Radio stream; joining starts listening and lands in the
+shared player; ending returns the queue to the host. Server-side permissions,
+seeded/batch queue edits (500 entries, duplicates preserved), member-only
+play context and persisted Party settings are included. Radio↔personal
+switching, shuffle preservation, backend late-transition/MP3/HLS/scheduler
+fixes, weak-network PWA timeouts/cache fallback and responsive dialogs are
+included.
+
+The exact candidate image digest passed a disposable fixture preflight:
+`/healthz` and `/readyz` ok, built-in `/music healthcheck` exit 0, demo
+password sign-in, seeded duplicate queue/context, member batch append, and
+revoked member playback returning `403 forbidden`; no error logs. Verification
+included `svelte-check` 0 errors, 164 unit tests, `make test`/`make build`,
+preview suite 11/11, composed Party specs 11/11, and the full fixture browser
+suite with its two remaining assertions fixed and rerun passing.
+
+Production verified at the pinned digest: container healthy with no restarts,
+`/healthz` and `/readyz` ok (database and Jellyfin), `/setup` 200, CSP and
+`<title>Buzz</title>` intact, Party capabilities exposing the 500-entry cap,
+and the served Party chunk byte-identical to the built release. Station
+state was preserved across the restart (same current slot/track and
+checkpoint, rounds/votes/entries counts unchanged, on-air); one existing
+next-track preparation warning for an AAC rendition over the unchanged 32 MB
+cap was observed.
+
+Verified cold backup: `/BACKUP/buzz-party-radio-pwa-20261225T055210Z`
+(275M; 37 data files byte-identical checksummed, plus protected Compose files
+and the stopped data directory).
+Rollback: stop `music`, restore the protected pin in `secrets.env` (or the
+backup Compose files) to
+`registry.l3b.cc.cd/music@sha256:3e0ef91f6642acc1c7fd20e9ab92fe643c87f92f8dd883ccb28f253ed981ff43`,
+restore `/BACKUP/buzz-party-radio-pwa-20261225T055210Z/data` to
+`/data/apps/music-player/data` (the release adds additive Party columns and
+tables; restore the pre-rollout backup), then run
+`sudo /home/dev/Homelab/scripts/stack up music music`.
 
 ### Now Playing heart placement and UI audit closeout — 2026-12-22
 
