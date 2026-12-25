@@ -49,14 +49,13 @@ delivering PoE, with Ethernet link down and no learned camera MAC. Cycling PoE o
 `g1` alone did not restore the link. Two switch cable tests on `g1` reported
 **Short** at **10–20 m** from the switch.
 
-Replace or repair the outdoor Ethernet run and inspect the connectors for
-damage or moisture. A known-good short cable with the camera beside the switch
-can isolate the outdoor run from the camera and switch hardware. Use
-outdoor-rated Ethernet and weatherproof terminations for the permanent repair.
-Afterward, confirm that `g1` negotiates a stable link, the expected MAC returns,
-and Frigate shows live video, about 5 camera FPS, and a new motion recording.
+The owner restored service by reseating the camera's Ethernet cable at the
+switch. Recovery was verified at 19:56 IST on 2026-12-25: the host reached
+the expected camera MAC and RTSP endpoint, both Frigate streams delivered media
+at about 5 camera FPS, and new recording files were present. This suggests an
+intermittent connection; the earlier cable-test distance is only an estimate
+and does not establish where the fault was.
 
-Recovery verified at 19:56 IST on 2026-12-25: the host reached the expected
-camera MAC and RTSP endpoint, both Frigate streams delivered media at about
-5 camera FPS, and new recording files were present. The physical repair
-method and current switch port were not independently verified.
+If it recurs, inspect the switch-side plug and jack and repeat the cable test
+while the link is down. A known-good short cable with the camera beside the
+switch can isolate the outdoor run from the camera and switch hardware.
