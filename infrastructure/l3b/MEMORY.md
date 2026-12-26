@@ -32,6 +32,37 @@ Connection Settings use `https://memory.l3b.cc.cd` and the `agent-key` from
 HomeLab → OpenViking in 1Password; leave Account ID and User ID blank initially.
 Pocket ID opens the page; the account key authenticates data requests.
 
+### Access from OpenCode and the shell
+
+| Interface | Use it for |
+| --- | --- |
+| OpenCode plugin and its single MCP connection | Automatic recall and capture, plus memory and resource tools inside chats |
+| Official `ov` CLI on dev | Shell searches, file browsing, and diagnostics; use it in scripts that need direct access |
+| Studio | Browser browsing and search |
+| HTTPS API | Custom integrations when the MCP or CLI is not a good fit |
+
+The official npm package `@openviking/cli@0.5.8` is installed under
+`~/.local`; `ov language en` handles first-run setup for non-interactive
+agents. The CLI reuses the same private `~/.openviking/ovcli.conf` and
+account credential as the plugin. No root credential is needed for
+regular use. To rebuild the client install:
+
+```bash
+npm install --global --prefix "$HOME/.local" --ignore-scripts --no-audit --no-fund @openviking/cli@0.5.8
+ov language en
+ov config validate
+ov health
+ov status
+```
+
+Verified authenticated listing, read and semantic search from the CLI:
+
+```bash
+ov ls 'viking://resources/homelab' --limit 8
+ov read 'viking://resources/homelab/CURRENT-L3B.md' --limit 12
+ov find 'OpenViking upgrade' --uri 'viking://resources/homelab' --limit 5
+```
+
 ## Historical restoration — 2 November 2026
 
 OpenViking is restored as Portainer stack **`memory`174**, containing the actual

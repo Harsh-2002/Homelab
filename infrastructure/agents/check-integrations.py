@@ -55,6 +55,8 @@ def main():
     if '--memory' in sys.argv and len(memory_plugins) != 1:
         failures.append('OpenCode: expected exactly one official OpenViking plugin')
     if memory_plugins:
+        if not shutil.which('ov'):
+            failures.append('OpenViking: official ov CLI missing from PATH')
         memory_path = home / '.openviking/ovcli.conf'
         memory_config = json.loads(memory_path.read_text())
         if memory_path.stat().st_mode & 0o077:
@@ -71,7 +73,7 @@ def main():
                 failures.append('OpenCode: bundled memory skill missing: ' + name)
         if str(skill_root) not in opencode.get('skills', []):
             failures.append('OpenCode: bundled memory skills directory not configured')
-        print('OpenViking: official plugin, private account config and three bundled skills checked')
+        print('OpenViking: official plugin, CLI, private account config and bundled skills checked')
     if not (home / '.agents/skills/herdr-control/SKILL.md').is_file():
         failures.append('OpenCode: shared Herdr control skill missing')
     if not (home / '.agents/skills/microsandbox/SKILL.md').is_file():

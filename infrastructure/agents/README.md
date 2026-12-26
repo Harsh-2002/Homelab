@@ -17,6 +17,13 @@
 > reload, TCP 19988 had no listener, the integration check passed, and the public
 > OpenCode HTTPS endpoint returned HTTP 200.
 
+## OpenViking CLI — 26 December 2026
+
+Dev has the official `ov` CLI on `~/.local/bin`, using the same private
+account profile as OpenCode's plugin. Use the plugin-owned MCP for in-chat
+memory and the CLI for shell work or diagnostics. See the
+[memory runbook](../l3b/MEMORY.md#access-from-opencode-and-the-shell).
+
 ## Blood toolchain — 26 December 2026
 
 The dev account has Anomaly's [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23)
