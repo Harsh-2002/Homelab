@@ -74,7 +74,7 @@ Portainer records; current operations use native Compose. See the
 | Pocket ID v3.4.0 | `identity`; [stack](identity.compose.yaml) | Internal `pocketid:1411`; `https://auth.l3b.cc.cd` |
 | Tinyauth 5.2.0 | Same `identity` stack | Internal `tinyauth:3000`; `https://login.l3b.cc.cd` |
 | Homepage v2.10.0 | `dashboard`; [stack](dashboard.compose.yaml) | Internal `homepage:3000`; `https://l3b.cc.cd` behind Tinyauth |
-| OpenViking 0.4.22 / Ollama 0.40.21 | `memory`; [stack](memory.compose.yaml) | Internal `openviking:1933` / `ollama:11434`; `https://memory.l3b.cc.cd` |
+| OpenViking 0.6.0 / Ollama 0.40.22 | `memory`; [stack](memory.compose.yaml) | Internal `openviking:1933` / `ollama:11434`; `https://memory.l3b.cc.cd` |
 | Nivra latest | Portainer `nivra`, ID157; [stack](nivra.compose.yaml) | Restored SQLite/notes; internal `nivra:3000`; `https://notes.l3b.cc.cd` |
 | Orva v2026.12.18 | Native Compose `orva`; [stack](orva.compose.yaml) | Private HTTPS at `https://orva.l3b.cc.cd`; internal `orva:8443`; [upgrade and recovery record](../orva/README.md#2026-12-18-upgrade-to-v20261218) |
 | Karakeep 0.36.0 / Meilisearch v1.60.1 | `karakeep`; [stack](karakeep.compose.yaml) | Restored bookmarks/assets; internal `karakeep:3000`; `https://pin.l3b.cc.cd` |
@@ -103,7 +103,7 @@ were added to AdGuard, Caddy, n8n, Paperless/broker, Registry, OpenCloud, RustFS
 Karakeep sidecars, Home Assistant and the n8n sandbox. Portainer remains the one
 container without an in-container healthcheck because its image has no shell;
 its API is checked externally. Caddy 2.11.4, Pocket ID 2.16.0, Ollama 0.34.4,
-OpenViking 0.4.22 and Registry 2.8.3 stay pinned pending controlled rebuilds or
+OpenViking 0.4.22 and Registry 2.8.3 were held pending controlled rebuilds or
 major-version validation. Forgejo 14 is EOL and its containers are stopped;
 the stack is retained for a separate upgrade decision.
 

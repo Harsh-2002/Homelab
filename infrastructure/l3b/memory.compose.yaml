@@ -1,6 +1,6 @@
 services:
   openviking:
-    image: ghcr.io/volcengine/openviking@sha256:f52ab2c309e46e47a746ffc5715bb280111588ff27bc7c9ae62ef5b915df9de1
+    image: ghcr.io/volcengine/openviking:v0.6.0@sha256:471884baf17eed8d67a9adabc0b0291a5d98437ee5ecd953c09248957f0cd318
     container_name: openviking
     networks:
       - default
@@ -15,7 +15,6 @@ services:
       - /data/apps/openviking/runtime.env
     volumes:
       - /data/apps/openviking/state:/app/.openviking
-      - /data/apps/openviking/state/hotfixes/session_commit_processor.py:/app/.venv/lib/python3.13/site-packages/openviking/storage/queuefs/session_commit_processor.py:ro
     depends_on:
       ollama:
         condition: service_healthy

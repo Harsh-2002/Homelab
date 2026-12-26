@@ -1,4 +1,38 @@
-# OpenViking memory — verified 2 November 2026
+# OpenViking memory
+
+## Current deployment — 26 December 2026
+
+Native Compose stack `memory` runs OpenViking **0.6.0** and Ollama
+**0.40.22**. The 0.4.22 SessionCommit override is no longer mounted.
+On isolated copies, both servers extracted and recalled the same synthetic
+memory using the Codex fallback without a refresh credential. The session
+API reported one memory write each and 438 versus 331 completion tokens.
+A known resource matched across both copies and after production startup.
+The Anthropic credential was out of credit and live extraction failed with
+the old provider configuration. Production now uses the existing Codex
+`gpt-6-luna` credential; the previous configuration is in the cold backup.
+
+The verified cold backup is `/BACKUP/openviking-pre-060-20261226-095014`;
+the original state is also retained under
+`/data/apps/openviking/rollback-060-20261226-095014`. Treat both as private.
+Rollback requires the matching Compose file and 0.4.22 state. Preserve the
+candidate state separately so newer captures can be reconciled if needed.
+
+The active OpenCode plugin is **2026.12.25**, installed in a versioned
+directory under `~/.local/share/openviking-plugin-2026.12.25`. Use a new
+package path for upgrades: loading the new files through the previous path
+after a config reload caused a module-loading error. The previous install
+is retained. The live OpenCode API lists the new plugin, connected MCP, and
+bundled skills. The bundled doctor currently misreports registration when
+the plugin is registered by absolute package path; use the live inventory
+and an authenticated tool call for this check.
+
+Open [Studio](https://memory.l3b.cc.cd/studio/) using Pocket ID. In Studio
+Connection Settings use `https://memory.l3b.cc.cd` and the `agent-key` from
+HomeLab → OpenViking in 1Password; leave Account ID and User ID blank initially.
+Pocket ID opens the page; the account key authenticates data requests.
+
+## Historical restoration — 2 November 2026
 
 OpenViking is restored as Portainer stack **`memory`174**, containing the actual
 service/container names **`openviking`** and **`ollama`**. Source:

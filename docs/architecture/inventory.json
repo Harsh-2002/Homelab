@@ -76,7 +76,7 @@
       },
       {
         "id": "openviking",
-        "label": "OpenViking 0.4.22 / Ollama 0.40.21",
+        "label": "OpenViking 0.6.0 / Ollama 0.40.22",
         "stack": "memory",
         "state": "healthy; restored memory/index; local embeddings; official OpenCode plugin/MCP/three skills; automatic capture chosen by owner"
       },

@@ -63,7 +63,9 @@ def main():
             failures.append('OpenViking client endpoint/account key is not configured')
         if 'openviking' in servers:
             failures.append('OpenCode: duplicate configured OpenViking MCP; use the plugin-owned server')
-        skill_root = home / '.local/share/openviking-plugin/node_modules/@openviking/opencode-plugin/skills'
+        plugin = memory_plugins[0]
+        plugin_path = plugin if isinstance(plugin, str) else plugin.get('package', '')
+        skill_root = Path(plugin_path).expanduser() / 'skills'
         for name in ['openviking-memory', 'openviking-skills', 'ov-experience-memory']:
             if not (skill_root / name / 'SKILL.md').is_file():
                 failures.append('OpenCode: bundled memory skill missing: ' + name)
