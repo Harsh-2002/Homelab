@@ -17,6 +17,23 @@
 > reload, TCP 19988 had no listener, the integration check passed, and the public
 > OpenCode HTTPS endpoint returned HTTP 200.
 
+## Blood toolchain — 26 December 2026
+
+The dev account has Anomaly's [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23)
+for experimental development. The official Linux x86-64 archive was verified
+against its published SHA-256 and installed under `~/.blood/toolchains/v0.0.23`
+with its precompiled standard library. `blood` and `blood-dev` are on the
+existing `~/.local/bin` path; native builds use Debian Clang 19.
+
+OpenCode discovers the bundled `blood` skill at `~/.agents/skills/blood`,
+linked to the default toolchain's `share/skill` directory so its examples and
+references match the compiler. Start with `blood guide` or `blood new`, use
+`blood test` while iterating, and run `blood check`, `blood lint`, and
+`blood build` before finishing. Verified project creation, checks, tests,
+native build, and execution in a disposable Debian VM and on the dev host.
+The standalone `blood lsp` answered initialization; OpenCode V2 does not run
+language servers, so OpenCode uses the CLI checks.
+
 ## Home Assistant MCP — 25 December 2026
 
 OpenCode registers the official Home Assistant MCP Server globally as
