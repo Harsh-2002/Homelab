@@ -23,6 +23,14 @@ case "${1:-}" in
             echo 'Browser automation is available.'
         fi
         ;;
+    check)
+        docker exec browser sh -ec '
+            curl -fsS --max-time 5 http://127.0.0.1:8080/ >/dev/null
+            curl -fsS --max-time 5 http://127.0.0.1:9222/json/version >/dev/null
+        '
+        printf 'Personal Browser viewer and DevTools are ready. Playwright CLI '
+        "${cli[@]}" --version
+        ;;
     attach)
         if [[ -e "$marker" ]]; then
             echo 'Owner has control; browser automation is paused.' >&2
@@ -31,7 +39,7 @@ case "${1:-}" in
         "${cli[@]}" attach --cdp=http://127.0.0.1:9222
         ;;
     '')
-        echo 'Usage: shared-browser {attach|pause|resume|status|<Playwright CLI command>}' >&2
+        echo 'Usage: shared-browser {attach|pause|resume|status|check|<Playwright CLI command>}' >&2
         exit 2
         ;;
     *)

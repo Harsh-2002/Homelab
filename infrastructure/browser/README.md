@@ -17,6 +17,23 @@ stops viewing the browser. Complete the prompt in the viewer, then say
 to the existing tabs. The pause flag blocks commands through the helper;
 it does not isolate the profile from a host administrator.
 
+### OpenCode's Personal Browser skill
+
+The `personal-browser` skill is installed globally in OpenCode from
+`infrastructure/agents/skills/personal-browser/SKILL.md`. To install it on
+this host, link that directory under `~/.config/opencode/skills/personal-browser`.
+It uses `/home/dev/Homelab/scripts/shared-browser`; `check` verifies Selkies,
+the loopback DevTools listener, and the Playwright CLI version without
+inspecting tabs or changing the handoff.
+
+Brave Work and Personal containers are tabs with separate site storage within
+the same browser profile. Work only in the owner-confirmed container tab.
+After reattaching, select that tab explicitly; the CLI may default to the
+first tab. The skill covers native Brave bookmarks and [Karakeep](https://pin.l3b.cc.cd/)
+through the signed-in UI. An isolated test saved a native bookmark and
+verified that pause blocked CLI actions, with owner-entered input intact
+after the agent reattached and selected the same tab.
+
 The `browser` Compose stack uses the pinned custom image and maps only the
 Intel render node. Caddy proxies the viewer after source and authentication
 checks. Brave debugging stays on container loopback; the stack has no host
