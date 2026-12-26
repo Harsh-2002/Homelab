@@ -1,9 +1,30 @@
 #!/bin/sh
 set -eu
 export DISPLAY="${DISPLAY:-:20}"
+profile=/home/ubuntu/profile
+
+profile_browser_pid() {
+    lock=$(readlink "$profile/SingletonLock") || return 1
+    pid=${lock##*-}
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$(readlink "/proc/$pid/exe")" = /opt/brave.com/brave/brave ] || return 1
+    printf '%s\n' "$pid"
+}
+
 until [ -S "/tmp/.X11-unix/X${DISPLAY#:}" ]; do sleep 1; done
+
+# Brave's Relaunch starts a replacement outside this s6 service. Calling the
+# launcher again while it owns the profile opens a new window in that process.
+sleep 3
+if owner=$(profile_browser_pid); then
+    echo 'Brave already owns the profile after relaunch; supervising it without opening a window.'
+    trap 'if [ "$(profile_browser_pid || true)" = "$owner" ]; then kill -TERM "$owner" 2>/dev/null || true; fi' TERM INT
+    while [ "$(profile_browser_pid || true)" = "$owner" ]; do sleep 1; done
+    exit 0
+fi
+
 exec brave-browser-stable \
-    --user-data-dir=/home/ubuntu/profile \
+    --user-data-dir="$profile" \
     --remote-debugging-address=127.0.0.1 \
     --remote-debugging-port=9222 \
     --no-first-run --no-default-browser-check --start-maximized

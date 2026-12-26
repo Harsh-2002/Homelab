@@ -85,6 +85,22 @@ check `memory.events` inside the container for new `oom_kill` counts and
 `s6-svstat /etc/service/brave` for browser uptime before changing Origin or
 the graphics settings.
 
+### Extra windows after clicking Relaunch
+
+Brave launches its own replacement process when you click **Relaunch**. The
+old service launcher mistook the original process exiting for a crash and
+repeatedly invoked Brave. Each invocation handed a new window to the running
+browser instead of starting a separate browser process. The new launcher
+waits briefly after a handoff, checks the live process recorded in the
+profile's `SingletonLock`, and supervises that process without opening a window.
+
+The old launcher opened eight extra tabs after one controlled relaunch. The
+new launcher kept the same tab count through three consecutive relaunches in
+an isolated profile, and the supervisor could still stop and start Brave
+after the handoff. The live launcher was updated without restarting Brave.
+The previous launcher is backed up at
+`/BACKUP/browser-before-relaunch-fix-20261227T004218/brave-run`.
+
 Before deploying, download the
 [pinned upstream Playwright seccomp profile](https://raw.githubusercontent.com/microsoft/playwright/ae935a43d9e376e4759548f6b3c6905c7b282333/utils/docker/seccomp_profile.json)
 for Chromium's namespace sandbox. Verify SHA-256
