@@ -2,4 +2,20 @@
 set -eu
 export DISPLAY="${DISPLAY:-:20}"
 until [ -S "/tmp/.X11-unix/X${DISPLAY#:}" ]; do sleep 1; done
+
+desktop=/opt/personal-browser
+if [ -r "$desktop/rc.xml" ]; then
+    service=/tmp/personal-browser-recovery
+    mkdir -p "$service"
+    if [ ! -L "$service/run" ]; then
+        ln -s "$desktop/watch-brave" "$service/run"
+    fi
+    if [ ! -L /etc/service/personal-browser-recovery ]; then
+        ln -s "$service" /etc/service/personal-browser-recovery
+    fi
+    s6-svscanctl -a /etc/service
+    if [ "${1:-}" = --watch-only ]; then exit 0; fi
+    exec openbox --config-file "$desktop/rc.xml"
+fi
+
 exec openbox

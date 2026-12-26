@@ -1,0 +1,34 @@
+#!/bin/sh
+set -eu
+export DISPLAY="${DISPLAY:-:20}"
+
+restore_window() {
+    windows=$(xprop -root _NET_CLIENT_LIST_STACKING | grep -oE '0x[0-9a-fA-F]+' | tac)
+    target=
+    for window in $windows; do
+        properties=$(xprop -id "$window" WM_CLASS _NET_WM_WINDOW_TYPE _NET_WM_STATE 2>/dev/null) || continue
+        printf '%s\n' "$properties" | grep -Fq '"Brave-browser"' || continue
+        printf '%s\n' "$properties" | grep -Fq '_NET_WM_WINDOW_TYPE_NORMAL' || continue
+        if [ "${1:-}" = --if-hidden ] &&
+            ! printf '%s\n' "$properties" | grep -Fq '_NET_WM_STATE_HIDDEN'; then
+            return 0
+        fi
+        target=${target:-$window}
+    done
+    [ -n "$target" ] || return 1
+    wmctrl -i -a "$target" &&
+        wmctrl -i -r "$target" -b add,maximized_vert,maximized_horz
+}
+
+# The event watcher never starts Brave or waits for another window.
+if [ "${1:-}" = --if-hidden ]; then
+    restore_window "$1"
+    exit
+fi
+
+# A manual recovery request can wait for the supervisor to reopen a window.
+for attempt in 1 2 3 4 5 6; do
+    if restore_window; then exit 0; fi
+    sleep 1
+done
+exit 1

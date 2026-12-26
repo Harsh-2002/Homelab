@@ -51,6 +51,18 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: /srv/compose/browser/desktop
+        target: /opt/personal-browser
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/compose/browser/desktop/openbox-run
+        target: /etc/service/openbox/run
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - l3b
     labels:

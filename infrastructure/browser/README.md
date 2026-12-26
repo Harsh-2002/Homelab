@@ -61,12 +61,39 @@ Before deploying the stack, install `services/brave/run` as
 mode `0644`). Compose mounts them read-only. Confirm the applied settings in
 `brave://policy` and download a harmless test file to verify the Samba path.
 
-The 27 December 2026 rollout verified all 12 policies in the running browser
-and a real download into `MEDIA/downloads`. To roll back only this settings
-change, restore `/BACKUP/browser-before-personal-20261227T002216/docker-compose.yaml`
+The 27 December 2026 rollout verified all 12 original policies in the running
+browser and a real download into `MEDIA/downloads`. To roll back only those
+settings, restore `/BACKUP/browser-before-personal-20261227T002216/docker-compose.yaml`
 to `/srv/compose/browser/docker-compose.yaml` and use `scripts/stack up browser browser`.
 The previous configuration uses the same Brave profile; a cold backup of
 that profile is available in the same protected directory.
+
+### Keep the browser window available
+
+The `personal-browser-recovery` service watches Openbox window changes. If
+all normal Brave windows are minimized, it restores and maximizes the most
+recent one. It never opens another window. If the last window is closed,
+Brave's background mode is disabled so the browser can exit. The launcher
+then starts Brave and restores the previous tabs. Cold container starts
+still respect the startup preference. A blank desktop click (or tap) and
+**Ctrl+Alt+B** also bring an existing window back.
+
+Install `desktop/show-brave` (mode `0644`), `desktop/watch-brave` (mode
+`0755`), and `services/openbox/run` as `openbox-run` (mode `0755`) under
+`/srv/compose/browser/desktop`. Generate `rc.xml` in the same directory
+(mode `0644`) by passing `/etc/xdg/openbox/rc.xml` from the pinned browser
+image into `python3 infrastructure/l3b/host/configure-browser-openbox.py`.
+This adds the recovery bindings while retaining the image's Openbox defaults.
+Mount only the resulting directory at `/opt/personal-browser`; mounting a
+subdirectory of a missing user config directory can make the parent
+unwritable to Brave on a fresh container.
+
+The isolated acceptance test verified automatic minimize recovery, one
+window reopening with both tabs after **Close all**, and no extra windows on
+a normal **Relaunch**. The watcher was enabled on the live container without
+restarting the current Brave process.
+The earlier service definition and launch files are backed up under
+`/BACKUP/browser-before-window-watch-20261227T012717`.
 
 ## Brave Origin and viewer flicker
 

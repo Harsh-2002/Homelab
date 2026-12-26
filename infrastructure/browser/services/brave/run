@@ -23,8 +23,16 @@ if owner=$(profile_browser_pid); then
     exit 0
 fi
 
+# On a new container start Brave uses the owner's startup preference. If the
+# browser exits while the container stays up, reopen its previous session.
+if [ -e /dev/shm/personal-brave-started ]; then
+    set -- --restore-last-session
+else
+    : >/dev/shm/personal-brave-started
+fi
+
 exec brave-browser-stable \
     --user-data-dir="$profile" \
     --remote-debugging-address=127.0.0.1 \
     --remote-debugging-port=9222 \
-    --no-first-run --no-default-browser-check --start-maximized
+    --no-first-run --no-default-browser-check --start-maximized "$@"

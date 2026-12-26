@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+"""Keep Personal Browser reachable when its last visible window is minimized."""
+
+import os
+import signal
+import subprocess
+
+
+def stop(_signal, _frame):
+    raise SystemExit(0)
+
+
+os.environ.setdefault("DISPLAY", ":20")
+signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
+
+# Minimizing the last visible window changes the active window to the desktop.
+# The client list also changes when a window is opened or closed.
+with subprocess.Popen(
+    ["stdbuf", "-oL", "xprop", "-spy", "-root", "_NET_ACTIVE_WINDOW", "_NET_CLIENT_LIST_STACKING"],
+    stdout=subprocess.PIPE,
+    text=True,
+) as events:
+    try:
+        for _event in events.stdout:
+            subprocess.run(["sh", "/opt/personal-browser/show-brave", "--if-hidden"], check=False)
+    finally:
+        if events.poll() is None:
+            events.terminate()

@@ -1,4 +1,5 @@
 {
+  "BackgroundModeEnabled": false,
   "BraveAIChatEnabled": false,
   "BraveLocalAIEnabled": false,
   "BraveNewsDisabled": true,
