@@ -8,6 +8,16 @@
 
 This is the authoritative DNS policy. It supersedes the historical public-wildcard model below.
 
+**26 December 2026 listener update:** AdGuard publishes UDP 53 on host
+interfaces and permits the LAN, the ingress bridge, and the exact enrolled
+owner Tailscale IPv4 addresses. Unbound listens on the Docker side only
+and remains AdGuard's recursive upstream. Caddy publishes TCP/UDP 443 on
+all host IPv4 addresses. The private source gate admits the same exact
+Tailscale addresses through `TAILNET_ALLOWED_IPS`; per-service logins and
+public-host exceptions still apply. Update the two allowlists when owner
+devices are added or re-enrolled. The running proxy Compose stack obtains
+its setting from its protected stack environment.
+
 **Cloudflare has no wildcard record.** AdGuard may use an internal apex/wildcard. Cloudflare is DNS-only, never proxied.
 
 ### Private service

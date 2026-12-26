@@ -4,10 +4,12 @@
 Run as root. The reserved test address is removed in finally; no public service,
 DNS record, container, listener or credential is created by these checks.
 """
+import ipaddress
 import json
 import socket
 import ssl
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -47,14 +49,19 @@ def main():
     config = yaml.safe_load(Path('/data/apps/adguard/conf/AdGuardHome.yaml').read_text())
     assert config['dns']['upstream_dns'] == ['unbound:5335']
     assert not config['dns']['fallback_dns']
-    assert set(config['dns']['allowed_clients']) == {'127.0.0.0/8', '10.1.1.0/24', '10.1.2.0/24', '10.1.3.0/24'}
-    state = json.loads(Path('/etc/wireguard/l3b.json').read_text())
-    assert state['dns'] == '10.1.1.10'
-    for name in state['peers']:
-        lines = Path('/etc/wireguard/clients', name + '.conf').read_text().splitlines()
-        assert 'DNS = 10.1.1.10' in lines
-        assert 'AllowedIPs = 10.1.1.0/24, 10.1.2.0/24' in lines
-    run('wg.sh', 'verify')
+    tailnet = json.loads(run('tailscale', 'status', '--json'))
+    router = tailnet['Self']
+    assert '10.1.1.0/24' in router['PrimaryRoutes']
+    nodes = [router, *(p for p in (tailnet['Peer'] or {}).values()
+                       if p['UserID'] == router['UserID'])]
+    allowed = {a for node in nodes for a in node['TailscaleIPs']
+               if ipaddress.ip_address(a).version == 4}
+    assert set(config['dns']['allowed_clients']) == {
+        '127.0.0.0/8', '10.1.1.0/24', '10.1.3.0/24', *allowed,
+    }
+    router_ip = next(a for a in router['TailscaleIPs'] if a in allowed)
+    assert '10.1.1.10' in run('dig', '+time=2', '+tries=1', '@' + router_ip,
+                             'browser.l3b.cc.cd', 'A', '+short')
     for name in ['dns-policy-check.l3b.cc.cd', 'oc.l3b.cc.cd']:
         assert '10.1.1.10' in run('dig', '@10.1.1.10', name, 'A', '+short')
     # smb is the only direct host. AdGuard may answer through its wildcard CNAME, so
@@ -87,7 +94,7 @@ def main():
     public_hosts = [
         'notes.l3b.cc.cd', 'pin.l3b.cc.cd', 'photos.l3b.cc.cd', 'drive.l3b.cc.cd',
         'cairn-s3.l3b.cc.cd', 'mdx.l3b.cc.cd', 'oc.l3b.cc.cd', 'theking.l3b.cc.cd', 'media.l3b.cc.cd',
-        'home.l3b.cc.cd', 'dev.l3b.cc.cd', 'stt.l3b.cc.cd',
+        'home.l3b.cc.cd', 'radio.l3b.cc.cd', 'stt.l3b.cc.cd',
     ]
     try:
         for host in private_hosts + public_hosts:
@@ -113,21 +120,20 @@ def main():
                     assert status.split()[1] in {b'200', b'302', b'307', b'401', b'403'}, (host, status)
     finally:
         run('ip', 'address', 'del', source + '/32', 'dev', 'lo')
-    print(json.dumps({'checkedOn': '2026-11-02', 'checks': {
+    print(json.dumps({'checkedOn': date.today().isoformat(), 'checks': {
         'hostInternalResolverOnly': True, 'hostDnsOwnedByNetworkdAndResolved': True,
-        'ifupdownResolvconfAndNetplanAbsent': True, 'dockerAndWireguardLinksUnmanagedByNetworkd': True,
+        'ifupdownResolvconfAndNetplanAbsent': True, 'dockerLinksUnmanagedByNetworkd': True,
         'resolvedHasNoDnsStubListener': True,
         'dockerDaemonInternalDefault': True,
         'allRunningContainersEmbeddedDnsInternalUpstream': True,
         'privateWildcardAndPublicRecursion': True,
-        'adguardUnboundNoPublicFallback': True, 'wireguardProfilesInternalDns': True,
+        'adguardUnboundNoPublicFallback': True, 'tailscaleResolverAndSubnetRoute': True,
         'privateOriginsDeniedFromUntrustedSource': True,
         'forwardedHeaderCannotBypassPrivateSourceGate': True,
         'ownerApprovedPublicOriginsReachable': True,
         'customHtml403NoStore': True},
         'privateHosts': private_hosts, 'publicHosts': public_hosts,
-        'limits': ['Synthetic untrusted source, not independent WAN/VPN-device acceptance',
-                   'Already imported owner VPN profiles require re-import',
+        'limits': ['Synthetic untrusted source, not independent WAN/tailnet-device acceptance',
                    'Single internal resolver remains a dependency; no public secondary configured']}, indent=2))
 
 

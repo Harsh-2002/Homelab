@@ -1,4 +1,4 @@
-# Generic Portainer stack: proxy; actual service: caddy.
+# Native Compose stack: proxy; actual service: caddy.
 services:
   caddy:
     # The only native-host upstream; bind is Docker-bridge-only, not LAN/public.
@@ -15,8 +15,8 @@ services:
     cap_add: [NET_BIND_SERVICE]
     security_opt: [no-new-privileges:true]
     ports:
-      - ${L3B_BIND_IP}:443:443/tcp
-      - ${L3B_BIND_IP}:443:443/udp
+      - "0.0.0.0:443:443/tcp"
+      - "0.0.0.0:443:443/udp"
     volumes:
       - /data/apps/caddy/caddy:/usr/bin/caddy:ro
       - /data/apps/caddy/Caddyfile:/etc/caddy/Caddyfile:ro

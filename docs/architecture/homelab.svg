@@ -11,7 +11,7 @@
 <path d="M1325 716.5L1390 1369" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 229" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 414" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
-<path d="M1770 231.5L1835 599" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1770 231.5L1835 611.5" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 784" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 969" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1770 231.5L1835 1154" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -80,14 +80,16 @@
 </g>
 <g data-node="true"><rect x="1835" y="355" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
 <text x="1849" y="382" font-size="19" fill="#18252c">dns / AdGuard and Unbound</text>
-<text x="1849" y="407" font-size="16" fill="#18252c">AdGuard Home → public Unbound image</text>
-<text x="1849" y="432" font-size="16" fill="#18252c">Only UDP DNS published; UI via Caddy</text>
+<text x="1849" y="407" font-size="16" fill="#18252c">AdGuard → internal Unbound</text>
+<text x="1849" y="432" font-size="16" fill="#18252c">UDP DNS for LAN and allowed tailnet</text>
+<text x="1849" y="457" font-size="16" fill="#18252c">devices</text>
 </g>
-<g data-node="true"><rect x="1835" y="540" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
+<g data-node="true"><rect x="1835" y="540" width="380" height="143" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
 <text x="1849" y="567" font-size="19" fill="#18252c">proxy / Caddy</text>
 <text x="1849" y="592" font-size="16" fill="#18252c">Custom Caddy binary / saved</text>
 <text x="1849" y="617" font-size="16" fill="#18252c">certificates</text>
-<text x="1849" y="642" font-size="16" fill="#18252c">Only HTTPS TCP/UDP published</text>
+<text x="1849" y="642" font-size="16" fill="#18252c">HTTPS only on all host IPv4</text>
+<text x="1849" y="667" font-size="16" fill="#18252c">addresses</text>
 </g>
 <g data-node="true"><rect x="1835" y="725" width="380" height="118" rx="10" fill="#edf5f1" stroke="#aebfc7"/>
 <text x="1849" y="752" font-size="19" fill="#18252c">identity / Pocket ID and Tinyauth</text>

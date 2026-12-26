@@ -33,8 +33,8 @@ function layout(inv, addresses = {}) {
   for (const [a,b] of [['clients','lan'],['lan','l3b'],['l3b','docker'],['l3b','tailscale'],['l3b','opencode'],['l3b','nvme'],['l3b','data'],['l3b','backup']]) edge(0,a,b);
   const groups = [
     ['portainer','Docker Compose / management',['One directory per stack on the host','Portainer retired; backup retained']],
-    ['core-dns','dns / AdGuard and Unbound',['AdGuard Home → public Unbound image','Only UDP DNS published; UI via Caddy']],
-    ['core-proxy','proxy / Caddy',['Custom Caddy binary / saved certificates','Only HTTPS TCP/UDP published']],
+    ['core-dns','dns / AdGuard and Unbound',['AdGuard → internal Unbound','UDP DNS for LAN and allowed tailnet devices']],
+    ['core-proxy','proxy / Caddy',['Custom Caddy binary / saved certificates','HTTPS only on all host IPv4 addresses']],
     ['core-identity','identity / Pocket ID and Tinyauth',['Container: pocketid / tinyauth','Original identity and OIDC clients']],
     ['homepage','dashboard / Homepage',['Private apex; Tinyauth forward-auth','Only current core service cards']],
     ['memory','memory / OpenViking and Ollama',['Restored context; local embeddings','OpenCode plugin and memory skills']],

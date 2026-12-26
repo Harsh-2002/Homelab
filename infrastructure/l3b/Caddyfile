@@ -126,7 +126,7 @@
 		# below, so it is exempt from the source gate rather than imported
 		# through the generic public snippet.
 		@outside {
-			not remote_ip {$LAN_CIDR} {$DOCKER_CIDR} 127.0.0.1/8 ::1
+			not remote_ip {$LAN_CIDR} {$DOCKER_CIDR} {$TAILNET_ALLOWED_IPS:127.0.0.1/8} 127.0.0.1/8 ::1
 			not host oc.l3b.cc.cd
 		}
 		header @outside {

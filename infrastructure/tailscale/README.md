@@ -26,6 +26,16 @@ override enabled. No other tailnet peer was visible on the server, so
 client-side DNS, private HTTPS, and access-grant behavior are not yet verified.
 USB uplink failover is a separate acceptance test.
 
+On 26 December, AdGuard and the HTTPS proxy were verified from the host
+through its Tailscale IPv4 address. AdGuard answers UDP DNS there for
+allowlisted clients; Caddy serves TLS on all host IPv4 addresses. The
+private Caddy gate and AdGuard allowlist admit the exact enrolled owner
+device IPv4 addresses. Names returned by AdGuard still point to the LAN
+proxy, so normal hostname access requires the approved LAN route. The
+tailnet admin DNS setting and a real off-LAN client were not tested in
+this change. Pre-change listener configuration is in the protected
+`/BACKUP/tailnet-listeners-20261226T175114` backup.
+
 ## Historical retirement — 2 November 2026
 
 The owner no longer uses Tailscale. The current Debian `l3b` has no Tailscale
