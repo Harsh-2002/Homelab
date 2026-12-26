@@ -33,13 +33,15 @@ while stopped. The full Brave user-data directory is bind-mounted on `/data`,
 so stop/start and container replacement reuse the profile, including cookies,
 site storage, bookmarks and preferences. Sites can still expire sessions or
 require a fresh sign-in. To reopen tabs, select **Continue where you left off**
-under **On startup**.
+under **On startup**. In isolated testing, a persistent sign-in cookie and
+site local storage survived both stop/start and recreation using the same
+profile bind and hostname.
 
 Before recreating or upgrading, verify `/data` is on the expected filesystem
-and keep the same profile path and container UID (`1000`). Compose refuses to
-create a missing profile directory automatically. Follow the cold-backup
-procedure in [Native Compose operations](../compose/README.md) before changing
-versions; a profile may migrate on a browser upgrade.
+and keep the profile path, hostname (`browser`) and container UID (`1000`).
+Compose refuses to create a missing profile directory automatically. Follow
+the cold-backup procedure in [Native Compose operations](../compose/README.md)
+before changing versions; a profile may migrate on a browser upgrade.
 
 ## Startup, optional features and downloads
 
@@ -76,7 +78,9 @@ the viewer and supervisor remain running.
 
 The browser now has a 4 GiB RAM cap and up to 2 GiB of swap (6 GiB total).
 The limit was raised on the running container without replacing it; the
-Compose definition preserves it on future recreations. If flicker returns,
+Compose definition preserves it on future recreations. The same Brave
+instance ran for a two-minute verification window with no new OOM kills.
+If flicker returns,
 check `memory.events` inside the container for new `oom_kill` counts and
 `s6-svstat /etc/service/brave` for browser uptime before changing Origin or
 the graphics settings.
