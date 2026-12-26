@@ -6,6 +6,7 @@
 <path d="M1600 319L1790 319" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1220 1119" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1600 1119L1790 1119" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M650 929L460 929" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M840 738L840 823L1980 823L1980 738" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1980 738L1980 870" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
 <path d="M1030 679L1790 1689" fill="none" stroke="#52636d" stroke-width="2" marker-end="url(#arrow)"/>
@@ -66,6 +67,11 @@
 <g data-node="true"><rect x="650" y="870" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="664" y="897" font-size="19" fill="#18252c">Tinyauth</text>
 <text x="664" y="922" font-size="16" fill="#18252c">DNS / Homepage UI forward-auth</text>
+</g>
+<g data-node="true"><rect x="80" y="870" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
+<text x="94" y="897" font-size="19" fill="#18252c">Shared Chrome browser</text>
+<text x="94" y="922" font-size="16" fill="#18252c">Private viewer via Tinyauth</text>
+<text x="94" y="947" font-size="16" fill="#18252c">OpenCode uses Playwright CLI</text>
 </g>
 <g data-node="true"><rect x="1790" y="620" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
 <text x="1804" y="647" font-size="19" fill="#18252c">Homepage / private apex</text>

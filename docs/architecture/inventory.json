@@ -69,6 +69,12 @@
         "state": "healthy; private apex behind Tinyauth; service cards current"
       },
       {
+        "id": "shared-browser",
+        "label": "Shared Chrome browser",
+        "stack": "browser",
+        "state": "Single headed Chrome profile with Openbox and Selkies; private HTTPS via Caddy and Tinyauth; Playwright CLI attaches locally"
+      },
+      {
         "id": "opencode",
         "label": "OpenCode 2.2.5",
         "placement": "native dev host process",

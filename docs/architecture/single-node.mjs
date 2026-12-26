@@ -51,11 +51,10 @@ function layout(inv, addresses = {}) {
   }
 
   add(1,'flow-client',80,260,'DNS clients',['LAN / host / Docker','Host: native systemd-networkd','Internal AdGuard; no public fallback']);
-  if (inv.services?.some(service => service.id === 'browser')) {
-    if (inv.services?.some(service => service.id === 'mdx')) {
-      add(1,'flow-mdx',1220,1630,'mdx / editable Markdown',['Public HTTPS; no authentication','Native CLI; dedicated shared files']);
-      edge(1,'flow-caddy','flow-mdx');
-    }
+  if (inv.services?.some(service => service.id === 'browser') &&
+      inv.services.some(service => service.id === 'mdx')) {
+    add(1,'flow-mdx',1220,1630,'mdx / editable Markdown',['Public HTTPS; no authentication','Native CLI; dedicated shared files']);
+    edge(1,'flow-caddy','flow-mdx');
   }
   add(1,'flow-adguard',650,260,'AdGuard Home',['UDP DNS only; UI through Caddy','Internal apex / wildcard rewrites']);
   add(1,'flow-unbound',1220,260,'Unbound',['Recursion; DNSSEC validation']);
@@ -73,6 +72,10 @@ function layout(inv, addresses = {}) {
   }
   add(1,'flow-apps',1220,620,'AdGuard UI',['Tinyauth forward-auth']);
   add(1,'flow-tinyauth',650,870,'Tinyauth',['DNS / Homepage UI forward-auth']);
+  if (inv.services?.some(service => service.id === 'shared-browser')) {
+    add(1,'flow-shared-browser',80,870,'Shared Chrome browser',['Private viewer via Tinyauth','OpenCode uses Playwright CLI']);
+    edge(1,'flow-tinyauth','flow-shared-browser');
+  }
   add(1,'flow-homepage',1790,620,'Homepage / private apex',['Current core cards and DNS metrics','No host port or Docker socket']);
   edge(1,'flow-caddy','flow-homepage');
   add(1,'flow-memory',1790,870,'OpenViking / Ollama',['Native OpenCode recall and capture','API key; Studio additionally SSO']);

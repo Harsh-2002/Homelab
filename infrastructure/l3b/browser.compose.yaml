@@ -1,0 +1,44 @@
+name: browser
+services:
+  browser:
+    image: registry.l3b.cc.cd/browser:20261226-intel@sha256:7020e72b97e8c45a67c46cd68579afc2d4cc6e4d2ccb28a1c44623af52faf05b
+    container_name: browser
+    hostname: browser
+    restart: unless-stopped
+    shm_size: 1g
+    cpus: 2
+    mem_limit: 2g
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "992"
+    security_opt:
+      - seccomp=/srv/compose/browser/seccomp.json
+    environment:
+      DISPLAY_SIZEW: "1600"
+      DISPLAY_SIZEH: "900"
+      SELKIES_ENCODER: h264enc
+      SELKIES_RATE_CONTROL_MODE: crf
+      SELKIES_FRAMERATE: "30"
+      SELKIES_VIDEO_BITRATE: "12000"
+      SELKIES_ENABLE_HTTPS: "false"
+      SELKIES_ENABLE_BASIC_AUTH: "false"
+      SELKIES_ENABLE_RESIZE: "true"
+      SELKIES_AUDIO_ENABLED: "false"
+      SELKIES_MICROPHONE_ENABLED: "false"
+      SELKIES_UI_TITLE: Shared Browser
+    volumes:
+      - /data/apps/browser/profile:/home/ubuntu/profile
+    networks:
+      - l3b
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/ >/dev/null && curl -fsS http://127.0.0.1:9222/json/version >/dev/null"]
+      interval: 20s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+networks:
+  l3b:
+    external: true

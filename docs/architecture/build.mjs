@@ -9,7 +9,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // Current relationships include the dedicated l3b bridge, separate from the LAN.
   // The shared layout includes verified localDeviceIntegrations (HA → PC plug).
   // plannedDeviceIntegrations do not create live service edges.
-  // Browser automation is Playwright CLI only.
+  // The shared Chrome browser uses Playwright CLI and private Caddy/Tinyauth ingress.
   // The shared layout shows native APT updates and OpenCode's report-only Docker check.
   // mdx is an explicitly approved native public Markdown sharing exception.
   // Buzz serves library playback and Radio on the Docker bridge behind Caddy.

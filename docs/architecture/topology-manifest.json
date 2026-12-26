@@ -1,5 +1,5 @@
 {
-  "sourceHash": "c6b0d122e9cb82255d974815a431f9bd098ccfdc89358d57affcee979c3ae4cc",
+  "sourceHash": "7cbc1698df4b25926b10ed28df2c30168a24c5e3c737a89a00b343872ce6156a",
   "frames": [
     "tree",
     "core-flow"
@@ -35,6 +35,7 @@
     "flow-jellyfin-audio",
     "flow-apps",
     "flow-tinyauth",
+    "flow-shared-browser",
     "flow-homepage",
     "flow-memory",
     "flow-asr",

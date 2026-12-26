@@ -317,6 +317,19 @@
 			}
 			reverse_proxy adguard:3000
 		}
+		@sharedbrowser host browser.l3b.cc.cd
+		handle @sharedbrowser {
+			route {
+				forward_auth tinyauth:3000 {
+					uri /api/auth/caddy
+					@login status 401
+					handle_response @login {
+						redir {rp.header.X-Tinyauth-Location} 302
+					}
+				}
+				reverse_proxy browser:8080
+			}
+		}
 
 
 		# Private development URLs. Servers bind 0.0.0.0 or 10.1.3.1.

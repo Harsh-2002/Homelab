@@ -10,7 +10,7 @@ per the host policy.
 | Native `mdx.service` (not a container) | native owner exception | `/data/apps/mdx/docs` public editable documents only |
 | `adguard` | dns | `/data/apps/adguard/conf` -> `/opt/adguardhome/conf`; `/data/apps/adguard/work` -> `/opt/adguardhome/work` |
 | `beszel` | beszel | `/data/apps/beszel/data` -> `/beszel_data` |
-| `browser` | browser | `/data/apps/browser` -> `/state` (profiles, private model config, task files; added 2026-11-10) |
+| `browser` | browser | `/data/apps/browser/profile` -> `/home/ubuntu/profile` (dedicated shared Chrome profile) |
 | `caddy` | proxy | `/data/apps/caddy/config` -> `/config`; `/data/apps/caddy/data` -> `/data`; `/data/apps/caddy/Caddyfile` -> `/etc/caddy/Caddyfile`; `/data/apps/caddy/caddy` -> `/usr/bin/caddy` |
 | `cairn` | cairn | `/data/apps/cairn` -> `/data/cairn` |
 | `frigate` | frigate | `/data/apps/frigate/config` -> `/config`; `/data/apps/frigate/media` -> `/media/frigate` |

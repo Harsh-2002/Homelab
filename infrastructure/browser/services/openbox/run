@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+export DISPLAY="${DISPLAY:-:20}"
+until [ -S "/tmp/.X11-unix/X${DISPLAY#:}" ]; do sleep 1; done
+exec openbox

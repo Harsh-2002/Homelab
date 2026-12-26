@@ -12,7 +12,7 @@ import urllib.request
 
 PRIVATE_NAMES = [
     'l3b.cc.cd', 'auth.l3b.cc.cd', 'login.l3b.cc.cd',
-    'dns.l3b.cc.cd', 'memory.l3b.cc.cd', 'beszel.l3b.cc.cd', 'cairn.l3b.cc.cd',
+    'dns.l3b.cc.cd', 'memory.l3b.cc.cd', 'beszel.l3b.cc.cd', 'browser.l3b.cc.cd', 'cairn.l3b.cc.cd',
     'docs.l3b.cc.cd', 'downloads.l3b.cc.cd', 'frigate.l3b.cc.cd', 'git.l3b.cc.cd',
     'motrix.l3b.cc.cd', 'n8n.l3b.cc.cd',
     'orva.l3b.cc.cd', 'read.l3b.cc.cd', 'registry.l3b.cc.cd', 'rustfs.l3b.cc.cd',

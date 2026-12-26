@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+state=/data/apps/browser/profile
+marker=$state/.owner-control
+exec 9>"$state/.control-lock"
+flock -x 9
+
+cli=(docker exec -w /tmp browser /home/ubuntu/.local/bin/playwright-cli -s=shared)
+case "${1:-}" in
+    pause)
+        touch "$marker"
+        "${cli[@]}" detach
+        ;;
+    resume)
+        rm -f "$marker"
+        ;;
+    status)
+        if [[ -e "$marker" ]]; then
+            echo 'Owner has control; browser automation is paused.'
+        else
+            echo 'Browser automation is available.'
+        fi
+        ;;
+    attach)
+        if [[ -e "$marker" ]]; then
+            echo 'Owner has control; browser automation is paused.' >&2
+            exit 1
+        fi
+        "${cli[@]}" attach --cdp=http://127.0.0.1:9222
+        ;;
+    '')
+        echo 'Usage: shared-browser {attach|pause|resume|status|<Playwright CLI command>}' >&2
+        exit 2
+        ;;
+    *)
+        if [[ -e "$marker" ]]; then
+            echo 'Owner has control; browser automation is paused.' >&2
+            exit 1
+        fi
+        "${cli[@]}" "$@"
+        ;;
+esac
