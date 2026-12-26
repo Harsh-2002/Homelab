@@ -15,14 +15,23 @@ Watchtower checks daily at 04:00 IST. For an attended update, use
 [native Compose runbook](../compose/README.md). Verify the published digest and
 save this instance's own cold data and rollback image before recreating it.
 
-On 26 December 2026, The King was upgraded from `v2026.10.16` to
-[Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26),
-revision `a1b2096`. The running image matches the published digest
-`sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`.
+The King runs the [reissued Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26)
+at revision `a14c723`, with the published digest
+`sha256:8f40f7725377749cbbb9d41fb047f2348d1b7e54f41e003020fe0026ad2f67a9`.
 HTTPS health and unauthenticated denial on Notes, Books, Pages and MCP passed.
+Independent stopped-writer archives were verified under
+`/BACKUP/theking-release-DZkJeszc`. Restore the archive and Compose file in
+`predeploy-H7BscbW5` with the prior
+`sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`
+image if rollback is needed. The live Compose image reference remains `latest`.
+Authenticated owner sign-in was not exercised.
+
+The first 26 December rollout upgraded The King from `v2026.10.16` to
+`v2026.12.26` revision `a1b2096`, then published with digest
+`sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`.
 The stopped-writer data archive, previous Compose file and previous image
 archive are retained under `/BACKUP/theking-release-T86Gkz1j`; the archive and
-image checksums were verified. The live Compose image reference remains `latest`.
+image checksums were verified.
 
 ## October 2026 deployment record
 

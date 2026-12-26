@@ -21,11 +21,28 @@ OpenCode is the only active agent. Its `nivra` MCP connection targets
 are retired. Keep the existing scoped connection until the owner authorizes
 any credential or OAuth change.
 
-## Production release, 2026-12-26
+## Production reissue, 2026-12-26
 
 [Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26)
-is live on the native `nivra` stack. The running revision is `a1b2096`;
-Compose follows `ghcr.io/harsh-2002/nivra:latest`, which was verified as
+was updated in place. The native stack now runs `a14c723` from `latest`, verified as
+`sha256:8f40f7725377749cbbb9d41fb047f2348d1b7e54f41e003020fe0026ad2f67a9`.
+[Exact-main CI](https://github.com/Harsh-2002/Nivra/actions/runs/51969695446)
+and the [native release checks](https://github.com/Harsh-2002/Nivra/actions/runs/51971315323)
+passed. The downloaded extension ZIP matches the published checksum.
+
+The stopped-writer archives and Compose files are retained under
+`/BACKUP/nivra-release-sF2SYgXy`. The immediate pre-deploy archive is in
+`predeploy-CUQnfbsT`; restore it with the matching Compose file and previous
+`sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`
+image for a rollback. Both snapshots passed verification. HTTPS health and
+anonymous denial on Notes, Books, Pages and MCP passed. The existing OpenCode
+connection listed Books and Pages after the rollout. Owner web sign-in was
+not exercised during this reissue.
+
+## Earlier production build, 2026-12-26
+
+The first build published as `v2026.12.26` ran on the native `nivra` stack at
+revision `a1b2096`. At that rollout, `latest` was verified as
 `sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`.
 [Exact-commit CI](https://github.com/Harsh-2002/Nivra/actions/runs/51945297215)
 and [release verification](https://github.com/Harsh-2002/Nivra/actions/runs/51945943522)
