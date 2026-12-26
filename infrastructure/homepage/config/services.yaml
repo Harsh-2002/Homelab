@@ -101,11 +101,6 @@
         href: https://n8n.l3b.cc.cd
         description: Automation workflows
         siteMonitor: http://n8n:5678/healthz
-    - Desktop:
-        icon: /icons/mdi-monitor.svg
-        href: https://os.l3b.cc.cd
-        description: Browser Linux desktop
-        siteMonitor: http://desktop:8080/
 - Control:
     - AdGuard Home:
         icon: /icons/adguard-home.png

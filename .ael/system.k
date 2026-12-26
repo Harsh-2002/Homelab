@@ -93,7 +93,6 @@ impl.Bind(ref.component("applications")) {
         impl.glob("infrastructure/orva/**"),
         impl.glob("infrastructure/mdx/**"),
         impl.glob("infrastructure/anchor/**"),
-        impl.glob("infrastructure/desktop/**"),
     ]
 }
 

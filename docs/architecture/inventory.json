@@ -212,12 +212,6 @@
         "stack": "music",
         "state": "one production container for Jellyfin music, Party and public Radio; music.l3b.cc.cd via Caddy; radio.l3b.cc.cd redirects to /radio; standalone Radio writer stopped",
         "evidence": "infrastructure/music/README.md"
-      },
-      {
-        "id": "desktop",
-        "label": "XFCE desktop (localdesk:1)",
-        "stack": "desktop",
-        "state": "healthy; TigerVNC + noVNC in container, no published ports; private HTTPS os.l3b.cc.cd behind Tinyauth; state /data/apps/desktop/home"
       }
     ],
     "dnsPolicy": {

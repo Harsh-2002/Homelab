@@ -13,7 +13,6 @@ per the host policy.
 | `browser` | browser | `/data/apps/browser` -> `/state` (profiles, private model config, task files; added 2026-11-10) |
 | `caddy` | proxy | `/data/apps/caddy/config` -> `/config`; `/data/apps/caddy/data` -> `/data`; `/data/apps/caddy/Caddyfile` -> `/etc/caddy/Caddyfile`; `/data/apps/caddy/caddy` -> `/usr/bin/caddy` |
 | `cairn` | cairn | `/data/apps/cairn` -> `/data/cairn` |
-| `desktop` | desktop | `/data/apps/desktop/home` -> `/home/ubuntu` |
 | `frigate` | frigate | `/data/apps/frigate/config` -> `/config`; `/data/apps/frigate/media` -> `/media/frigate` |
 | `homeassistant` | homeassistant | `/data/apps/homeassistant` -> `/config`; `/data/apps/homeassistant/media` -> `/media`; `/data/apps/homeassistant/share` -> `/share`; `/data/apps/homeassistant/ssl` -> `/ssl`; `/BACKUP/homeassistant` -> `/BACKUP/homeassistant` |
 | `homepage` | dashboard | `/data/apps/homepage/config` -> `/app/config` |

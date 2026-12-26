@@ -318,22 +318,6 @@
 			reverse_proxy adguard:3000
 		}
 
-		@os host os.l3b.cc.cd
-		handle @os {
-			route {
-				forward_auth tinyauth:3000 {
-					uri /api/auth/caddy
-					copy_headers Remote-User Remote-Email Remote-Groups
-					@login status 401
-					handle_response @login {
-						redir {rp.header.X-Tinyauth-Location} 302
-					}
-				}
-				reverse_proxy desktop:8080 {
-					flush_interval -1
-				}
-			}
-		}
 
 		# Private development URLs. Servers bind 0.0.0.0 or 10.1.3.1.
 		@previewurl host preview.l3b.cc.cd
