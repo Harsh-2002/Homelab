@@ -34,6 +34,16 @@ native build, and execution in a disposable Debian VM and on the dev host.
 The standalone `blood lsp` answered initialization; OpenCode V2 does not run
 language servers, so OpenCode uses the CLI checks.
 
+**Agent preflight:** At the start of each Blood task, including before
+scaffolding, run `blood update --check` outside the project. If there is a
+new stable release, review its release and upgrade notes, run `blood update`
+outside the project, and verify `blood --version` and the bundled skill.
+Reload the skill if it was already loaded. Use the current default for new
+projects; keep existing project toolchain pins unless upgrading that project
+is in scope. Update affected setup docs and CI when the toolchain version
+changes. This workflow is also in the dev account's global OpenCode
+`AGENTS.md`.
+
 ## Home Assistant MCP — 25 December 2026
 
 OpenCode registers the official Home Assistant MCP Server globally as
