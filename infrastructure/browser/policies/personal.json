@@ -1,0 +1,14 @@
+{
+  "BraveAIChatEnabled": false,
+  "BraveLocalAIEnabled": false,
+  "BraveNewsDisabled": true,
+  "BraveP3AEnabled": false,
+  "BraveRewardsDisabled": true,
+  "BraveStatsPingEnabled": false,
+  "BraveTalkDisabled": true,
+  "BraveVPNDisabled": true,
+  "BraveWalletDisabled": true,
+  "BraveWebDiscoveryEnabled": false,
+  "DownloadDirectory": "/downloads",
+  "PromptForDownloadLocation": false
+}

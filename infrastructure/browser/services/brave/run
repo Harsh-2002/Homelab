@@ -6,4 +6,4 @@ exec brave-browser-stable \
     --user-data-dir=/home/ubuntu/profile \
     --remote-debugging-address=127.0.0.1 \
     --remote-debugging-port=9222 \
-    --no-first-run --no-default-browser-check --start-maximized about:blank
+    --no-first-run --no-default-browser-check --start-maximized

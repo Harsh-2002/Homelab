@@ -73,7 +73,7 @@ function layout(inv, addresses = {}) {
   add(1,'flow-apps',1220,620,'AdGuard UI',['Tinyauth forward-auth']);
   add(1,'flow-tinyauth',650,870,'Tinyauth',['DNS / Homepage UI forward-auth']);
   if (inv.services?.some(service => service.id === 'shared-browser')) {
-    add(1,'flow-shared-browser',80,870,'Shared Brave browser',['Private viewer via Tinyauth','OpenCode uses Playwright CLI']);
+    add(1,'flow-shared-browser',80,870,'Personal Browser (Brave)',['Private viewer via Tinyauth','Downloads to Samba MEDIA']);
     edge(1,'flow-tinyauth','flow-shared-browser');
   }
   add(1,'flow-homepage',1790,620,'Homepage / private apex',['Current core cards and DNS metrics','No host port or Docker socket']);

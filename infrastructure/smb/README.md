@@ -14,7 +14,7 @@ publication is involved and the daemon owns `/etc/samba` directly.
 ├── movies/       Jellyfin "Movies" library   (/media/movies)
 ├── shows/        Jellyfin "TV Shows" library (/media/shows)
 ├── music/        Jellyfin "Music" library    (/media/music)
-└── downloads/    flat download target for Motrix and qBittorrent
+└── downloads/    shared destination for Motrix, qBittorrent and Personal Browser
 ```
 
 Ownership is `dev:dev` (uid/gid 1000, setgid on the share root) because every
@@ -27,6 +27,7 @@ media container runs as `1000:1000`. Directory mode `2775`, files `0664`.
 | Motrix | `/data/apps/smb/downloads` | `/downloads` |
 | Motrix (media) | `/data/apps/smb` | `/media` |
 | qBittorrent | `/data/apps/smb` | `/data` |
+| Personal Browser (Brave) | `/data/apps/smb/downloads` | `/downloads` |
 
 Jellyfin's own configuration and cache stay at `/data/apps/jellyfin/{config,cache}`;
 only the libraries point at the shared tree.

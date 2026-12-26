@@ -26,9 +26,26 @@ services:
       SELKIES_ENABLE_RESIZE: "true"
       SELKIES_AUDIO_ENABLED: "false"
       SELKIES_MICROPHONE_ENABLED: "false"
-      SELKIES_UI_TITLE: Shared Browser
+      SELKIES_UI_TITLE: Personal Browser
     volumes:
       - /data/apps/browser/brave:/home/ubuntu/profile
+      - type: bind
+        source: /data/apps/smb/downloads
+        target: /downloads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/compose/browser/brave-run
+        target: /etc/service/brave/run
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /srv/compose/browser/personal.json
+        target: /etc/brave/policies/managed/personal.json
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - l3b
     labels:

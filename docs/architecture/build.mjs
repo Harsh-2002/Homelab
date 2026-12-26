@@ -9,7 +9,7 @@ if (inventory.currentDeployment?.platform === 'single-node-docker') {
   // Current relationships include the dedicated l3b bridge, separate from the LAN.
   // The shared layout includes verified localDeviceIntegrations (HA → PC plug).
   // plannedDeviceIntegrations do not create live service edges.
-  // Shared Brave uses Playwright CLI and owner-only Tinyauth through private Caddy ingress.
+  // Personal Browser uses private Tinyauth ingress and writes downloads into Samba MEDIA.
   // Host DNS and HTTPS listeners also accept the configured owner tailnet addresses.
   // The shared layout shows native APT updates and OpenCode's report-only Docker check.
   // mdx is an explicitly approved native public Markdown sharing exception.

@@ -70,9 +70,9 @@
       },
       {
         "id": "shared-browser",
-        "label": "Shared Brave browser",
+        "label": "Personal Browser (Brave)",
         "stack": "browser",
-        "state": "Single headed Brave profile with Openbox and Selkies; private HTTPS via Caddy and owner-only Tinyauth access; Playwright CLI attaches locally"
+        "state": "Single headed Brave profile with Openbox and Selkies; private HTTPS via Caddy and owner-only Tinyauth access; Playwright CLI attaches locally; saves downloads to Samba MEDIA/downloads"
       },
       {
         "id": "opencode",

@@ -1,4 +1,4 @@
-# Shared Brave browser
+# Personal Browser
 
 Open <https://browser.l3b.cc.cd/> from the home LAN and authenticate through
 Tinyauth/Pocket ID. The viewer opens one Brave session with Openbox; it is
@@ -24,6 +24,31 @@ port mappings. The Brave profile under `/data/apps/browser/brave` contains
 private browsing data. Keep it out of Git, memory imports and shared backups.
 The old Chrome profile and the host-side Playwright handoff markers remain
 under `/data/apps/browser/profile`. Brave did not import Chrome site sessions.
+
+## Startup, optional features and downloads
+
+Change the startup page at `brave://settings/getStarted`
+under **On startup**. The launcher supplies no URL, so Brave uses your
+choice. Home button and new-tab appearance are separate settings.
+
+`policies/personal.json` disables Brave VPN, Wallet, Leo and on-device AI,
+Rewards, News, Talk, and Brave's usage reporting and Web Discovery. Standard
+Brave Shields remain available. The managed download destination is
+`/downloads`, backed by Samba's `MEDIA/downloads` (`/data/apps/smb/downloads`).
+Only that subdirectory of the share is mounted.
+
+Before deploying the stack, install `services/brave/run` as
+`/srv/compose/browser/brave-run` (root-owned, mode `0755`) and
+`policies/personal.json` as `/srv/compose/browser/personal.json` (root-owned,
+mode `0644`). Compose mounts them read-only. Confirm the applied settings in
+`brave://policy` and download a harmless test file to verify the Samba path.
+
+The 27 December 2026 rollout verified all 12 policies in the running browser
+and a real download into `MEDIA/downloads`. To roll back only this settings
+change, restore `/BACKUP/browser-before-personal-20261227T002216/docker-compose.yaml`
+to `/srv/compose/browser/docker-compose.yaml` and use `scripts/stack up browser browser`.
+The previous configuration uses the same Brave profile; a cold backup of
+that profile is available in the same protected directory.
 
 Before deploying, download the
 [pinned upstream Playwright seccomp profile](https://raw.githubusercontent.com/microsoft/playwright/ae935a43d9e376e4759548f6b3c6905c7b282333/utils/docker/seccomp_profile.json)
