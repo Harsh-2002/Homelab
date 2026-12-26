@@ -7,7 +7,8 @@ services:
     restart: unless-stopped
     shm_size: 1g
     cpus: 2
-    mem_limit: 2g
+    mem_limit: 4g
+    memswap_limit: 6g
     devices:
       - /dev/dri/renderD128:/dev/dri/renderD128
     group_add:
@@ -28,7 +29,11 @@ services:
       SELKIES_MICROPHONE_ENABLED: "false"
       SELKIES_UI_TITLE: Personal Browser
     volumes:
-      - /data/apps/browser/brave:/home/ubuntu/profile
+      - type: bind
+        source: /data/apps/browser/brave
+        target: /home/ubuntu/profile
+        bind:
+          create_host_path: false
       - type: bind
         source: /data/apps/smb/downloads
         target: /downloads

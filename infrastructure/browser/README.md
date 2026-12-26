@@ -25,6 +25,22 @@ private browsing data. Keep it out of Git, memory imports and shared backups.
 The old Chrome profile and the host-side Playwright handoff markers remain
 under `/data/apps/browser/profile`. Brave did not import Chrome site sessions.
 
+## Pause the service or upgrade it
+
+Use `docker stop browser` when finished and `docker start browser` to resume
+the same container. This releases the browser's RAM and disconnects the viewer
+while stopped. The full Brave user-data directory is bind-mounted on `/data`,
+so stop/start and container replacement reuse the profile, including cookies,
+site storage, bookmarks and preferences. Sites can still expire sessions or
+require a fresh sign-in. To reopen tabs, select **Continue where you left off**
+under **On startup**.
+
+Before recreating or upgrading, verify `/data` is on the expected filesystem
+and keep the same profile path and container UID (`1000`). Compose refuses to
+create a missing profile directory automatically. Follow the cold-backup
+procedure in [Native Compose operations](../compose/README.md) before changing
+versions; a profile may migrate on a browser upgrade.
+
 ## Startup, optional features and downloads
 
 Change the startup page at `brave://settings/getStarted`
@@ -49,6 +65,21 @@ change, restore `/BACKUP/browser-before-personal-20261227T002216/docker-compose.
 to `/srv/compose/browser/docker-compose.yaml` and use `scripts/stack up browser browser`.
 The previous configuration uses the same Brave profile; a cold backup of
 that profile is available in the same protected directory.
+
+## Brave Origin and viewer flicker
+
+Brave Origin is enabled through the Linux free tier in the existing profile.
+During the first relaunch, the container reached its old 2 GiB memory limit.
+The kernel repeatedly killed Brave's GPU process, Brave exited, and its
+supervisor reopened it. Container health alone can miss this loop because
+the viewer and supervisor remain running.
+
+The browser now has a 4 GiB RAM cap and up to 2 GiB of swap (6 GiB total).
+The limit was raised on the running container without replacing it; the
+Compose definition preserves it on future recreations. If flicker returns,
+check `memory.events` inside the container for new `oom_kill` counts and
+`s6-svstat /etc/service/brave` for browser uptime before changing Origin or
+the graphics settings.
 
 Before deploying, download the
 [pinned upstream Playwright seccomp profile](https://raw.githubusercontent.com/microsoft/playwright/ae935a43d9e376e4759548f6b3c6905c7b282333/utils/docker/seccomp_profile.json)
