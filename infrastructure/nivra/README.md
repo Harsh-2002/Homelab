@@ -1,5 +1,62 @@
 # Nivra
 
+## Current operations
+
+Nivra uses native Compose at `/srv/compose/nivra/docker-compose.yaml`. Use the
+[native Compose runbook](../compose/README.md) and `scripts/stack`; the
+Portainer commands in the October record are historical.
+
+The owner selected `ghcr.io/harsh-2002/nivra:latest` for the live service.
+Watchtower can update that tag. Before publishing a replacement that must go
+through a controlled rollout, temporarily pin the running digest in the
+Nivra stack and verify that the same revision is still serving. After the
+release succeeds, pull and verify the published digest, take a fresh
+stopped-writer snapshot, switch the image, and confirm that the running
+revision matches the release. Keep the owner-selected `latest` reference
+after acceptance. On failure, restore the previous Compose file and its
+matching cold data together before starting the previous image.
+
+OpenCode is the only active agent. Its `nivra` MCP connection targets
+`https://notes.l3b.cc.cd/mcp`; the older agent clients in the October record
+are retired. Keep the existing scoped connection until the owner authorizes
+any credential or OAuth change.
+
+## Production release, 2026-12-26
+
+[Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26)
+is live on the native `nivra` stack. The running revision is `a1b2096`;
+Compose follows `ghcr.io/harsh-2002/nivra:latest`, which was verified as
+`sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`.
+[Exact-commit CI](https://github.com/Harsh-2002/Nivra/actions/runs/51945297215)
+and [release verification](https://github.com/Harsh-2002/Nivra/actions/runs/51945943522)
+passed, including native AMD64 and ARM64 containers. The public extension ZIP
+matches its published checksum.
+
+An encrypted application backup and a fresh stopped-writer archive were
+verified before the swap. The archives and previous
+`sha256:ce7ab96d557c158f421c020d7b8d32366b674a91035d3e1dd9ffe8a9e39b781e`
+image were retained for rollback. HTTPS health, anonymous denial on Books,
+Pages, and MCP, and authenticated Books and Pages listing through OpenCode
+passed. The saved owner credential returned HTTP 401 through the same sign-in
+endpoint used by the web app; native owner login remains unverified.
+
+## Reader migration rehearsal, 2026-12-26
+
+A consistent Reader catalog snapshot and its S3 originals passed checksum
+verification. An isolated Nivra and RustFS VM imported the Books and private
+Pages, preserved the saved reading positions and imported tags, and rendered
+a migrated PDF page. The rehearsal verified separate S3 prefixes
+in one bucket, anonymous denial, backup verification, and an idempotent import
+against the locally restored installation. The staged data and VM were removed.
+
+Reader remains the live source. Its production bucket, originals, and URLs
+were left in place. Cutover requires an owner-approved destination, a final
+copy, a decision on links and pending offline changes, and rollback coverage.
+Reader serves books and artifacts at `/read/<Reader ID>`. Match the saved
+`readerMetadata.sourceId` to the destination's authenticated `/books?book=<ID>`
+or `/pages?page=<ID>` URL before changing any old link. Keep the mapping
+private and leave Reader links working until that verification is complete.
+
 ## Public access, 2026-10-19
 
 Owner explicitly authorized public exposure of `https://notes.l3b.cc.cd`.
@@ -36,7 +93,7 @@ settings, refuses an existing entry and tests initialization/discovery. The
 older failed-MCP-credential statements below are superseded; native UI password
 login remains separately unverified.
 
-Nivra **v2026.10.16**, commit `8a761e26728f6a5ccb6bd97cce29acd96beb05e2`, is deployed on `ctr` as Portainer stack **157**, `nivra` (endpoint2). At the owner's explicit request, the Compose image is **`ghcr.io/harsh-2002/nivra:latest`**, without a digest pin. The image observed during this upgrade matches the published release. CI run38905049889 succeeded for that exact release commit. No upstream release/tag/CI settings were modified. At upgrade time Caddy/DNS were unchanged; the later public exposure above supersedes that private-access status.
+Nivra **v2026.10.16**, commit `8a761e26728f6a5ccb6bd97cce29acd96beb05e2`, was deployed through the former Portainer stack **157**. At the owner's explicit request, the Compose image was **`ghcr.io/harsh-2002/nivra:latest`**, without a digest pin. The image observed during this upgrade matched the published release. CI run38905049889 succeeded for that exact release commit.
 
 ## October18 IST upgrade acceptance
 
@@ -51,7 +108,7 @@ Nivra **v2026.10.16**, commit `8a761e26728f6a5ccb6bd97cce29acd96beb05e2`, is dep
 
 ## Runtime and persistence
 
-This is one container with Nivra's supported SQLite storage; it has no external database or cache. Portainer binds only `10.1.1.4:3020` on CTR's LAN interface to container port 3000. Caddy proxies the HTTPS hostname to that address. The Docker health check calls `/health`.
+This is one container with Nivra's supported SQLite storage; it has no external database or cache. Native Compose binds the origin on the private network. Caddy serves the HTTPS hostname. The Docker health check calls `/health`.
 
 All durable application state is bind-mounted from `/data/apps/nivra` to `/data`. The host directory must be owned by UID/GID 1000, matching the unprivileged image user. Keep this directory for upgrades and container recreation. Nivra config, SQLite, uploads, local keys, and recovery metadata live there.
 
@@ -65,15 +122,15 @@ Anchor was retired on 2026-10-18 at the owner's request. Nivra is the remaining 
 
 ## Operations
 
-Inspect the deployed stack in Portainer or check it from CTR:
+Inspect the deployed stack on the Docker host:
 
 ```sh
-ssh ctr 'docker inspect nivra --format "{{.State.Health.Status}} {{.State.OOMKilled}}"'
+scripts/stack ps nivra
 curl -fsS https://notes.l3b.cc.cd/health
 ```
 
 Before an upgrade or recovery, use Nivra's application backup and retain a consistent copy of `/data/apps/nivra`. Because at-rest encryption is disabled, filesystem-level copies contain plaintext notes and uploads; protect backups accordingly. Do not copy the live SQLite directory while the application is writing to it.
 
-For upgrades, read the exact release notes and pre-pull the official `latest` image, then use `python3 infrastructure/nivra/upgrade.py` from dev. It obtains the Portainer operator key without printing it, locates the existing stack, preserves its environment, stops the writer, creates/checks the backup and deploys the tracked Compose through Portainer. It refuses missing images or ambiguous stack identity. Keep the data directory and verify actual image release/commit, health, native login, note/attachment persistence and MCP access afterward. Use `latest` without a SHA pin per the owner's October18 instruction, superseding the original digest-pinning policy.
+Keep the data directory and verify the running release/commit, health, private route authorization, owner login, content persistence and MCP connectivity after each upgrade. The old `infrastructure/nivra/upgrade.py` Portainer workflow is historical.
 
 Sources: [v2026.10.16 release](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.10.16), [verified CI](https://github.com/Harsh-2002/Nivra/actions/runs/38905049889), [tagged README](https://github.com/Harsh-2002/Nivra/blob/v2026.10.16/README.md), [tagged architecture and recovery](https://github.com/Harsh-2002/Nivra/blob/v2026.10.16/docs/architecture.md).

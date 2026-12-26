@@ -25,7 +25,7 @@ def request(path, data=None, expected=200):
             raise SystemExit('Application check failed: '+path+' HTTP '+str(error.code)+'; private response withheld')
 request('/health')
 request('/api/v1/notes',expected=401)
-login=request('/api/auth/sign-in/email',{'email':fields['username'],'password':fields['password']})
+login=request('/api/auth/sign-in/username',{'username':fields['username'],'password':fields['password']})
 if login.get('twoFactorRedirect'):
     raise SystemExit('Native login requires owner MFA; no bypass attempted')
 request('/api/v1/notes')
