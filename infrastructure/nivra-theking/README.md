@@ -3,6 +3,29 @@
 Separate friend-owned instance deployed 2026-10-19. This is not a second account
 inside the owner's Nivra and does not share its data, settings or credentials.
 
+## Current operations
+
+The King runs as the native Compose `theking` stack at
+`/srv/compose/theking/docker-compose.yaml`, with
+[`theking.compose.yaml`](../l3b/theking.compose.yaml) as the repository
+reference. Its container is `theking` and the data bind is
+`/data/apps/nivra-theking:/data`. It follows `ghcr.io/harsh-2002/nivra:latest`;
+Watchtower checks daily at 04:00 IST. For an attended update, use
+[`scripts/stack`](../../scripts/stack) and the
+[native Compose runbook](../compose/README.md). Verify the published digest and
+save this instance's own cold data and rollback image before recreating it.
+
+On 26 December 2026, The King was upgraded from `v2026.10.16` to
+[Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26),
+revision `a1b2096`. The running image matches the published digest
+`sha256:682e5ec463d2aa2c94e24f0e29ce9bf820ddfa60df05a22697df19749117723e`.
+HTTPS health and unauthenticated denial on Notes, Books, Pages and MCP passed.
+The stopped-writer data archive, previous Compose file and previous image
+archive are retained under `/BACKUP/theking-release-T86Gkz1j`; the archive and
+image checksums were verified. The live Compose image reference remains `latest`.
+
+## October 2026 deployment record
+
 | Item | Value |
 | --- | --- |
 | Public URL | https://theking.l3b.cc.cd |
@@ -66,10 +89,9 @@ WAN-address testing was from inside home, not an independent off-network probe.
 Authenticated operations, persisted notes and recovery remain untested until the
 friend creates their account. No false claim of full post-onboarding acceptance.
 
-Keep all future upgrades Portainer-managed with the same data mount. Back up the
-complete data consistently before upgrading; the current deploy helper is
-create-only, not an upgrade command. Do not point the primary instance's upgrade
-helper at this separate stack without adapting its exact-target checks.
+This Portainer helper is historical and create-only. Use the native Compose
+procedure above for upgrades. Do not use the primary instance's upgrade helper
+for this separate stack.
 
 Official release instructions:
 https://github.com/Harsh-2002/Nivra/tree/v2026.10.16
