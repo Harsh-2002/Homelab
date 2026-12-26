@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Preserve the existing host-side handoff lock across browser/profile switches.
 state=/data/apps/browser/profile
 marker=$state/.owner-control
 exec 9>"$state/.control-lock"

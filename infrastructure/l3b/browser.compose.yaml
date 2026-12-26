@@ -1,7 +1,7 @@
 name: browser
 services:
   browser:
-    image: registry.l3b.cc.cd/browser:20261226-intel@sha256:7020e72b97e8c45a67c46cd68579afc2d4cc6e4d2ccb28a1c44623af52faf05b
+    image: registry.l3b.cc.cd/browser:20261226-brave@sha256:15227b07d70df245dde30b3f9b58b344de7894574b8df06e5b1fc263a539f152
     container_name: browser
     hostname: browser
     restart: unless-stopped
@@ -28,7 +28,7 @@ services:
       SELKIES_MICROPHONE_ENABLED: "false"
       SELKIES_UI_TITLE: Shared Browser
     volumes:
-      - /data/apps/browser/profile:/home/ubuntu/profile
+      - /data/apps/browser/brave:/home/ubuntu/profile
     networks:
       - l3b
     labels:

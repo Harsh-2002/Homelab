@@ -70,9 +70,9 @@
       },
       {
         "id": "shared-browser",
-        "label": "Shared Chrome browser",
+        "label": "Shared Brave browser",
         "stack": "browser",
-        "state": "Single headed Chrome profile with Openbox and Selkies; private HTTPS via Caddy and owner-only Tinyauth access; Playwright CLI attaches locally"
+        "state": "Single headed Brave profile with Openbox and Selkies; private HTTPS via Caddy and owner-only Tinyauth access; Playwright CLI attaches locally"
       },
       {
         "id": "opencode",

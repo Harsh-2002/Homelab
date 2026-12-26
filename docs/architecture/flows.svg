@@ -69,7 +69,7 @@
 <text x="664" y="922" font-size="16" fill="#18252c">DNS / Homepage UI forward-auth</text>
 </g>
 <g data-node="true"><rect x="80" y="870" width="380" height="118" rx="10" fill="#edf4f8" stroke="#aebfc7"/>
-<text x="94" y="897" font-size="19" fill="#18252c">Shared Chrome browser</text>
+<text x="94" y="897" font-size="19" fill="#18252c">Shared Brave browser</text>
 <text x="94" y="922" font-size="16" fill="#18252c">Private viewer via Tinyauth</text>
 <text x="94" y="947" font-size="16" fill="#18252c">OpenCode uses Playwright CLI</text>
 </g>

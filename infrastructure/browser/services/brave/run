@@ -2,7 +2,7 @@
 set -eu
 export DISPLAY="${DISPLAY:-:20}"
 until [ -S "/tmp/.X11-unix/X${DISPLAY#:}" ]; do sleep 1; done
-exec google-chrome-stable \
+exec brave-browser-stable \
     --user-data-dir=/home/ubuntu/profile \
     --remote-debugging-address=127.0.0.1 \
     --remote-debugging-port=9222 \
