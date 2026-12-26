@@ -72,7 +72,7 @@
         "id": "shared-browser",
         "label": "Shared Chrome browser",
         "stack": "browser",
-        "state": "Single headed Chrome profile with Openbox and Selkies; private HTTPS via Caddy and Tinyauth; Playwright CLI attaches locally"
+        "state": "Single headed Chrome profile with Openbox and Selkies; private HTTPS via Caddy and owner-only Tinyauth access; Playwright CLI attaches locally"
       },
       {
         "id": "opencode",

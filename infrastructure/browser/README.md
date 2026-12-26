@@ -4,6 +4,13 @@ Open <https://browser.l3b.cc.cd/> from the home LAN and authenticate through
 Tinyauth/Pocket ID. The viewer opens one Chrome session with Openbox; it is
 the same session that OpenCode can drive with Playwright CLI.
 
+Tinyauth denies apps by default. In the native `identity` stack, register
+`TINYAUTH_APPS_BROWSER_CONFIG_DOMAIN` for `browser.l3b.cc.cd` and set
+`TINYAUTH_APPS_BROWSER_OAUTH_WHITELIST` and `TINYAUTH_APPS_BROWSER_OAUTH_GROUPS`
+from the protected owner-only desktop policy. The retired `os` app is no
+longer registered. A successful Pocket ID sign-in alone does not grant
+access to the viewer.
+
 For sign-in or consent, OpenCode runs `scripts/shared-browser pause` and
 stops viewing the browser. Complete the prompt in the viewer, then say
 “continue” in OpenCode. The operator runs `resume` and `attach` to reconnect
