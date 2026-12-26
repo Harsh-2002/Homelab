@@ -15,8 +15,16 @@ Watchtower checks daily at 04:00 IST. For an attended update, use
 [native Compose runbook](../compose/README.md). Verify the published digest and
 save this instance's own cold data and rollback image before recreating it.
 
-The King runs the [reissued Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26)
-at revision `a14c723`, with the published digest
+The King runs the [reminder enrollment reissue of Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26)
+at revision `c231705`, with the published digest
+`sha256:a88828254b3a33775638215b18eaac0948f58eebba5a990892751af950b263b0`.
+HTTPS health and unauthenticated denial on Books, Pages, MCP and notification
+subscriptions passed. The immediate pre-deploy archive and matching Compose
+file were verified in `/BACKUP/theking-release-BpTpDn1l/predeploy-0Lsb9jGC`;
+restore them with the previous `a14c723` image if needed. Compose remains on
+`latest`. Authenticated owner sign-in and physical-device delivery were not tested.
+
+The previous reissue ran revision `a14c723`, with the then-published digest
 `sha256:8f40f7725377749cbbb9d41fb047f2348d1b7e54f41e003020fe0026ad2f67a9`.
 HTTPS health and unauthenticated denial on Notes, Books, Pages and MCP passed.
 Independent stopped-writer archives were verified under

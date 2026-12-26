@@ -21,10 +21,25 @@ OpenCode is the only active agent. Its `nivra` MCP connection targets
 are retired. Keep the existing scoped connection until the owner authorizes
 any credential or OAuth change.
 
-## Production reissue, 2026-12-26
+## Reminder enrollment reissue, 2026-12-26 UTC
 
 [Nivra v2026.12.26](https://github.com/Harsh-2002/Nivra/releases/tag/v2026.12.26)
-was updated in place. The native stack now runs `a14c723` from `latest`, verified as
+was updated in place. The native stack runs `c231705` from `latest`, verified as
+`sha256:a88828254b3a33775638215b18eaac0948f58eebba5a990892751af950b263b0`.
+[Exact-main CI](https://github.com/Harsh-2002/Nivra/actions/runs/51987480152)
+and [native AMD64/ARM64 release checks](https://github.com/Harsh-2002/Nivra/actions/runs/51989140716)
+passed. The extension ZIP matched its published checksum.
+
+The immediate pre-deploy archive and matching Compose file are in
+`/BACKUP/nivra-release-7sEdZjn5/predeploy-jO14opqP`. They were verified before the
+switch and pair with the prior `a14c723` image digest recorded below. HTTPS
+health and anonymous denial on Books, Pages, MCP and notification subscriptions
+passed. Push enrollment was regression-tested; device delivery and owner web
+sign-in were not exercised after the rollout.
+
+## Earlier production reissue, 2026-12-26
+
+The previous `v2026.12.26` reissue ran `a14c723` from `latest`, then verified as
 `sha256:8f40f7725377749cbbb9d41fb047f2348d1b7e54f41e003020fe0026ad2f67a9`.
 [Exact-main CI](https://github.com/Harsh-2002/Nivra/actions/runs/51969695446)
 and the [native release checks](https://github.com/Harsh-2002/Nivra/actions/runs/51971315323)
